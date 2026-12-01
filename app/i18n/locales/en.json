@@ -1020,5 +1020,14 @@
     "migrateDone": "Done: {collections} collections / {rows} rows / {blobs} blobs",
     "migratePartial": "Done, but {failed} item(s) failed (the rest were copied)",
     "migrateFailed": "Copy failed: {message}"
+  },
+  "theme": {
+    "label": "Theme",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System",
+    "switchToLight": "Switch to light theme",
+    "switchToDark": "Switch to dark theme",
+    "hint": "Light is the default look; System follows your device appearance"
   }
 }

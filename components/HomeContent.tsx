@@ -10,26 +10,29 @@ import { useTour } from "@/hooks/useTour";
 /**
  * Main content component for the home page
  * Renders the landing page with animations and interactive elements
- * 
+ *
+ * 视觉说明：
+ * - 背景用 CSS 渐变打底，樱花图只是叠在上面的一层；图片缺失时自动退化成纯渐变。
+ * - 所有颜色走主题变量，浅色 / 深色共用一套结构。
+ *
  * @returns {JSX.Element} The rendered home page content
  */
 export default function HomeContent() {
   const { t, fontClass, serifFontClass } = useLanguage();
   const [mounted, setMounted] = useState(false);
   const [imagesLoaded, setImagesLoaded] = useState(false);
+  const [logoBroken, setLogoBroken] = useState(false);
   const { isTourVisible, currentTourSteps, completeTour, skipTour } = useTour();
 
   useEffect(() => {
     setMounted(true);
-    const yellowImg = new Image();
-    const redImg = new Image();
-    
-    yellowImg.src = "/background_yellow.png";
-    redImg.src = "/background_red.png";
-    
+    const sakuraImg = new Image();
+
+    sakuraImg.src = "/background_sakura.png";
+
+    // 图片不存在时 onerror 也会走到这里，页面直接退化成 CSS 渐变，不会卡在空白
     Promise.all([
-      new Promise(resolve => yellowImg.onload = resolve),
-      new Promise(resolve => redImg.onload = resolve),
+      new Promise((resolve) => { sakuraImg.onload = resolve; sakuraImg.onerror = resolve; }),
     ]).then(() => {
       setImagesLoaded(true);
     });
@@ -39,88 +42,102 @@ export default function HomeContent() {
 
   return (
     <div className="flex flex-col items-center justify-center h-full login-fantasy-bg relative">
+      {/* 樱花背景层：图不在也有渐变兜底 */}
       <div
-        className={`absolute inset-0 z-0 opacity-35 transition-opacity duration-500 ${
-          imagesLoaded ? "opacity-35" : "opacity-0"
-        }`}
+        className={`absolute inset-0 z-0 transition-opacity duration-700 ${imagesLoaded ? "opacity-40" : "opacity-0"}`}
         style={{
-          backgroundImage: "url('/background_yellow.png')",
-          backgroundSize: "cover",
-          backgroundPosition: "center",
-          backgroundRepeat: "no-repeat",
-        }}
-      />
-
-      <div
-        className={`absolute inset-0 z-1 opacity-45 transition-opacity duration-500 ${
-          imagesLoaded ? "opacity-45" : "opacity-0"
-        }`}
-        style={{
-          backgroundImage: "url('/background_red.png')",
+          backgroundImage: "url('/background_sakura.png')",
           backgroundSize: "cover",
           backgroundPosition: "center",
           backgroundRepeat: "no-repeat",
           mixBlendMode: "multiply",
         }}
       />
-      <div className="absolute inset-0 pointer-events-none z-10">
-        <div className="absolute top-10 left-10 opacity-5">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M12 2L15 8H21L16 12L18 18L12 14L6 18L8 12L3 8H9L12 2Z" fill="#f9c86d" />
-          </svg>
-        </div>
-        <div className="absolute top-20 right-20 opacity-5">
-          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M10 0L12 6H18L13 10L15 16L10 12L5 16L7 10L2 6H8L10 0Z" fill="#f9c86d" />
-          </svg>
-        </div>
-        <div className="absolute bottom-20 left-1/4 opacity-5">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M8 0C3.6 0 0 3.6 0 8C0 12.4 3.6 16 8 16C12.4 16 16 12.4 16 8C16 3.6 12.4 0 8 0ZM8 2C11.3 2 14 4.7 14 8C14 11.3 11.3 14 8 14C4.7 14 2 11.3 2 8C2 4.7 4.7 2 8 2Z" fill="#85c5e3" />
-          </svg>
-        </div>
-        <div className="absolute bottom-10 right-1/4 opacity-5">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M12 0C5.4 0 0 5.4 0 12C0 18.6 5.4 24 12 24C18.6 24 24 18.6 24 12C24 5.4 18.6 0 12 0ZM12 4C16.4 4 20 7.6 20 12C20 16.4 16.4 20 12 20C7.6 20 4 16.4 4 12C4 7.6 7.6 4 12 4Z" fill="#a18d6f" />
-          </svg>
-        </div>
+
+      {/* 柔光球：粉 → 紫，纯 CSS，不依赖素材 */}
+      <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+        <div className="absolute -top-24 left-[8%] h-72 w-72 rounded-full bg-[var(--accent)] opacity-25 blur-3xl" />
+        <div className="absolute top-1/3 right-[6%] h-80 w-80 rounded-full bg-[var(--accent-2)] opacity-20 blur-3xl" />
+        <div className="absolute bottom-0 left-1/3 h-64 w-64 rounded-full bg-[var(--accent-3)] opacity-20 blur-3xl" />
+      </div>
+
+      {/* 飘落花瓣：纯 CSS 小点，轻量且不依赖图片 */}
+      <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
+        {[
+          { left: "12%", top: "18%", size: 7, delay: 0 },
+          { left: "24%", top: "62%", size: 5, delay: 1.4 },
+          { left: "68%", top: "24%", size: 6, delay: 0.8 },
+          { left: "82%", top: "58%", size: 4, delay: 2.1 },
+          { left: "46%", top: "12%", size: 5, delay: 1.1 },
+          { left: "90%", top: "36%", size: 6, delay: 2.6 },
+        ].map((petal, index) => (
+          <span
+            key={index}
+            className="absolute rounded-full bg-[var(--accent)] opacity-40 animate-pulse-slow"
+            style={{
+              left: petal.left,
+              top: petal.top,
+              width: petal.size,
+              height: petal.size,
+              animationDelay: `${petal.delay}s`,
+            }}
+          />
+        ))}
       </div>
 
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
+        initial={{ opacity: 0, y: 24 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.8, ease: "easeOut" }}
-        className="text-center max-w-2xl px-4 relative z-20"
+        className="relative z-20 mx-4 w-full max-w-xl"
       >
-        <h1 className="text-5xl font-cinzel mb-6 bg-clip-text text-transparent bg-gradient-to-r from-amber-500 via-orange-400 to-yellow-300 drop-shadow-[0_0_10px_rgba(251,146,60,0.5)]">
-        Softlore
-        </h1>
-        <p
-          className={`text-xl mb-12 tracking-wide ${serifFontClass}`}
-          style={{
-            background: "linear-gradient(to right, #82652EFF, #DCAA22FF, #D80909FF)",
-            WebkitBackgroundClip: "text",
-            WebkitTextFillColor: "transparent",
-            backgroundClip: "text",
-            color: "transparent",
-            textShadow: "0 0 2px rgba(209, 163, 92, 0.3)",
-          }}
-        >
-          {t("homePage.slogan")}
-        </p>
+        <div className="sl-panel relative overflow-hidden px-6 py-10 sm:px-10 sm:py-12 text-center">
+          {/* 顶部一层粉紫渐变高光 */}
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-[var(--accent-soft)] to-transparent" />
 
-        <div className="flex flex-col md:flex-row gap-4 justify-center mt-6">
-          <Link href="/character-cards">
-            <motion.div
-              className={`portal-button text-[#c0a480] hover:text-[#ffd475] text-sm px-6 py-2 border border-[#534741] rounded-md cursor-pointer ${fontClass} tracking-wide shadow-inner`}
-              whileHover={{ scale: 1.03, backgroundColor: "rgba(40, 35, 30, 0.6)" }}
-              transition={{ type: "spring", stiffness: 400, damping: 15 }}
-            >
-              {t("homePage.immediatelyStart")}
-            </motion.div>
-          </Link>
+          {/* 品牌标：素材缺失时这块渐变圆角就是 logo，缺图也不难看 */}
+          <div className="relative mx-auto mb-6 flex h-20 w-20 items-center justify-center">
+            <span className="absolute inset-0 rounded-3xl bg-gradient-to-br from-[var(--accent)] via-[var(--accent-2)] to-[var(--accent-3)] opacity-90 blur-[1px]" />
+            <span className="absolute inset-0 rounded-3xl bg-gradient-to-br from-[var(--accent)] via-[var(--accent-2)] to-[var(--accent-3)] opacity-80" />
+            {logoBroken ? (
+              <span className="relative text-2xl font-cinzel font-bold text-white drop-shadow">S</span>
+            ) : (
+              <img
+                src="/logo-softlore.png"
+                alt="Softlore"
+                width={80}
+                height={80}
+                className="relative h-16 w-16 object-contain drop-shadow"
+                onError={() => setLogoBroken(true)}
+              />
+            )}
+          </div>
+
+          <h1 className="sl-grad-text font-cinzel text-4xl sm:text-5xl font-bold mb-4 tracking-wide">
+            Softlore
+          </h1>
+
+          <p
+            className={`text-base sm:text-lg mb-10 tracking-wide text-[var(--text-muted)] ${serifFontClass}`}
+          >
+            {t("homePage.slogan")}
+          </p>
+
+          <div className="flex flex-col md:flex-row gap-4 justify-center items-center">
+            <Link href="/character-cards">
+              <motion.div
+                className={`sl-btn sl-btn-accent px-7 py-2.5 text-sm tracking-wide ${fontClass}`}
+                whileHover={{ scale: 1.04 }}
+                whileTap={{ scale: 0.98 }}
+                transition={{ type: "spring", stiffness: 400, damping: 18 }}
+              >
+                {t("homePage.immediatelyStart")}
+              </motion.div>
+            </Link>
+          </div>
         </div>
       </motion.div>
+
       <UserTour
         steps={currentTourSteps}
         isVisible={isTourVisible}
@@ -129,4 +146,4 @@ export default function HomeContent() {
       />
     </div>
   );
-} 
+}

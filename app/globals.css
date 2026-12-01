@@ -1,28 +1,175 @@
 @import "tailwindcss";
 
-:root {
-  --sidebar-bg: #1c1c1c;
-  --main-bg: #232323;
-  --text-primary: #d0d0d0;
-  --text-secondary: #8a8a8a;
-  --accent-color: #5d5d5d;
-  --border-color: #333333;
-  --input-bg: #2a2a2a;
-  --button-hover: #3a3a3a;
-  --card-bg: #292929;
-  --story-text-color: #c0c0c0;
-  --user-input-color: #9c9c9c;
-  --sidebar-width: 0px; /* Default for mobile, will be updated by JavaScript */
+/* =============================================================================
+ * Softlore theme system
+ * -----------------------------------------------------------------------------
+ * 主题由 <html data-theme="light|dark"> 驱动，全部颜色都走 CSS 变量。
+ * 默认浅色（二次元少女向：奶油白 / 樱粉 / 淡紫），深色保留原来的暗金气质
+ * 但往紫粉调偏了一点，两个主题切换时不突兀。
+ *
+ * 变量分两层：
+ *   1. 语义层（--page-bg / --surface / --text / --accent ...）—— 新代码只用这一层
+ *   2. 兼容层（--main-bg / --sidebar-bg / --text-primary ...）—— 老 CSS 还在用，
+ *      这里映射到语义层，避免一次性重写全站。
+ * ========================================================================== */
+
+:root,
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  /* ---- 语义层：底色 ---- */
+  --page-bg: #fdf8fb;
+  --page-bg-2: #f8f4ff;
+  --page-glow-1: rgba(247, 168, 196, 0.28);
+  --page-glow-2: rgba(184, 164, 227, 0.24);
+
+  /* ---- 语义层：面板 ---- */
+  --surface: #ffffff;
+  --surface-2: #f9f5ff;
+  --surface-3: #fdf6fb;
+  --surface-hover: #fdf2f8;
+  --overlay: rgba(61, 52, 80, 0.32);
+
+  /* ---- 语义层：描边 ---- */
+  --border: #f1e5f2;
+  --border-strong: #e4d4ec;
+  --border-accent: rgba(247, 168, 196, 0.55);
+
+  /* ---- 语义层：文字 ---- */
+  /* 正文 #3d3450 对 #fdf8fb 是 11:1；次要 #6d6187 是 5.4:1 */
+  --text: #3d3450;
+  --text-muted: #6d6187;
+  /* 设计稿给的淡紫 #8b7fa8 对奶油白只有 3.5:1，小字读着吃力；
+     同色相压深一档到 #766a92 拿到 4.7:1，肉眼几乎看不出区别 */
+  --text-soft: #766a92;
+  --text-secondary: #8b7fa8;
+  --text-inverse: #ffffff;
+
+  /* ---- 语义层：强调色 ---- */
+  --accent: #f7a8c4;
+  --accent-strong: #e07fa8;
+  --accent-2: #b8a4e3;
+  --accent-2-strong: #9b83d4;
+  --accent-3: #a8e0d0;
+  --accent-soft: rgba(247, 168, 196, 0.18);
+  --accent-2-soft: rgba(184, 164, 227, 0.18);
+  --accent-contrast: #4a2b45;
+  --gold: #e9b95c;
+  --success: #6fae8f;
+  --danger: #e07f8f;
+
+  /* ---- 语义层：阴影 / 光晕 ---- */
+  --shadow-sm: 0 1px 2px rgba(122, 92, 140, 0.06);
+  --shadow: 0 10px 26px -16px rgba(122, 92, 140, 0.35), 0 2px 6px rgba(122, 92, 140, 0.06);
+  --shadow-lg: 0 22px 48px -22px rgba(122, 92, 140, 0.42), 0 4px 12px rgba(122, 92, 140, 0.08);
+  --shadow-inset: inset 0 1px 2px rgba(122, 92, 140, 0.06);
+  --glow: 0 0 0 1px rgba(247, 168, 196, 0.4), 0 10px 26px -12px rgba(184, 164, 227, 0.65);
+
+  /* ---- 语义层：渐变 ---- */
+  --grad-accent: linear-gradient(135deg, #ffd3e2 0%, #f7a8c4 45%, #c9b4ec 100%);
+  --grad-accent-text: linear-gradient(100deg, #f290b6 0%, #d79ad4 50%, #9b83d4 100%);
+  --grad-surface: linear-gradient(160deg, #ffffff 0%, #fdf6fb 60%, #f8f4ff 100%);
+  --grad-page: radial-gradient(1100px 620px at 8% -12%, rgba(255, 224, 236, 0.9) 0%, rgba(255, 224, 236, 0) 62%),
+    radial-gradient(900px 520px at 102% -6%, rgba(226, 214, 255, 0.85) 0%, rgba(226, 214, 255, 0) 58%),
+    radial-gradient(760px 420px at 50% 108%, rgba(203, 240, 230, 0.55) 0%, rgba(203, 240, 230, 0) 62%),
+    linear-gradient(180deg, #fdf8fb 0%, #faf6ff 55%, #fdf8fb 100%);
+
+  /* ---- 兼容层：老 CSS 仍在引用的变量名 ---- */
+  --sidebar-bg: #fbf4fa;
+  --main-bg: var(--page-bg);
+  --text-primary: var(--text);
+  --text-secondary: var(--text-muted);
+  --accent-color: var(--accent-2-strong);
+  --border-color: var(--border);
+  --input-bg: var(--surface);
+  --button-hover: var(--surface-hover);
+  --card-bg: var(--surface);
+  --story-text-color: #4b4260;
+  --user-input-color: var(--text-muted);
+
+  /* 侧栏宽度由 JS 更新，保持原样 */
+  --sidebar-width: 0px;
 }
 
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --page-bg: #16131c;
+  --page-bg-2: #1a1622;
+  --page-glow-1: rgba(196, 130, 170, 0.16);
+  --page-glow-2: rgba(150, 124, 200, 0.18);
+
+  --surface: #211c2b;
+  --surface-2: #1b1724;
+  --surface-3: #272132;
+  --surface-hover: #2c2539;
+  --overlay: rgba(8, 6, 12, 0.68);
+
+  --border: #362f46;
+  --border-strong: #453b58;
+  --border-accent: rgba(240, 183, 205, 0.45);
+
+  --text: #ece7f5;
+  --text-muted: #b3a8c9;
+  --text-soft: #9b90b4;
+  --text-secondary: #a99ec2;
+  --text-inverse: #1a1720;
+
+  --accent: #f0b7cd;
+  --accent-strong: #f8d36a;
+  --accent-2: #b8a4e3;
+  --accent-2-strong: #cbb6f2;
+  --accent-3: #a8e0d0;
+  --accent-soft: rgba(240, 183, 205, 0.14);
+  --accent-2-soft: rgba(184, 164, 227, 0.14);
+  --accent-contrast: #1a1720;
+  --gold: #f8d36a;
+  --success: #8de9c0;
+  --danger: #f4a4a4;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow: 0 12px 28px -16px rgba(0, 0, 0, 0.65), 0 2px 8px rgba(0, 0, 0, 0.28);
+  --shadow-lg: 0 26px 54px -24px rgba(0, 0, 0, 0.7), 0 4px 14px rgba(0, 0, 0, 0.32);
+  --shadow-inset: inset 0 1px 2px rgba(0, 0, 0, 0.4);
+  --glow: 0 0 0 1px rgba(240, 183, 205, 0.35), 0 10px 26px -12px rgba(184, 164, 227, 0.5);
+
+  --grad-accent: linear-gradient(135deg, #f0b7cd 0%, #d6a7d6 48%, #b8a4e3 100%);
+  --grad-accent-text: linear-gradient(100deg, #f8d36a 0%, #f0b7cd 48%, #cbb6f2 100%);
+  --grad-surface: linear-gradient(160deg, #241e2e 0%, #201b29 60%, #1c1825 100%);
+  --grad-page: radial-gradient(1000px 560px at 8% -12%, rgba(240, 183, 205, 0.12) 0%, rgba(240, 183, 205, 0) 62%),
+    radial-gradient(860px 500px at 100% -8%, rgba(184, 164, 227, 0.14) 0%, rgba(184, 164, 227, 0) 58%),
+    radial-gradient(720px 400px at 50% 108%, rgba(168, 224, 208, 0.08) 0%, rgba(168, 224, 208, 0) 62%),
+    linear-gradient(180deg, #16131c 0%, #1a1622 55%, #16131c 100%);
+
+  --sidebar-bg: #1b1724;
+  --main-bg: var(--page-bg);
+  --text-primary: var(--text);
+  --text-secondary: var(--text-muted);
+  --accent-color: var(--accent-2-strong);
+  --border-color: var(--border);
+  --input-bg: var(--surface-2);
+  --button-hover: var(--surface-hover);
+  --card-bg: var(--surface);
+  --story-text-color: #ded6ea;
+  --user-input-color: var(--text-muted);
+
+  --sidebar-width: 0px;
+}
+
+/* ---------------------------------------------------------------------------
+ * 基础元素
+ * ------------------------------------------------------------------------ */
 body {
-  background-color: var(--main-bg);
-  color: var(--text-primary);
+  background-color: var(--page-bg);
+  background-image: var(--grad-page);
+  background-attachment: fixed;
+  color: var(--text);
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
   line-height: 1.6;
   letter-spacing: 0.015em;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  transition: background-color 0.35s ease, color 0.35s ease;
 }
 
 html, body {
@@ -43,36 +190,42 @@ h6 {
 }
 
 a {
-  color: var(--accent-color);
+  color: var(--accent-2-strong);
   text-decoration: none;
   transition: color 0.2s ease;
 }
 
 a:hover {
-  color: #7a7a7a;
+  color: var(--accent-strong);
 }
 
 button,
 .button {
   transition: all 0.2s ease;
 }
+
 input,
 textarea,
 select {
-  background-color: var(--input-bg);
-  border: 1px solid var(--border-color);
-  color: var(--text-primary);
-  border-radius: 0.375rem;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 0.75rem;
   padding: 0.5rem 0.75rem;
-  transition: border-color 0.2s ease;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-soft);
 }
 
 input:focus,
 textarea:focus,
 select:focus {
   outline: none;
-  border-color: var(--accent-color);
-  box-shadow: 0 0 0 2px rgba(93, 93, 93, 0.2);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 /* Fix autofill styles for consistent appearance */
@@ -80,23 +233,20 @@ input:-webkit-autofill,
 input:-webkit-autofill:focus,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:active {
-  -webkit-box-shadow: 0 0 0 1000px transparent inset !important;
-  box-shadow: 0 0 0 1000px transparent inset !important;
-  -webkit-text-fill-color: #eae6db !important;
-  caret-color: #f9c86d !important;
+  -webkit-box-shadow: 0 0 0 1000px var(--surface) inset !important;
+  box-shadow: 0 0 0 1000px var(--surface) inset !important;
+  -webkit-text-fill-color: var(--text) !important;
+  caret-color: var(--accent-strong) !important;
   transition: background-color 9999s ease-in-out 0s;
-  background-color: transparent !important;
-  background-image: none !important;
 }
 
 /* Additional autofill fixes for different input types */
 input[type="email"]:-webkit-autofill,
 input[type="password"]:-webkit-autofill,
 input[type="text"]:-webkit-autofill {
-  -webkit-box-shadow: 0 0 0 1000px transparent inset !important;
-  box-shadow: 0 0 0 1000px transparent inset !important;
-  -webkit-text-fill-color: #eae6db !important;
-  background-color: transparent !important;
+  -webkit-box-shadow: 0 0 0 1000px var(--surface) inset !important;
+  box-shadow: 0 0 0 1000px var(--surface) inset !important;
+  -webkit-text-fill-color: var(--text) !important;
 }
 
 .story-text {
@@ -113,23 +263,191 @@ input[type="text"]:-webkit-autofill {
   color: var(--user-input-color);
   font-style: italic;
 }
+
+/* ---------------------------------------------------------------------------
+ * 滚动条
+ * ------------------------------------------------------------------------ */
 ::-webkit-scrollbar {
-  width: 8px;
+  width: 9px;
+  height: 9px;
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--sidebar-bg);
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #3a3a3a;
-  border-radius: 4px;
+  background: color-mix(in srgb, var(--accent-2) 55%, transparent);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #4a4a4a;
+  background: color-mix(in srgb, var(--accent) 70%, var(--accent-2));
+  background-clip: padding-box;
 }
 
+* {
+  scrollbar-color: color-mix(in srgb, var(--accent-2) 55%, transparent) transparent;
+}
+
+/* ---------------------------------------------------------------------------
+ * 通用主题类（新代码优先用这些，不要再写死颜色）
+ * 放在 components 层，Tailwind utilities 仍然可以覆盖。
+ * ------------------------------------------------------------------------ */
+@layer components {
+  .sl-card {
+    background-color: var(--surface);
+    background-image: var(--grad-surface);
+    border: 1px solid var(--border);
+    border-radius: 1.25rem;
+    box-shadow: var(--shadow);
+    transition: transform 0.28s ease, box-shadow 0.28s ease, border-color 0.28s ease;
+  }
+
+  .sl-card-hover:hover {
+    transform: translateY(-3px) scale(1.012);
+    box-shadow: var(--shadow-lg);
+    border-color: var(--border-accent);
+  }
+
+  .sl-panel {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 1.5rem;
+    box-shadow: var(--shadow-lg);
+  }
+
+  .sl-surface-2 {
+    background-color: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+  }
+
+  .sl-input {
+    width: 100%;
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 0.9rem;
+    color: var(--text);
+    padding: 0.55rem 0.9rem;
+    font-size: 0.875rem;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .sl-input::placeholder {
+    color: var(--text-soft);
+  }
+
+  .sl-input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  .sl-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    border-radius: 999px;
+    border: 1px solid var(--border-strong);
+    background-color: var(--surface);
+    color: var(--text-muted);
+    padding: 0.5rem 1.1rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  }
+
+  .sl-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+    color: var(--text);
+    border-color: var(--accent);
+    box-shadow: var(--glow);
+  }
+
+  .sl-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .sl-btn-accent {
+    background-image: var(--grad-accent);
+    border-color: transparent;
+    color: var(--accent-contrast);
+    font-weight: 600;
+    box-shadow: 0 8px 20px -12px var(--accent);
+  }
+
+  .sl-btn-accent:hover:not(:disabled) {
+    color: var(--accent-contrast);
+    box-shadow: 0 14px 28px -12px var(--accent);
+  }
+
+  .sl-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background-color: var(--surface);
+    color: var(--text-muted);
+    padding: 0.35rem 0.85rem;
+    font-size: 0.75rem;
+    transition: all 0.22s ease;
+  }
+
+  .sl-chip:hover:not(:disabled) {
+    color: var(--text);
+    border-color: var(--border-accent);
+    background-color: var(--surface-hover);
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .sl-divider {
+    height: 1px;
+    background: linear-gradient(to right,
+        transparent,
+        color-mix(in srgb, var(--accent-2) 45%, transparent),
+        transparent);
+  }
+
+  .sl-grad-text {
+    background-image: var(--grad-accent-text);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .sl-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 0.75rem;
+    border: 1px solid var(--border);
+    background-color: var(--surface);
+    color: var(--text-muted);
+    box-shadow: var(--shadow-sm);
+    transition: all 0.22s ease;
+  }
+
+  .sl-icon-btn:hover {
+    color: var(--accent-strong);
+    border-color: var(--accent);
+    box-shadow: var(--glow);
+    transform: translateY(-1px);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * 动画
+ * ------------------------------------------------------------------------ */
 @keyframes gradient-x {
   0% {
     background-position: 0% 50%;
@@ -145,6 +463,11 @@ input[type="text"]:-webkit-autofill {
 .animate-gradient-x {
   background-size: 200% 200%;
   animation: gradient-x 8s ease infinite;
+}
+
+/* 首屏 loading 的暖色纹理图：深色主题下留着，浅色主题会显脏，直接藏掉 */
+:root[data-theme="light"] .loading-splash-layer {
+  display: none;
 }
 
 /* Safe area support for mobile devices */
@@ -195,6 +518,3 @@ input[type="text"]:-webkit-autofill {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-
-/* Creator area responsive styles */
-

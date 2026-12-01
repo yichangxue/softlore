@@ -65,12 +65,16 @@ const CharacterCardGrid: React.FC<CharacterCardGridProps> = ({
 }) => {
   const { t, fontClass, serifFontClass } = useLanguage();
 
+  // 卡片右上角的快捷操作按钮：白底圆角 + 悬停樱粉
+  const actionButtonClass =
+    "p-2 sm:p-1.5 rounded-full bg-[var(--surface)] border border-[var(--border)] text-[var(--text-soft)] hover:text-[var(--accent-strong)] hover:border-[var(--accent)] hover:bg-[var(--surface-hover)] shadow-[var(--shadow-sm)] transition-all duration-200";
+
   return (
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.5, staggerChildren: 0.1 }}
-      className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-4"
+      className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5"
     >
       {characters.map((character, index) => (
         <motion.div
@@ -78,27 +82,27 @@ const CharacterCardGrid: React.FC<CharacterCardGridProps> = ({
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: index * 0.05 }}
-          className="scale-[0.75] sm:scale-[0.85]"
+          className="scale-[0.9] sm:scale-100"
         >
           <Tilt
-            tiltMaxAngleX={-15}
-            tiltMaxAngleY={-15}
+            tiltMaxAngleX={-10}
+            tiltMaxAngleY={-10}
             glareEnable={true}
-            glareMaxOpacity={0.1}
+            glareMaxOpacity={0.18}
             glareColor="#ffffff"
             glarePosition="all"
-            glareBorderRadius="8px"
-            scale={1.02}
+            glareBorderRadius="20px"
+            scale={1.015}
             transitionSpeed={2000}
             className="h-full"
           >
-            <div className="relative session-card h-full transition-all duration-300">
+            <div className="sl-card sl-card-hover relative h-full">
               {/* Action buttons for each card */}
               <div className="absolute top-1 right-1 sm:top-2 sm:right-2 flex space-x-0.5 sm:space-x-1 z-10">
                 {/* move character to top of the screen */}
                 <button
                   onClick={(e) => {e.stopPropagation(); trackButtonClick("move_to_top_character_btn", "置顶角色"); onMoveToTopClick(character.id);}}
-                  className="p-2 sm:p-1.5 bg-[#252220] hover:bg-[#3a2a2a] rounded-full text-[#c0a480] hover:text-[#ffd475] transition-colors"
+                  className={actionButtonClass}
                   title={t("characterCardsPage.move_to_top")}
                   aria-label={t("characterCardsPage.move_to_top")}
                 >
@@ -110,7 +114,7 @@ const CharacterCardGrid: React.FC<CharacterCardGridProps> = ({
                 </button>
                 <button
                   onClick={(e) => {trackButtonClick("edit_character_btn", "编辑角色"); onEditClick(character, e);}}
-                  className="p-2 sm:p-1.5 bg-[#252220] hover:bg-[#3a2a2a] rounded-full text-[#c0a480] hover:text-[#ffd475] transition-colors"
+                  className={actionButtonClass}
                   title={t("characterCardsPage.edit")}
                   aria-label={t("characterCardsPage.edit")}
                 >
@@ -125,7 +129,7 @@ const CharacterCardGrid: React.FC<CharacterCardGridProps> = ({
                     e.stopPropagation();
                     onDeleteClick(character.id);
                   }}
-                  className="p-2 sm:p-1.5 bg-[#252220] hover:bg-[#3a2a2a] rounded-full text-[#c0a480] hover:text-[#ffd475] transition-colors"
+                  className={actionButtonClass}
                   title={t("characterCardsPage.delete")}
                   aria-label={t("characterCardsPage.delete")}
                 >
@@ -141,21 +145,21 @@ const CharacterCardGrid: React.FC<CharacterCardGridProps> = ({
                 href={`/character?id=${character.id}`}
                 className="block h-full flex flex-col"
               >
-                <div className="relative w-full overflow-hidden rounded aspect-[4/5]">
+                <div className="relative w-full overflow-hidden rounded-t-[1.25rem] rounded-b-lg aspect-[4/5]">
                   {character.avatar_path ? (
                     <CharacterAvatarBackground avatarPath={character.avatar_path} />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center bg-[#252220]">
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-16 w-16 sm:h-24 sm:w-24 text-[#534741]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[var(--accent-soft)] via-[var(--surface-2)] to-[var(--accent-2-soft)]">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-16 w-16 sm:h-24 sm:w-24 text-[var(--text-soft)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                       </svg>
                     </div>
                   )}
                 </div>
               
-                <div className="p-2 sm:p-4">
-                  <h2 className={`text-sm sm:text-lg text-[#eae6db] line-clamp-1 magical-text ${serifFontClass}`}>{character.name}</h2>
-                  <div className={`text-[10px] sm:text-xs text-[#a18d6f] mt-1 sm:mt-2 italic ${fontClass}`}>
+                <div className="p-3 sm:p-4">
+                  <h2 className={`text-sm sm:text-lg text-[var(--text)] line-clamp-1 ${serifFontClass}`}>{character.name}</h2>
+                  <div className={`text-[10px] sm:text-xs text-[var(--text-soft)] mt-1 sm:mt-2 ${fontClass}`}>
                     <span className="inline-block mr-1 opacity-70">✨</span>
                     <span className="line-clamp-2">{character.personality}</span>
                   </div>

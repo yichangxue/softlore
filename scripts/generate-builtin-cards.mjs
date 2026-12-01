@@ -260,7 +260,6 @@ function svgCoder() {
   <path d="M152,252 C154,282 160,302 166,318" fill="none" stroke="#7fd9c9" stroke-width="2.4" opacity="0.18" stroke-linecap="round"/>
   <path d="M256,126 C332,126 358,174 352,226 C342,200 326,190 304,192 C286,194 270,202 258,212 C246,202 230,194 212,192 C190,190 174,200 164,226 C158,174 180,126 256,126 Z" fill="url(#hair)"/>
   <path d="M164,226 C158,174 180,126 256,126 C332,126 358,174 352,226" fill="none" stroke="#7fd9c9" stroke-width="2" opacity="0.22"/>
-  <path d="M300,124 q14,-16 24,-4" stroke="url(#hair)" stroke-width="7" fill="none" stroke-linecap="round"/>
   <rect x="188" y="192" width="30" height="8" rx="4" fill="#45e0c0" opacity="0.75" transform="rotate(-24 203 196)"/>
 
   <!-- 五官：熬夜脸 -->
@@ -338,7 +337,7 @@ function svgInnkeeper() {
 
   <!-- 身体 -->
   ${torso("url(#dress)")}
-  <path d="M256,346 c-40,0 -66,10 -78,22 c22,12 48,18 78,18 c30,0 56,-6 78,-18 c-12,-12 -38,-22 -78,-22 Z" fill="#ffffff" opacity="0.35"/>
+  <path d="M256,346 c-40,0 -66,10 -78,22 c22,12 48,18 78,18 c30,0 56,-6 78,-18 c-12,-12 -38,-22 -78,-22 Z" fill="#ffffff" opacity="0.2"/>
   <path d="M198,424 q58,16 116,0" stroke="#e2825f" stroke-width="9" fill="none" opacity="0.8" stroke-linecap="round"/>
 
   ${neck("#e6bb9b")}
@@ -456,8 +455,9 @@ function svgLibraryAi() {
 
   <!-- 光做的短发（齐整的波波头，不要触须） -->
   <path d="M256,124 C338,124 366,182 362,250 C360,300 354,330 348,352 C300,372 212,372 164,352 C158,330 152,300 150,250 C146,182 174,124 256,124 Z" fill="url(#hair)" opacity="0.9"/>
-  <path d="M256,128 C330,128 356,176 352,232 C344,204 328,192 306,194 C284,196 268,208 256,222 C244,208 228,196 206,194 C184,192 168,204 160,232 C156,176 182,128 256,128 Z" fill="url(#hair)"/>
-  <path d="M256,132 C250,166 248,198 252,226" stroke="#ffffff" stroke-width="2" opacity="0.2" fill="none"/>
+  <path d="M256,128 C330,128 356,176 352,224 C348,206 330,198 300,198 C276,198 260,198 256,198 C252,198 236,198 212,198 C182,198 164,206 160,224 C156,176 182,128 256,128 Z" fill="url(#hair)"/>
+  <path d="M160,224 C164,206 182,198 212,198 C236,198 252,198 256,198 C260,198 276,198 300,198 C330,198 348,206 352,224" fill="none" stroke="#ffffff" stroke-width="2" opacity="0.16"/>
+  <path d="M256,132 C252,156 250,174 252,194" stroke="#ffffff" stroke-width="2" opacity="0.22" fill="none"/>
   <path d="M232,140 q24,-10 48,0" stroke="#ffffff" stroke-width="3" fill="none" opacity="0.35" stroke-linecap="round"/>
 
   <!-- 电路纹 -->
@@ -556,15 +556,14 @@ function svgDiviner() {
   <path d="M256,120 C340,120 364,182 356,244 C346,206 322,192 300,196 C286,199 274,208 268,220 C258,206 244,196 228,198 C206,201 176,206 158,244 C150,186 172,120 256,120 Z" fill="url(#hair)"/>
   <path d="M196,202 q14,10 12,26" stroke="url(#hair)" stroke-width="10" fill="none" stroke-linecap="round"/>
   <path d="M316,206 q12,10 8,24" stroke="url(#hair)" stroke-width="10" fill="none" stroke-linecap="round"/>
-  <path d="M150,250 q-8,56 2,110" stroke="url(#hair)" stroke-width="18" fill="none" stroke-linecap="round"/>
-  <path d="M362,250 q8,56 -2,110" stroke="url(#hair)" stroke-width="18" fill="none" stroke-linecap="round"/>
+  <path d="M150,250 q-8,56 2,110" stroke="url(#hair)" stroke-width="12" fill="none" stroke-linecap="round"/>
+  <path d="M362,250 q8,56 -2,110" stroke="url(#hair)" stroke-width="12" fill="none" stroke-linecap="round"/>
 
   <!-- 五官：一只眼在兜帽的阴影里 -->
   <path d="M198,208 q22,-10 44,-2" stroke="#2b1a2c" stroke-width="4.2" fill="none" stroke-linecap="round" opacity="0.8"/>
   <path d="M270,205 q22,-6 44,3" stroke="#2b1a2c" stroke-width="4.2" fill="none" stroke-linecap="round" opacity="0.8"/>
   <!-- 左眼整只藏在影子里 -->
   <path d="M202,247 q17,-5 33,0" stroke="#1d1020" stroke-width="6" fill="none" stroke-linecap="round" opacity="0.85"/>
-  <path d="M183,224 q34,-20 68,4 L246,262 q-30,10 -62,-6 Z" fill="#150b1a" opacity="0.1"/>
   <!-- 右眼亮着 -->
   <ellipse cx="292" cy="243" rx="12.5" ry="9.5" fill="#1d1020"/>
   <circle cx="292" cy="243" r="6" fill="url(#gold)"/>
@@ -575,11 +574,11 @@ function svgDiviner() {
 
   <!-- 金环 -->
   <g fill="none" stroke="url(#gold)" stroke-width="2.6">
-    <circle cx="150" cy="286" r="11"/>
-    <circle cx="364" cy="284" r="9"/>
+    <circle cx="176" cy="284" r="10"/>
+    <circle cx="338" cy="282" r="8.5"/>
   </g>
-  <path d="M150,297 v13" stroke="url(#gold)" stroke-width="2.6"/>
-  <circle cx="150" cy="316" r="4" fill="url(#gold)"/>
+  <path d="M176,294 v12" stroke="url(#gold)" stroke-width="2.6"/>
+  <circle cx="176" cy="312" r="3.6" fill="url(#gold)"/>
 
   <!-- 斗篷正面：肩线与系带 -->
   <path d="M256,344 c-46,0 -82,14 -104,34 c22,16 62,26 104,26 c42,0 82,-10 104,-26 c-22,-20 -58,-34 -104,-34 Z" fill="#2c1a3c"/>
@@ -817,6 +816,7 @@ async function main() {
 
     const outPath = path.join(OUT_DIR, char.file);
     const data = {
+      name: char.name,
       ...char.card,
       creator_notes: "内置角色 / built-in",
       system_prompt: "",

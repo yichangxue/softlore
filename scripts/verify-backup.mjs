@@ -93,6 +93,10 @@ await context.addInitScript(() => {
     localStorage.setItem("narratium_tour_completed", "true");
     localStorage.setItem("narratium_character_tour_completed", "true");
     localStorage.setItem("narratium_regulatory_warning_shown", "true");
+    // 本脚本验证的是「备份 → 删库 → 恢复」这条链路，不是内置角色卡。
+    // 内置卡首次访问会自动播 5 张，把角色数从 1 变成 6，会让下面的断言失真，
+    // 所以这里直接打上播种标记，跳过它（lib/builtin-characters.ts 认这个键）。
+    localStorage.setItem("narratium_builtin_characters_seeded", "verify-backup-skip");
   } catch {
     // 沙箱 iframe 里没有 localStorage
   }

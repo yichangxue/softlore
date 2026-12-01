@@ -1,0 +1,1226 @@
+/* =============================================================================
+ * Softlore 浅色主题兼容层（由 scripts/gen-theme-legacy.mjs 生成，勿手改）
+ * -----------------------------------------------------------------------------
+ * 仓库里仍有大量硬编码的 Tailwind 任意色值类（如 text-[#f4e8c1]、border-[#534741]）。
+ * 逐个手改不现实，这里在 [data-theme="light"] 下用 [class~="..."] 属性选择器
+ * （语义等价于类选择器，但不用转义 # / [ / ]）把这些老色值统一桥接到主题变量。
+ *
+ * - 只作用于浅色主题；深色主题保持原色，不做任何覆盖。
+ * - 本文件未分层（unlayered），因此能压过 Tailwind 的 utilities 层。
+ * - 新代码不要依赖这里：请直接用 app/globals.css 里的 .sl-* 类或 var(--xxx)。
+ * - 重新生成：node scripts/gen-theme-legacy.mjs
+ * ========================================================================== */
+
+:root[data-theme="light"] {
+  [class~="text-[#a18d6f]"] {
+    color: var(--text-muted);
+  }
+
+  [class~="border-[#534741]"] {
+    border-color: var(--border);
+  }
+
+  [class~="text-[#eae6db]"] {
+    color: var(--text);
+  }
+
+  [class~="text-[#f4e8c1]"] {
+    color: var(--text);
+  }
+
+  [class~="text-[#c0a480]"] {
+    color: var(--text-muted);
+  }
+
+  [class~="bg-[#1a1816]"] {
+    background-color: var(--surface-2);
+  }
+
+  [class~="border-[#534741]/60"] {
+    border-color: color-mix(in srgb, var(--border) 60%, transparent);
+  }
+
+  [class~="text-[#8a8a8a]"] {
+    color: var(--text-soft);
+  }
+
+  [class~="hover:text-[#eae6db]"]:hover {
+    color: var(--text);
+  }
+
+  [class~="bg-[#1c1c1c]"] {
+    background-color: var(--surface-2);
+  }
+
+  [class~="from-[#1a1816]"] {
+    --tw-gradient-from: var(--surface-2);
+  }
+
+  [class~="bg-[#252220]"] {
+    background-color: var(--surface-2);
+  }
+
+  [class~="hover:border-[#534741]"]:hover {
+    border-color: var(--border);
+  }
+
+  [class~="border-[#534741]/40"] {
+    border-color: color-mix(in srgb, var(--border) 40%, transparent);
+  }
+
+  [class~="to-[#1a1816]"] {
+    --tw-gradient-to: var(--surface-2);
+  }
+
+  [class~="via-[#252220]"] {
+    --tw-gradient-via: var(--surface-2);
+  }
+
+  [class~="bg-[#292929]"] {
+    background-color: var(--surface-2);
+  }
+
+  [class~="border-[#333333]"] {
+    border-color: var(--border);
+  }
+
+  [class~="hover:bg-[#333]"]:hover {
+    background-color: var(--surface-hover);
+  }
+
+  [class~="text-[#d1a35c]"] {
+    color: var(--accent-strong);
+  }
+
+  [class~="border-[#d1a35c]"] {
+    border-color: var(--border-accent);
+  }
+
+  [class~="focus:border-[#d1a35c]"]:focus {
+    border-color: var(--border-accent);
+  }
+
+  [class~="hover:text-[#f4e8c1]"]:hover {
+    color: var(--text);
+  }
+
+  [class~="text-[#d0d0d0]"] {
+    color: var(--text);
+  }
+
+  [class~="bg-[#2a261f]"] {
+    background-color: var(--surface-2);
+  }
+
+  [class~="hover:bg-[#252525]"]:hover {
+    background-color: var(--surface-2);
+  }
+
+  [class~="border-[#534741]/30"] {
+    border-color: color-mix(in srgb, var(--border) 30%, transparent);
+  }
+
+  [class~="text-[#e9c08d]"] {
+    color: var(--text);
+  }
+
+  [class~="text-[#c0a480]/80"] {
+    color: color-mix(in srgb, var(--text-muted) 80%, transparent);
+  }
+
+  [class~="border-[#403a33]"] {
+    border-color: var(--border);
+  }
+
+  [class~="from-[#1f1c1a]"] {
+    --tw-gradient-from: var(--surface-2);
+  }
+
+  [class~="to-[#13100e]"] {
+    --tw-gradient-to: var(--surface-2);
+  }
+
+  [class~="hover:from-[#282521]"]:hover {
+    --tw-gradient-from: var(--surface-2);
+  }
+
+  [class~="hover:to-[#1a1613]"]:hover {
+    --tw-gradient-to: var(--surface-2);
+  }
+
+  [class~="text-[#f9c86d]"] {
+    color: var(--accent-strong);
+  }
+
+  .group:hover [class~="group-hover:border-[#444444]"] {
+    border-color: var(--border);
+  }
+
+  [class~="bg-[#3e3a3a]"] {
+    background-color: var(--surface-hover);
+  }
+
+  [class~="hover:bg-[#534741]"]:hover {
+    background-color: var(--surface-hover);
+  }
+
+  [class~="bg-[#333333]"] {
+    background-color: var(--surface-hover);
+  }
+
+  [class~="text-[#534741]"] {
+    color: var(--text-soft);
+  }
+
+  [class~="hover:bg-[#333]/50"]:hover {
+    background-color: color-mix(in srgb, var(--surface-hover) 50%, transparent);
+  }
+
+  [class~="hover:text-[#f6daae]"]:hover {
+    color: var(--text);
+  }
+
+  [class~="bg-[#1e1c1b]"] {
+    background-color: var(--surface-2);
+  }
+
+  [class~="hover:bg-[#252220]"]:hover {
+    background-color: var(--surface-2);
+  }
+
+  [class~="bg-[#252220]/80"] {
+    background-color: color-mix(in srgb, var(--surface-2) 80%, transparent);
+  }
+
+  [class~="hover:text-[#ffd475]"]:hover {
+    color: var(--accent-strong);
+  }
+
+  [class~="hover:border-[#444444]"]:hover {
+    border-color: var(--border);
+  }
+
+  [class~="hover:text-[#f9c86d]"]:hover {
+    color: var(--accent-strong);
+  }
+
+  [class~="border-[#534741]/50"] {
+    border-color: color-mix(in srgb, var(--border) 50%, transparent);
+  }
+
+  [class~="text-[#a18d6f]/70"] {
+    color: color-mix(in srgb, var(--text-muted) 70%, transparent);
+  }
+
+  [class~="text-[#c0a480]/70"] {
+    color: color-mix(in srgb, var(--text-muted) 70%, transparent);
+  }
+
+  [class~="hover:text-[#c0a480]"]:hover {
+    color: var(--text-muted);
+  }
+
+  [class~="bg-[#333]"] {
+    background-color: var(--surface-hover);
+  }
+
+  [class~="border-[#c0a480]"] {
+    border-color: var(--border-accent);
+  }
+
+  [class~="via-[#1a1816]/40"] {
+    --tw-gradient-via: color-mix(in srgb, var(--surface-2) 40%, transparent);
+  }
+
+  [class~="to-[#252220]"] {
+    --tw-gradient-to: var(--surface-2);
+  }
+
+  [class~="border-[#33403a]"] {
+    border-color: var(--accent-3);
+  }
+
+  [class~="from-[#1a1f1c]"] {
+    --tw-gradient-from: var(--surface-2);
+  }
+
+  [class~="to-[#0e1310]"] {
+    --tw-gradient-to: var(--surface-2);
+  }
+
+  [class~="hover:from-[#212821]"]:hover {
+    --tw-gradient-from: var(--surface-2);
+  }
+
+  [class~="hover:to-[#131a16]"]:hover {
+    --tw-gradient-to: var(--surface-2);
+  }
+
+  [class~="text-[#8de9c0]"] {
+    color: var(--success);
+  }
+
+  [class~="text-[#2a261f]"] {
+    color: var(--accent-contrast);
+  }
+
+  [class~="focus:ring-[#c0a480]"]:focus {
+    --tw-ring-color: var(--accent);
+  }
+
+  [class~="from-[#252220]/80"] {
+    --tw-gradient-from: color-mix(in srgb, var(--surface-2) 80%, transparent);
+  }
+
+  [class~="via-[#1a1816]/60"] {
+    --tw-gradient-via: color-mix(in srgb, var(--surface-2) 60%, transparent);
+  }
+
+  [class~="to-[#252220]/80"] {
+    --tw-gradient-to: color-mix(in srgb, var(--surface-2) 80%, transparent);
+  }
+
+  [class~="bg-[#252220]/40"] {
+    background-color: color-mix(in srgb, var(--surface-2) 40%, transparent);
+  }
+
+  [class~="from-[#252220]/60"] {
+    --tw-gradient-from: color-mix(in srgb, var(--surface-2) 60%, transparent);
+  }
+
+  [class~="to-[#252220]/60"] {
+    --tw-gradient-to: color-mix(in srgb, var(--surface-2) 60%, transparent);
+  }
+
+  [class~="bg-[#1a1816]/60"] {
+    background-color: color-mix(in srgb, var(--surface-2) 60%, transparent);
+  }
+
+  [class~="text-[#f8d36a]"] {
+    color: var(--accent-strong);
+  }
+
+  [class~="hover:bg-[#2a231c]/30"]:hover {
+    background-color: color-mix(in srgb, var(--surface-2) 30%, transparent);
+  }
+
+  [class~="bg-[#f9c86d]"] {
+    background-color: var(--accent);
+  }
+
+  [class~="text-[#1a1816]"] {
+    color: var(--accent-contrast);
+  }
+
+  [class~="hover:border-[#534741]/60"]:hover {
+    border-color: color-mix(in srgb, var(--border) 60%, transparent);
+  }
+
+  [class~="text-[#888]"] {
+    color: var(--text-soft);
+  }
+
+  [class~="text-[#c0a480]/60"] {
+    color: color-mix(in srgb, var(--text-muted) 60%, transparent);
+  }
+
+  [class~="hover:bg-[#3a2a2a]"]:hover {
+    background-color: var(--surface-2);
+  }
+
+  [class~="bg-[#252220]/90"] {
+    background-color: color-mix(in srgb, var(--surface-2) 90%, transparent);
+  }
+
+  [class~="bg-[#3a3632]"] {
+    background-color: var(--surface-2);
+  }
+
+  [class~="hover:border-[#d1a35c]"]:hover {
+    border-color: var(--border-accent);
+  }
+
+  [class~="from-[#e0cfa0]"] {
+    --tw-gradient-from: var(--accent-soft);
+  }
+
+  [class~="text-[#ffd475]"] {
+    color: var(--accent-strong);
+  }
+
+  [class~="bg-[#534741]"] {
+    background-color: var(--surface-hover);
+  }
+
+  [class~="hover:bg-[#252220]/50"]:hover {
+    background-color: color-mix(in srgb, var(--surface-2) 50%, transparent);
+  }
+
+  [class~="hover:border-[#6b5b4f]/80"]:hover {
+    border-color: color-mix(in srgb, var(--border-strong) 80%, transparent);
+  }
+
+  [class~="hover:bg-[#252220]/30"]:hover {
+    background-color: color-mix(in srgb, var(--surface-2) 30%, transparent);
+  }
+
+  .group:hover [class~="group-hover:border-[#6b5b4f]"] {
+    border-color: var(--border-strong);
+  }
+
+  [class~="hover:text-[#f8d36a]"]:hover {
+    color: var(--accent-strong);
+  }
+
+  [class~="hover:bg-[#333333]"]:hover {
+    background-color: var(--surface-hover);
+  }
+
+  [class~="bg-[#534741]/30"] {
+    background-color: color-mix(in srgb, var(--surface-hover) 30%, transparent);
+  }
+
+  [class~="hover:text-[#aef6da]"]:hover {
+    color: var(--success);
+  }
+
+  [class~="hover:bg-[#252220]/60"]:hover {
+    background-color: color-mix(in srgb, var(--surface-2) 60%, transparent);
+  }
+
+  [class~="bg-[#f4e8c1]"] {
+    background-color: var(--accent-soft);
+  }
+
+  [class~="text-[#f6daae]"] {
+    color: var(--text);
+  }
+
+  [class~="hover:border-[#f9c86d]"]:hover {
+    border-color: var(--border-accent);
+  }
+
+  [class~="bg-[#1a1714]"] {
+    background-color: var(--surface-2);
+  }
+
+  [class~="from-[#1a1816]/95"] {
+    --tw-gradient-from: color-mix(in srgb, var(--surface-2) 95%, transparent);
+  }
+
+  [class~="via-[#252220]/95"] {
+    --tw-gradient-via: color-mix(in srgb, var(--surface-2) 95%, transparent);
+  }
+
+  [class~="to-[#1a1816]/95"] {
+    --tw-gradient-to: color-mix(in srgb, var(--surface-2) 95%, transparent);
+  }
+
+  [class~="text-[#a18d6f]/80"] {
+    color: color-mix(in srgb, var(--text-muted) 80%, transparent);
+  }
+
+  [class~="hover:bg-[#333]/30"]:hover {
+    background-color: color-mix(in srgb, var(--surface-hover) 30%, transparent);
+  }
+
+  [class~="bg-[#2a231c]/50"] {
+    background-color: color-mix(in srgb, var(--surface-2) 50%, transparent);
+  }
+
+  [class~="to-[#2a261f]/60"] {
+    --tw-gradient-to: color-mix(in srgb, var(--surface-2) 60%, transparent);
+  }
+
+  [class~="placeholder-[#a18d6f]/70"]::placeholder {
+    color: color-mix(in srgb, var(--text-muted) 70%, transparent);
+  }
+
+  [class~="hover:bg-[#c0a480]"]:hover {
+    background-color: var(--accent);
+  }
+
+  [class~="to-[#1a1a1a]"] {
+    --tw-gradient-to: var(--surface-2);
+  }
+
+  [class~="bg-[#1a1a1a]"] {
+    background-color: var(--surface-2);
+  }
+
+  [class~="bg-[#2a2a2a]"] {
+    background-color: var(--surface-2);
+  }
+
+  [class~="text-[#ccc]"] {
+    color: var(--text);
+  }
+
+  [class~="hover:bg-[#3a2a2a]/95"]:hover {
+    background-color: color-mix(in srgb, var(--surface-2) 95%, transparent);
+  }
+
+  [class~="border-[#3a2a2a]/50"] {
+    border-color: color-mix(in srgb, var(--border) 50%, transparent);
+  }
+
+  [class~="text-[#aef6da]"] {
+    color: var(--success);
+  }
+
+  .group:hover [class~="group-hover:text-[#aef6da]"] {
+    color: var(--success);
+  }
+
+  .group:hover [class~="group-hover:text-[#f6daae]"] {
+    color: var(--text);
+  }
+
+  [class~="text-[#daaef6]"] {
+    color: var(--accent-2-strong);
+  }
+
+  .group:hover [class~="group-hover:text-[#daaef6]"] {
+    color: var(--accent-2-strong);
+  }
+
+  [class~="hover:text-[#d1a35c]"]:hover {
+    color: var(--accent-strong);
+  }
+
+  [class~="hover:bg-[#3a3632]"]:hover {
+    background-color: var(--surface-2);
+  }
+
+  [class~="bg-[#d1a35c]"] {
+    background-color: var(--accent);
+  }
+
+  [class~="text-[#9ca3af]"] {
+    color: var(--text-soft);
+  }
+
+  [class~="bg-[#252220]/50"] {
+    background-color: color-mix(in srgb, var(--surface-2) 50%, transparent);
+  }
+
+  [class~="text-[#8db4e9]"] {
+    color: var(--accent-2-strong);
+  }
+
+  [class~="hover:text-[#aec7f6]"]:hover {
+    color: var(--accent-2-strong);
+  }
+
+  [class~="border-[#e9c08d]"] {
+    border-color: var(--border-accent);
+  }
+
+  [class~="hover:bg-[#2a2825]"]:hover {
+    background-color: var(--surface-2);
+  }
+
+  [class~="border-[#444444]"] {
+    border-color: var(--border);
+  }
+
+  [class~="text-[#a08c6a]"] {
+    color: var(--text-muted);
+  }
+
+  [class~="bg-[#2a2825]"] {
+    background-color: var(--surface-2);
+  }
+
+  [class~="hover:bg-[#3a3835]"]:hover {
+    background-color: var(--surface-hover);
+  }
+
+  [class~="focus:ring-[#ffd475]/40"]:focus {
+    --tw-ring-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  }
+
+  [class~="to-[#f0e2b8]"] {
+    --tw-gradient-to: var(--accent-soft);
+  }
+
+  [class~="hover:text-[#e0cfa0]"]:hover {
+    color: var(--text);
+  }
+
+  [class~="bg-[#c0a480]"] {
+    background-color: var(--accent);
+  }
+
+  [class~="to-[#f9d77e]"] {
+    --tw-gradient-to: var(--accent);
+  }
+
+  [class~="hover:from-[#f0e2b8]"]:hover {
+    --tw-gradient-from: var(--accent-soft);
+  }
+
+  [class~="hover:to-[#f9d77e]"]:hover {
+    --tw-gradient-to: var(--accent);
+  }
+
+  [class~="border-[#f9c86d]"] {
+    border-color: var(--border-accent);
+  }
+
+  [class~="hover:border-[#a18d6f]"]:hover {
+    border-color: var(--border-accent);
+  }
+
+  [class~="text-[#a18d6f]/50"] {
+    color: color-mix(in srgb, var(--text-muted) 50%, transparent);
+  }
+
+  [class~="placeholder-[#a18d6f]/60"]::placeholder {
+    color: color-mix(in srgb, var(--text-muted) 60%, transparent);
+  }
+
+  [class~="placeholder-[#a18d6f]"]::placeholder {
+    color: var(--text-muted);
+  }
+
+  [class~="via-[#c0a480]"] {
+    --tw-gradient-via: var(--accent-soft);
+  }
+
+  [class~="from-[#c0a480]/0"] {
+    --tw-gradient-from: color-mix(in srgb, var(--accent-soft) 0%, transparent);
+  }
+
+  [class~="via-[#c0a480]/10"] {
+    --tw-gradient-via: color-mix(in srgb, var(--accent-soft) 10%, transparent);
+  }
+
+  [class~="to-[#c0a480]/0"] {
+    --tw-gradient-to: color-mix(in srgb, var(--accent-soft) 0%, transparent);
+  }
+
+  [class~="via-[#f9c86d]/5"] {
+    --tw-gradient-via: color-mix(in srgb, var(--accent) 5%, transparent);
+  }
+
+  [class~="border-[#f9c86d]/20"] {
+    border-color: color-mix(in srgb, var(--border-accent) 20%, transparent);
+  }
+
+  [class~="bg-[#1a1714]/95"] {
+    background-color: color-mix(in srgb, var(--surface-2) 95%, transparent);
+  }
+
+  [class~="bg-[#2a2522]"] {
+    background-color: var(--surface-2);
+  }
+
+  [class~="border-[#f4e8c1]"] {
+    border-color: var(--border-accent);
+  }
+
+  [class~="bg-[#534741]/20"] {
+    background-color: color-mix(in srgb, var(--surface-hover) 20%, transparent);
+  }
+
+  [class~="hover:bg-[#534741]/40"]:hover {
+    background-color: color-mix(in srgb, var(--surface-hover) 40%, transparent);
+  }
+
+  [class~="to-[#15120f]"] {
+    --tw-gradient-to: var(--surface-2);
+  }
+
+  [class~="from-[#2a261f]/60"] {
+    --tw-gradient-from: color-mix(in srgb, var(--surface-2) 60%, transparent);
+  }
+
+  [class~="via-[#f8d36a]"] {
+    --tw-gradient-via: var(--accent);
+  }
+
+  [class~="bg-[#1a1816]/50"] {
+    background-color: color-mix(in srgb, var(--surface-2) 50%, transparent);
+  }
+
+  [class~="text-[#93c5fd]"] {
+    color: var(--accent-2-strong);
+  }
+
+  .group:hover [class~="group-hover:text-[#c0a480]"] {
+    color: var(--text-muted);
+  }
+
+  [class~="text-[#8a7a6b]"] {
+    color: var(--text-soft);
+  }
+
+  [class~="bg-[#252220]/60"] {
+    background-color: color-mix(in srgb, var(--surface-2) 60%, transparent);
+  }
+
+  [class~="from-[#1a1a1a]"] {
+    --tw-gradient-from: var(--surface-2);
+  }
+
+  [class~="via-[#1e1e1e]"] {
+    --tw-gradient-via: var(--surface-2);
+  }
+
+  [class~="border-[#3a3a3a]/50"] {
+    border-color: color-mix(in srgb, var(--border) 50%, transparent);
+  }
+
+  [class~="border-[#3a3a3a]"] {
+    border-color: var(--border);
+  }
+
+  [class~="bg-[#3a3a3a]"] {
+    background-color: var(--surface-hover);
+  }
+
+  [class~="hover:bg-[#4a4a4a]"]:hover {
+    background-color: var(--surface-hover);
+  }
+
+  [class~="via-[#3a3a3a]"] {
+    --tw-gradient-via: var(--surface-2);
+  }
+
+  [class~="from-[#232323]"] {
+    --tw-gradient-from: var(--surface-2);
+  }
+
+  [class~="text-[#c0a480]/50"] {
+    color: color-mix(in srgb, var(--text-muted) 50%, transparent);
+  }
+
+  [class~="placeholder-[#c0a480]/40"]::placeholder {
+    color: color-mix(in srgb, var(--text-muted) 40%, transparent);
+  }
+
+  [class~="from-[#2a2826]"] {
+    --tw-gradient-from: var(--surface-2);
+  }
+
+  [class~="via-[#1e1c1b]"] {
+    --tw-gradient-via: var(--surface-2);
+  }
+
+  [class~="hover:border-[#666]/70"]:hover {
+    border-color: color-mix(in srgb, var(--border-strong) 70%, transparent);
+  }
+
+  [class~="border-[#59d3a2]/60"] {
+    border-color: color-mix(in srgb, var(--accent-3) 60%, transparent);
+  }
+
+  [class~="from-[#212821]"] {
+    --tw-gradient-from: var(--surface-2);
+  }
+
+  [class~="to-[#131a16]"] {
+    --tw-gradient-to: var(--surface-2);
+  }
+
+  [class~="text-[#59d3a2]"] {
+    color: var(--success);
+  }
+
+  [class~="border-[#59d3a2]/40"] {
+    border-color: color-mix(in srgb, var(--accent-3) 40%, transparent);
+  }
+
+  .group:hover [class~="group-hover:border-[#aef6da]/60"] {
+    border-color: color-mix(in srgb, var(--accent-3) 60%, transparent);
+  }
+
+  [class~="bg-[#aef6da]/40"] {
+    background-color: color-mix(in srgb, var(--accent-3) 40%, transparent);
+  }
+
+  [class~="border-[#d39a59]/60"] {
+    border-color: color-mix(in srgb, var(--border-accent) 60%, transparent);
+  }
+
+  [class~="from-[#282521]"] {
+    --tw-gradient-from: var(--surface-2);
+  }
+
+  [class~="to-[#1a1613]"] {
+    --tw-gradient-to: var(--surface-2);
+  }
+
+  [class~="text-[#d39a59]"] {
+    color: var(--accent-strong);
+  }
+
+  [class~="border-[#d39a59]/40"] {
+    border-color: color-mix(in srgb, var(--border-accent) 40%, transparent);
+  }
+
+  .group:hover [class~="group-hover:border-[#f6daae]/60"] {
+    border-color: color-mix(in srgb, var(--border-accent) 60%, transparent);
+  }
+
+  [class~="bg-[#f6daae]/40"] {
+    background-color: color-mix(in srgb, var(--accent-soft) 40%, transparent);
+  }
+
+  [class~="text-[#c08d59]"] {
+    color: var(--accent-strong);
+  }
+
+  [class~="border-[#9a59d3]/60"] {
+    border-color: color-mix(in srgb, var(--accent-2) 60%, transparent);
+  }
+
+  [class~="from-[#252128]"] {
+    --tw-gradient-from: var(--surface-2);
+  }
+
+  [class~="to-[#161316]"] {
+    --tw-gradient-to: var(--surface-2);
+  }
+
+  [class~="border-[#3a3340]"] {
+    border-color: var(--border);
+  }
+
+  [class~="from-[#1c1a1f]"] {
+    --tw-gradient-from: var(--surface-2);
+  }
+
+  [class~="to-[#100e13]"] {
+    --tw-gradient-to: var(--surface-2);
+  }
+
+  [class~="hover:from-[#252128]"]:hover {
+    --tw-gradient-from: var(--surface-2);
+  }
+
+  [class~="hover:to-[#161316]"]:hover {
+    --tw-gradient-to: var(--surface-2);
+  }
+
+  [class~="text-[#9a59d3]"] {
+    color: var(--accent-2-strong);
+  }
+
+  [class~="border-[#9a59d3]/40"] {
+    border-color: color-mix(in srgb, var(--accent-2) 40%, transparent);
+  }
+
+  .group:hover [class~="group-hover:border-[#daaef6]/60"] {
+    border-color: color-mix(in srgb, var(--accent-2) 60%, transparent);
+  }
+
+  [class~="bg-[#daaef6]/40"] {
+    background-color: color-mix(in srgb, var(--accent-2) 40%, transparent);
+  }
+
+  [class~="text-[#8d59c0]"] {
+    color: var(--accent-2-strong);
+  }
+
+  [class~="text-[#56b3b4]"] {
+    color: var(--success);
+  }
+
+  [class~="hover:border-[#56b3b4]"]:hover {
+    border-color: var(--accent-3);
+  }
+
+  [class~="bg-[#56b3b4]"] {
+    background-color: var(--accent-3);
+  }
+
+  [class~="border-[#56b3b4]"] {
+    border-color: var(--accent-3);
+  }
+
+  [class~="bg-[#378384]"] {
+    background-color: var(--accent-3);
+  }
+
+  [class~="border-[#378384]"] {
+    border-color: var(--accent-3);
+  }
+
+  [class~="bg-[#c093ff]"] {
+    background-color: var(--accent-2);
+  }
+
+  [class~="border-[#c093ff]"] {
+    border-color: var(--accent-2);
+  }
+
+  [class~="text-[#c093ff]"] {
+    color: var(--accent-2-strong);
+  }
+
+  [class~="hover:border-[#c093ff]"]:hover {
+    border-color: var(--accent-2);
+  }
+
+  [class~="border-[#42382f]"] {
+    border-color: var(--border);
+  }
+
+  [class~="bg-[#252525]"] {
+    background-color: var(--surface-2);
+  }
+
+  [class~="border-[#555555]"] {
+    border-color: var(--border-strong);
+  }
+
+  [class~="from-[#1a1613]"] {
+    --tw-gradient-from: var(--surface-2);
+  }
+
+  [class~="to-[#0f0d0b]"] {
+    --tw-gradient-to: var(--surface-2);
+  }
+
+  [class~="hover:from-[#1f1c19]"]:hover {
+    --tw-gradient-from: var(--surface-hover);
+  }
+
+  [class~="hover:to-[#141108]"]:hover {
+    --tw-gradient-to: var(--surface-2);
+  }
+
+  [class~="border-[#334050]"] {
+    border-color: var(--border);
+  }
+
+  [class~="border-[#8db4e9]"] {
+    border-color: var(--accent-2);
+  }
+
+  [class~="border-[#3a3633]"] {
+    border-color: var(--border);
+  }
+
+  [class~="hover:border-[#6b635d]"]:hover {
+    border-color: var(--border-strong);
+  }
+
+  [class~="text-[#a8a095]"] {
+    color: var(--text-soft);
+  }
+
+  [class~="bg-[#121212]"] {
+    background-color: var(--surface-2);
+  }
+
+  [class~="text-[#1a1714]"] {
+    color: var(--accent-contrast);
+  }
+
+  [class~="hover:bg-[#ffd475]"]:hover {
+    background-color: var(--accent);
+  }
+
+  [class~="hover:border-[#c0a480]"]:hover {
+    border-color: var(--border-accent);
+  }
+
+  [class~="border-[#1a1816]"] {
+    border-color: var(--border);
+  }
+
+  [class~="from-[#2a2725]"] {
+    --tw-gradient-from: var(--surface-2);
+  }
+
+  [class~="to-[#1e1b19]"] {
+    --tw-gradient-to: var(--surface-2);
+  }
+
+  [class~="hover:from-[#353230]"]:hover {
+    --tw-gradient-from: var(--surface-2);
+  }
+
+  [class~="hover:to-[#282523]"]:hover {
+    --tw-gradient-to: var(--surface-2);
+  }
+
+  [class~="text-[#8a7c6a]"] {
+    color: var(--text-soft);
+  }
+
+  [class~="text-[#e57373]"] {
+    color: var(--danger);
+  }
+
+  [class~="bg-[#1a1816]/80"] {
+    background-color: color-mix(in srgb, var(--surface-2) 80%, transparent);
+  }
+
+  [class~="placeholder-[#534741]/80"]::placeholder {
+    color: color-mix(in srgb, var(--text-soft) 80%, transparent);
+  }
+
+  [class~="text-[#c0a480]/90"] {
+    color: color-mix(in srgb, var(--text-muted) 90%, transparent);
+  }
+
+  [class~="placeholder-[#c0a480]/60"]::placeholder {
+    color: color-mix(in srgb, var(--text-muted) 60%, transparent);
+  }
+
+  [class~="disabled:text-[#c0a480]/40"]:disabled {
+    color: color-mix(in srgb, var(--text-muted) 40%, transparent);
+  }
+
+  [class~="border-[#c0a480]/40"] {
+    border-color: color-mix(in srgb, var(--border-accent) 40%, transparent);
+  }
+
+  [class~="from-[#f4e8c1]/20"] {
+    --tw-gradient-from: color-mix(in srgb, var(--accent-soft) 20%, transparent);
+  }
+
+  [class~="to-[#d1a35c]/20"] {
+    --tw-gradient-to: color-mix(in srgb, var(--accent) 20%, transparent);
+  }
+
+  [class~="hover:bg-[#a18d6f]/40"]:hover {
+    background-color: color-mix(in srgb, var(--surface-hover) 40%, transparent);
+  }
+
+  [class~="hover:bg-[#534741]/30"]:hover {
+    background-color: color-mix(in srgb, var(--surface-hover) 30%, transparent);
+  }
+
+  [class~="from-[#534741]/25"] {
+    --tw-gradient-from: color-mix(in srgb, var(--surface-2) 25%, transparent);
+  }
+
+  [class~="to-[#534741]/15"] {
+    --tw-gradient-to: color-mix(in srgb, var(--surface-2) 15%, transparent);
+  }
+
+  [class~="hover:from-[#534741]/35"]:hover {
+    --tw-gradient-from: color-mix(in srgb, var(--surface-2) 35%, transparent);
+  }
+
+  [class~="hover:to-[#534741]/25"]:hover {
+    --tw-gradient-to: color-mix(in srgb, var(--surface-2) 25%, transparent);
+  }
+
+  [class~="hover:border-[#f4e8c1]/30"]:hover {
+    border-color: color-mix(in srgb, var(--border-accent) 30%, transparent);
+  }
+
+  .group:hover [class~="group-hover:text-[#f4e8c1]"] {
+    color: var(--text);
+  }
+
+  [class~="bg-[#534741]/40"] {
+    background-color: color-mix(in srgb, var(--surface-hover) 40%, transparent);
+  }
+
+  [class~="hover:bg-[#534741]/20"]:hover {
+    background-color: color-mix(in srgb, var(--surface-hover) 20%, transparent);
+  }
+
+  [class~="bg-[#f4e8c1]/20"] {
+    background-color: color-mix(in srgb, var(--accent-soft) 20%, transparent);
+  }
+
+  [class~="from-[#534741]/20"] {
+    --tw-gradient-from: color-mix(in srgb, var(--surface-2) 20%, transparent);
+  }
+
+  [class~="to-[#534741]/10"] {
+    --tw-gradient-to: color-mix(in srgb, var(--surface-2) 10%, transparent);
+  }
+
+  [class~="border-[#534741]/20"] {
+    border-color: color-mix(in srgb, var(--border) 20%, transparent);
+  }
+
+  [class~="from-[#2a261f]/30"] {
+    --tw-gradient-from: color-mix(in srgb, var(--surface-2) 30%, transparent);
+  }
+
+  [class~="to-[#1e1c1b]/50"] {
+    --tw-gradient-to: color-mix(in srgb, var(--surface-2) 50%, transparent);
+  }
+
+  [class~="hover:border-[#f4e8c1]/40"]:hover {
+    border-color: color-mix(in srgb, var(--border-accent) 40%, transparent);
+  }
+
+  [class~="from-[#534741]/40"] {
+    --tw-gradient-from: color-mix(in srgb, var(--surface-2) 40%, transparent);
+  }
+
+  .group:hover [class~="group-hover:from-[#f4e8c1]/20"] {
+    --tw-gradient-from: color-mix(in srgb, var(--accent-soft) 20%, transparent);
+  }
+
+  .group:hover [class~="group-hover:to-[#d1a35c]/20"] {
+    --tw-gradient-to: color-mix(in srgb, var(--accent) 20%, transparent);
+  }
+
+  [class~="from-[#2a261f]/20"] {
+    --tw-gradient-from: color-mix(in srgb, var(--surface-2) 20%, transparent);
+  }
+
+  [class~="to-[#1e1c1b]/40"] {
+    --tw-gradient-to: color-mix(in srgb, var(--surface-2) 40%, transparent);
+  }
+
+  [class~="hover:bg-[#1f1d1b]"]:hover {
+    background-color: var(--surface-2);
+  }
+
+  [class~="from-[#242424]/0"] {
+    --tw-gradient-from: color-mix(in srgb, var(--surface-2) 0%, transparent);
+  }
+
+  [class~="to-[#1a1a1a]/0"] {
+    --tw-gradient-to: color-mix(in srgb, var(--surface-2) 0%, transparent);
+  }
+
+  .group:hover [class~="group-hover:text-[#ffc107]"] {
+    color: var(--accent-strong);
+  }
+
+  [class~="from-[#f8d36a]"] {
+    --tw-gradient-from: var(--accent);
+  }
+
+  [class~="to-[#ffc107]"] {
+    --tw-gradient-to: var(--accent);
+  }
+
+  [class~="from-[#1a1c1f]"] {
+    --tw-gradient-from: var(--surface-2);
+  }
+
+  [class~="to-[#0e1013]"] {
+    --tw-gradient-to: var(--surface-2);
+  }
+
+  [class~="hover:from-[#252528]"]:hover {
+    --tw-gradient-from: var(--surface-2);
+  }
+
+  [class~="hover:to-[#13161a]"]:hover {
+    --tw-gradient-to: var(--surface-2);
+  }
+
+  [class~="text-[#8dc0e9]"] {
+    color: var(--accent-2-strong);
+  }
+
+  [class~="hover:text-[#aed6f6]"]:hover {
+    color: var(--accent-2-strong);
+  }
+
+  [class~="border-[#333a40]"] {
+    border-color: var(--border);
+  }
+
+  [class~="border-[#666]/30"] {
+    border-color: color-mix(in srgb, var(--border-strong) 30%, transparent);
+  }
+
+  [class~="from-[#1f1a1a]"] {
+    --tw-gradient-from: var(--surface-2);
+  }
+
+  [class~="to-[#130e0e]"] {
+    --tw-gradient-to: var(--surface-2);
+  }
+
+  [class~="hover:from-[#282121]"]:hover {
+    --tw-gradient-from: var(--surface-2);
+  }
+
+  [class~="hover:to-[#1a1313]"]:hover {
+    --tw-gradient-to: var(--danger);
+  }
+
+  [class~="text-[#e98d8d]"] {
+    color: var(--danger);
+  }
+
+  [class~="hover:text-[#f6aeae]"]:hover {
+    color: var(--danger);
+  }
+
+  [class~="border-[#403333]"] {
+    border-color: var(--border);
+  }
+
+  [class~="text-[#c4b5fd]"] {
+    color: var(--accent-2-strong);
+  }
+
+  [class~="from-[#252220]"] {
+    --tw-gradient-from: var(--surface-2);
+  }
+
+  [class~="hover:from-[#342f25]"]:hover {
+    --tw-gradient-from: var(--surface-2);
+  }
+
+  [class~="hover:to-[#252220]"]:hover {
+    --tw-gradient-to: var(--surface-2);
+  }
+
+  [class~="bg-[#2a261f]/70"] {
+    background-color: color-mix(in srgb, var(--surface-2) 70%, transparent);
+  }
+
+  [class~="hover:bg-[#342f25]/80"]:hover {
+    background-color: color-mix(in srgb, var(--surface-hover) 80%, transparent);
+  }
+
+  [class~="bg-[#1f1d1a]/80"] {
+    background-color: color-mix(in srgb, var(--surface-2) 80%, transparent);
+  }
+
+  [class~="border-[#a18d6f]"] {
+    border-color: var(--border-accent);
+  }
+
+  [class~="bg-[#2a261f]/50"] {
+    background-color: color-mix(in srgb, var(--surface-2) 50%, transparent);
+  }
+
+  [class~="border-[#8a7660]"] {
+    border-color: var(--border-strong);
+  }
+
+  [class~="text-[#8a7660]"] {
+    color: var(--text-soft);
+  }
+
+  [class~="hover:text-[#a18d6f]"]:hover {
+    color: var(--text-muted);
+  }
+
+  [class~="from-[#8a7660]/0"] {
+    --tw-gradient-from: color-mix(in srgb, var(--accent-soft) 0%, transparent);
+  }
+
+  [class~="via-[#8a7660]/5"] {
+    --tw-gradient-via: color-mix(in srgb, var(--accent-soft) 5%, transparent);
+  }
+
+  [class~="to-[#8a7660]/0"] {
+    --tw-gradient-to: color-mix(in srgb, var(--accent-soft) 0%, transparent);
+  }
+
+  [class~="bg-[#1e1c1b]/90"] {
+    background-color: color-mix(in srgb, var(--surface-2) 90%, transparent);
+  }
+}

@@ -1,19 +1,46 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import "./styles/theme-legacy.css";
 import "./styles/local-fonts.css";
 import "./styles/fonts.css";
 import MainLayout from "@/components/MainLayout";
 import { LanguageProvider } from "@/app/i18n/LanguageProvider";
+import { ThemeProvider } from "@/contexts/ThemeContext";
 import { SoundProvider } from "@/contexts/SoundContext";
 import GoogleAnalytics from "@/components/GoogleAnalytics";
 import { Analytics } from "@vercel/analytics/react";
+
+/**
+ * 首屏防闪烁：在 <body> 最开始同步跑一遍，把 data-theme 定下来。
+ * 默认浅色（二次元少女向的主推外观），只有用户显式选过 system 才跟随系统。
+ * 这段脚本必须内联、必须早于任何绘制，所以不用 useEffect。
+ */
+const THEME_BOOT_SCRIPT = `
+(function(){try{
+  var key="softlore_theme";
+  var mode=localStorage.getItem(key);
+  if(mode!=="light"&&mode!=="dark"&&mode!=="system"){mode="light";}
+  var theme=mode;
+  if(mode==="system"){
+    theme=(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";
+  }
+  var root=document.documentElement;
+  root.setAttribute("data-theme",theme);
+  root.style.colorScheme=theme;
+}catch(e){
+  document.documentElement.setAttribute("data-theme","light");
+}})();
+`;
 
 // Define viewport configuration
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
-  themeColor: "#000000",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#fdf8fb" },
+    { media: "(prefers-color-scheme: dark)", color: "#16131c" },
+  ],
 };
 
 export const metadata: Metadata = {
@@ -85,14 +112,17 @@ export default function RootLayout({
   children,
 }: { children: React.ReactNode }) {
   return (
-    <html lang="zh" className="h-full">
-      <body className="h-full bg-[#171717] text-white">
+    <html lang="zh" className="h-full" data-theme="light" suppressHydrationWarning>
+      <body className="h-full bg-[var(--page-bg)] text-[var(--text)]">
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
         <GoogleAnalytics />
-        <SoundProvider>
-          <LanguageProvider>
-            <MainLayout>{children}</MainLayout>
-          </LanguageProvider>
-        </SoundProvider>
+        <ThemeProvider>
+          <SoundProvider>
+            <LanguageProvider>
+              <MainLayout>{children}</MainLayout>
+            </LanguageProvider>
+          </SoundProvider>
+        </ThemeProvider>
         {/* Vercel Analytics only works when deployed on Vercel; enable it
             explicitly so self-hosted deployments do not emit 404s. */}
         {process.env.NEXT_PUBLIC_VERCEL_ANALYTICS === "enabled" && <Analytics />}

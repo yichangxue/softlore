@@ -9,6 +9,7 @@ import { exportDialoguesMarkdown } from "@/function/data/export-dialogues";
 import { backupToGoogle, getFolderList, getGoogleCodeByUrl, getGoogleLoginUrl, getBackUpFile } from "@/function/data/google-control";
 import PluginManagerModal from "@/components/PluginManagerModal";
 import StorageSettingsModal from "@/components/StorageSettingsModal";
+import { ThemeModeSelector } from "@/components/ThemeToggle";
 
 interface SettingsDropdownProps {
   toggleModelSidebar: () => void;
@@ -147,7 +148,7 @@ export default function SettingsDropdown({ toggleModelSidebar }: SettingsDropdow
       <button
         onClick={() => setIsOpen(!isOpen)}
         data-tour="settings-button"
-        className="w-8 h-8 flex items-center justify-center text-[#f4e8c1] bg-[#1c1c1c] rounded-lg border border-[#333333] shadow-inner transition-all duration-300 hover:bg-[#252525] hover:border-[#444444] hover:text-amber-400 hover:shadow-[0_0_8px_rgba(251,146,60,0.4)]"
+        className="sl-icon-btn w-8 h-8 transition-all duration-300"
         aria-label={t("common.settings")}
         aria-expanded={isOpen}
       >
@@ -158,13 +159,30 @@ export default function SettingsDropdown({ toggleModelSidebar }: SettingsDropdow
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-48 rounded-md shadow-lg bg-[#1c1c1c] border border-[#333333] z-50 overflow-hidden">
+        <div className="absolute right-0 mt-2 w-56 rounded-2xl shadow-[var(--shadow-lg)] bg-[var(--surface)] border border-[var(--border)] z-50 overflow-hidden">
           <div className="py-1">
+            {/* 主题：浅色 / 深色 / 跟随系统 */}
+            <div className="px-3 pt-2 pb-1">
+              <div className="mb-1.5 flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-[var(--text-soft)]">
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"></circle>
+                  <circle cx="17.5" cy="10.5" r=".5" fill="currentColor"></circle>
+                  <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"></circle>
+                  <circle cx="6.5" cy="12.5" r=".5" fill="currentColor"></circle>
+                  <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"></path>
+                </svg>
+                {t("theme.label")}
+              </div>
+              <ThemeModeSelector />
+            </div>
+
+            <div className="border-t border-[var(--border)] my-1"></div>
+
             <button
               onClick={toggleLanguage}
-              className="flex items-center w-full px-4 py-2 text-sm text-[#f4e8c1] hover:bg-[#252525] transition-colors"
+              className="flex items-center w-full px-4 py-2 text-sm text-[var(--text)] hover:bg-[var(--surface-hover)] transition-colors"
             >
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2 text-[var(--accent-2-strong)]">
                 <path d="M5 8l6 6"></path>
                 <path d="M4 14l6-6 2-3"></path>
                 <path d="M2 5h12"></path>
@@ -177,9 +195,9 @@ export default function SettingsDropdown({ toggleModelSidebar }: SettingsDropdow
             
             <button
               onClick={openModelSettings}
-              className="flex items-center w-full px-4 py-2 text-sm text-[#f4e8c1] hover:bg-[#252525] transition-colors"
+              className="flex items-center w-full px-4 py-2 text-sm text-[var(--text)] hover:bg-[var(--surface-hover)] transition-colors"
             >
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2 text-[var(--accent-2-strong)]">
                 <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
                 <line x1="3" y1="9" x2="21" y2="9"></line>
                 <line x1="9" y1="21" x2="9" y2="9"></line>
@@ -189,9 +207,9 @@ export default function SettingsDropdown({ toggleModelSidebar }: SettingsDropdow
             
             <button
               onClick={openPluginManager}
-              className="flex items-center w-full px-4 py-2 text-sm text-[#f4e8c1] hover:bg-[#252525] transition-colors"
+              className="flex items-center w-full px-4 py-2 text-sm text-[var(--text)] hover:bg-[var(--surface-hover)] transition-colors"
             >
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2 text-[var(--accent-2-strong)]">
                 <rect width="7" height="9" x="3" y="3" rx="1"/>
                 <rect width="7" height="5" x="14" y="3" rx="1"/>
                 <rect width="7" height="9" x="14" y="12" rx="1"/>
@@ -202,9 +220,9 @@ export default function SettingsDropdown({ toggleModelSidebar }: SettingsDropdow
             
             <button
               onClick={toggleSound}
-              className="flex items-center w-full px-4 py-2 text-sm text-[#f4e8c1] hover:bg-[#252525] transition-colors"
+              className="flex items-center w-full px-4 py-2 text-sm text-[var(--text)] hover:bg-[var(--surface-hover)] transition-colors"
             >
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2 text-[var(--accent-2-strong)]">
                 {soundEnabled ? (
                   <>
                     <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
@@ -228,9 +246,9 @@ export default function SettingsDropdown({ toggleModelSidebar }: SettingsDropdow
                 setIsOpen(false);
                 window.location.reload();
               }}
-              className="flex items-center w-full px-4 py-2 text-sm text-[#f4e8c1] hover:bg-[#252525] transition-colors"
+              className="flex items-center w-full px-4 py-2 text-sm text-[var(--text)] hover:bg-[var(--surface-hover)] transition-colors"
             >
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2 text-[var(--accent-2-strong)]">
                 <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
                 <path d="M21 3v5h-5" />
                 <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
@@ -239,13 +257,13 @@ export default function SettingsDropdown({ toggleModelSidebar }: SettingsDropdow
               {t("tour.resetTour")}
             </button>
             
-            <div className="border-t border-[#333333] my-1"></div>
+            <div className="border-t border-[var(--border)] my-1"></div>
             
             <button
               onClick={handleExportData}
-              className="flex items-center w-full px-4 py-2 text-sm text-[#f4e8c1] hover:bg-[#252525] transition-colors"
+              className="flex items-center w-full px-4 py-2 text-sm text-[var(--text)] hover:bg-[var(--surface-hover)] transition-colors"
             >
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2 text-[var(--accent-2-strong)]">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
                 <polyline points="7 10 12 15 17 10"></polyline>
                 <line x1="12" y1="15" x2="12" y2="3"></line>
@@ -255,9 +273,9 @@ export default function SettingsDropdown({ toggleModelSidebar }: SettingsDropdow
 
             <button
               onClick={handleExportDialogues}
-              className="flex items-center w-full px-4 py-2 text-sm text-[#f4e8c1] hover:bg-[#252525] transition-colors"
+              className="flex items-center w-full px-4 py-2 text-sm text-[var(--text)] hover:bg-[var(--surface-hover)] transition-colors"
             >
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2 text-[var(--accent-2-strong)]">
                 <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
                 <polyline points="14 2 14 8 20 8"></polyline>
                 <line x1="8" y1="13" x2="16" y2="13"></line>
@@ -271,9 +289,9 @@ export default function SettingsDropdown({ toggleModelSidebar }: SettingsDropdow
                 setIsStorageOpen(true);
                 setIsOpen(false);
               }}
-              className="flex items-center w-full px-4 py-2 text-sm text-[#f4e8c1] hover:bg-[#252525] transition-colors"
+              className="flex items-center w-full px-4 py-2 text-sm text-[var(--text)] hover:bg-[var(--surface-hover)] transition-colors"
             >
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2 text-[var(--accent-2-strong)]">
                 <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
                 <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
                 <path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"></path>
@@ -283,9 +301,9 @@ export default function SettingsDropdown({ toggleModelSidebar }: SettingsDropdow
 
             <button
               onClick={handleImportData}
-              className="flex items-center w-full px-4 py-2 text-sm text-[#f4e8c1] hover:bg-[#252525] transition-colors"
+              className="flex items-center w-full px-4 py-2 text-sm text-[var(--text)] hover:bg-[var(--surface-hover)] transition-colors"
             >
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2 text-[var(--accent-2-strong)]">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
                 <polyline points="17 8 12 3 7 8"></polyline>
                 <line x1="12" y1="3" x2="12" y2="15"></line>
@@ -295,9 +313,9 @@ export default function SettingsDropdown({ toggleModelSidebar }: SettingsDropdow
 
             <button
               onClick={handleExportDataToGoogle}
-              className="flex items-center w-full px-4 py-2 text-sm text-[#f4e8c1] hover:bg-[#252525] transition-colors"
+              className="flex items-center w-full px-4 py-2 text-sm text-[var(--text)] hover:bg-[var(--surface-hover)] transition-colors"
             >
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2 text-[var(--accent-2-strong)]">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
                 <polyline points="7 10 12 15 17 10"></polyline>
                 <line x1="12" y1="15" x2="12" y2="3"></line>
@@ -307,9 +325,9 @@ export default function SettingsDropdown({ toggleModelSidebar }: SettingsDropdow
 
             <button
               onClick={handleImportDataFromGoogle}
-              className="flex items-center w-full px-4 py-2 text-sm text-[#f4e8c1] hover:bg-[#252525] transition-colors"
+              className="flex items-center w-full px-4 py-2 text-sm text-[var(--text)] hover:bg-[var(--surface-hover)] transition-colors"
             >
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2 text-[var(--accent-2-strong)]">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
                 <polyline points="17 8 12 3 7 8"></polyline>
                 <line x1="12" y1="3" x2="12" y2="15"></line>

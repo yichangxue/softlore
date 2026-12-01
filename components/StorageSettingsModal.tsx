@@ -147,43 +147,43 @@ export default function StorageSettingsModal({ isOpen, onClose }: StorageSetting
     });
 
   const inputClass =
-    "w-full rounded-lg border border-[#534741] bg-[#1f1f1f] px-3 py-2 text-sm text-[#f4e8c1] outline-none focus:border-[#c0a480]";
+    "w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text)] outline-none transition-colors focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-soft)]";
 
   return (
     <div className="fixed inset-0 z-[9998] flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+      <div className="absolute inset-0 bg-[var(--overlay)] backdrop-blur-sm" onClick={onClose} />
 
-      <div className="fantasy-bg relative z-10 w-full max-w-lg rounded-lg border border-[#534741] p-5 shadow-xl">
+      <div className="sl-panel relative z-10 w-full max-w-lg rounded-3xl border border-[var(--border)] p-5 shadow-[var(--shadow-lg)]">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="font-cinzel text-xl text-[#f9c86d]">{t("storage.title")}</h2>
-          <button onClick={onClose} className="text-[#a18d6f] hover:text-[#f9c86d]" aria-label={t("common.cancel")}>
+          <h2 className="font-cinzel text-xl text-[var(--accent-strong)]">{t("storage.title")}</h2>
+          <button onClick={onClose} className="text-[var(--text-soft)] hover:text-[var(--accent-strong)] transition-colors" aria-label={t("common.cancel")}>
             ✕
           </button>
         </div>
 
         {/* 当前存储位置 */}
-        <div className="mb-4 rounded-lg border border-[#3a3230] bg-[#191919] p-3">
-          <div className="mb-2 text-sm text-[#c0a480]">{t("storage.mode")}</div>
+        <div className="mb-4 rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] p-3">
+          <div className="mb-2 text-sm text-[var(--text-muted)]">{t("storage.mode")}</div>
           <div className="flex gap-2">
             {(["local", "server"] as const).map((option) => (
               <button
                 key={option}
                 onClick={() => handleModeChange(option)}
-                className={`flex-1 rounded-lg border px-3 py-2 text-sm transition-colors ${
+                className={`flex-1 rounded-xl border px-3 py-2 text-sm transition-all duration-200 ${
                   mode === option
-                    ? "border-[#f9c86d] bg-[#2a241d] text-[#f9c86d]"
-                    : "border-[#534741] text-[#c0a480] hover:border-[#a18d6f]"
+                    ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-strong)] shadow-[var(--shadow-sm)]"
+                    : "border-[var(--border)] text-[var(--text-muted)] hover:border-[var(--border-accent)] hover:bg-[var(--surface)]"
                 }`}
               >
                 {option === "local" ? t("storage.modeLocal") : t("storage.modeServer")}
               </button>
             ))}
           </div>
-          <p className="mt-2 text-xs leading-relaxed text-[#8b7a5f]">{t("storage.migrateHint")}</p>
+          <p className="mt-2 text-xs leading-relaxed text-[var(--text-soft)]">{t("storage.migrateHint")}</p>
         </div>
 
         {/* 连接表单 */}
-        <label className="mb-1 block text-sm text-[#c0a480]">{t("storage.serverUrl")}</label>
+        <label className="mb-1 block text-sm text-[var(--text-muted)]">{t("storage.serverUrl")}</label>
         <input
           className={inputClass}
           value={baseUrl}
@@ -194,7 +194,7 @@ export default function StorageSettingsModal({ isOpen, onClose }: StorageSetting
 
         <div className="mt-3 grid grid-cols-2 gap-2">
           <div>
-            <label className="mb-1 block text-sm text-[#c0a480]">{t("storage.username")}</label>
+            <label className="mb-1 block text-sm text-[var(--text-muted)]">{t("storage.username")}</label>
             <input
               className={inputClass}
               value={username}
@@ -203,7 +203,7 @@ export default function StorageSettingsModal({ isOpen, onClose }: StorageSetting
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm text-[#c0a480]">{t("storage.password")}</label>
+            <label className="mb-1 block text-sm text-[var(--text-muted)]">{t("storage.password")}</label>
             <input
               className={inputClass}
               type="password"
@@ -215,17 +215,17 @@ export default function StorageSettingsModal({ isOpen, onClose }: StorageSetting
         </div>
 
         {connectedUser ? (
-          <p className="mt-3 text-sm text-[#7f9f6f]">{connectedText(connectedUser)}</p>
+          <p className="mt-3 text-sm text-[var(--success)]">{connectedText(connectedUser)}</p>
         ) : null}
 
         {message ? (
           <p
             className={`mt-3 text-sm ${
               message.kind === "error"
-                ? "text-[#e08585]"
+                ? "text-[var(--danger)]"
                 : message.kind === "ok"
-                  ? "text-[#7f9f6f]"
-                  : "text-[#c0a480]"
+                  ? "text-[var(--success)]"
+                  : "text-[var(--text-muted)]"
             }`}
           >
             {message.text}
@@ -236,21 +236,21 @@ export default function StorageSettingsModal({ isOpen, onClose }: StorageSetting
           <button
             onClick={handleTest}
             disabled={busy !== null}
-            className="rounded-full border border-[#534741] px-4 py-2 text-sm text-[#c0a480] transition-colors hover:border-[#a18d6f] disabled:opacity-50"
+            className="sl-btn disabled:opacity-50"
           >
             {busy === "health" ? t("common.loading") : t("storage.test")}
           </button>
           <button
             onClick={() => handleAuth("login")}
             disabled={busy !== null}
-            className="rounded-full border border-[#c0a480] px-4 py-2 text-sm text-[#f9c86d] transition-colors hover:border-[#f9c86d] disabled:opacity-50"
+            className="sl-btn sl-btn-accent disabled:opacity-50"
           >
             {busy === "login" ? t("common.loading") : t("storage.login")}
           </button>
           <button
             onClick={() => handleAuth("register")}
             disabled={busy !== null}
-            className="rounded-full border border-[#534741] px-4 py-2 text-sm text-[#c0a480] transition-colors hover:border-[#a18d6f] disabled:opacity-50"
+            className="sl-btn disabled:opacity-50"
           >
             {busy === "register" ? t("common.loading") : t("storage.register")}
           </button>
@@ -258,7 +258,7 @@ export default function StorageSettingsModal({ isOpen, onClose }: StorageSetting
             <button
               onClick={handleLogout}
               disabled={busy !== null}
-              className="rounded-full border border-[#534741] px-4 py-2 text-sm text-[#a18d6f] transition-colors hover:border-[#e08585] hover:text-[#e08585] disabled:opacity-50"
+              className="sl-btn text-[var(--text-soft)] hover:text-[var(--danger)] hover:border-[var(--danger)] disabled:opacity-50"
             >
               {t("storage.logout")}
             </button>
@@ -266,19 +266,19 @@ export default function StorageSettingsModal({ isOpen, onClose }: StorageSetting
         </div>
 
         {connectedUser ? (
-          <div className="mt-4 border-t border-[#3a3230] pt-3">
+          <div className="mt-4 border-t border-[var(--border)] pt-3">
             <div className="flex flex-wrap gap-2">
               <button
                 onClick={() => runMigration("upload")}
                 disabled={busy !== null}
-                className="rounded-full border border-[#534741] px-4 py-2 text-sm text-[#c0a480] transition-colors hover:border-[#a18d6f] disabled:opacity-50"
+                className="sl-btn disabled:opacity-50"
               >
                 {busy === "upload" ? t("storage.migrating") : t("storage.uploadToServer")}
               </button>
               <button
                 onClick={() => runMigration("download")}
                 disabled={busy !== null}
-                className="rounded-full border border-[#534741] px-4 py-2 text-sm text-[#c0a480] transition-colors hover:border-[#a18d6f] disabled:opacity-50"
+                className="sl-btn disabled:opacity-50"
               >
                 {busy === "download" ? t("storage.migrating") : t("storage.downloadToLocal")}
               </button>

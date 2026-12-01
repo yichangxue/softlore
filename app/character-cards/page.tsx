@@ -120,15 +120,13 @@ export default function CharacterCards() {
     checkMobile();
     window.addEventListener("resize", checkMobile);
     
-    const yellowImg = new Image();
-    const redImg = new Image();
-    
-    yellowImg.src = "/background_yellow.png";
-    redImg.src = "/background_red.png";
-    
+    const sakuraImg = new Image();
+
+    sakuraImg.src = "/background_sakura.png";
+
+    // onerror 也 resolve：素材缺失时直接退化成 CSS 渐变，页面不会卡在空白
     Promise.all([
-      new Promise(resolve => yellowImg.onload = resolve),
-      new Promise(resolve => redImg.onload = resolve),
+      new Promise(resolve => { sakuraImg.onload = resolve; sakuraImg.onerror = resolve; }),
     ]).then(() => {
       setImagesLoaded(true);
     });
@@ -331,31 +329,26 @@ export default function CharacterCards() {
 
   return (
     <div className="h-full w-full overflow-hidden login-fantasy-bg relative">
+      {/* 背景图只是叠层；素材缺失时下面这层渐变仍然成立 */}
       <div
-        className={`absolute inset-0 z-0 opacity-35 transition-opacity duration-500 ${
-          imagesLoaded ? "opacity-35" : "opacity-0"
+        className={`absolute inset-0 z-0 transition-opacity duration-700 ${
+          imagesLoaded ? "opacity-40" : "opacity-0"
         }`}
         style={{
-          backgroundImage: "url('/background_yellow.png')",
-          backgroundSize: "cover",
-          backgroundPosition: "center",
-          backgroundRepeat: "no-repeat",
-        }}
-      />
-
-      <div
-        className={`absolute inset-0 z-1 opacity-45 transition-opacity duration-500 ${
-          imagesLoaded ? "opacity-45" : "opacity-0"
-        }`}
-        style={{
-          backgroundImage: "url('/background_red.png')",
+          backgroundImage: "url('/background_sakura.png')",
           backgroundSize: "cover",
           backgroundPosition: "center",
           backgroundRepeat: "no-repeat",
           mixBlendMode: "multiply",
         }}
       />
-      
+
+      {/* 柔光球：粉 → 紫 → 薄荷，纯 CSS */}
+      <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+        <div className="absolute -top-32 right-[10%] h-80 w-80 rounded-full bg-[var(--accent)] opacity-20 blur-3xl" />
+        <div className="absolute bottom-10 left-[4%] h-72 w-72 rounded-full bg-[var(--accent-2)] opacity-20 blur-3xl" />
+      </div>
+
       <div className="h-full w-full overflow-y-auto">
         <div className="flex flex-col items-center justify-start w-full py-8">
           <div className="w-full max-w-4xl relative z-10 px-4">
@@ -366,9 +359,9 @@ export default function CharacterCards() {
               className="flex justify-between items-center mb-8 pr-14 md:pr-0"
             >
               <div className="flex items-center gap-3">
-                <h1 className={`text-xl sm:text-2xl magical-login-text ${serifFontClass}`}>{t("sidebar.characterCards")}</h1>
+                <h1 className={`text-xl sm:text-2xl font-bold text-[var(--text)] ${serifFontClass}`}>{t("sidebar.characterCards")}</h1>
                 <motion.button
-                  className={`hidden md:block portal-button text-[#c0a480] hover:text-[#ffd475] p-1.5 sm:p-2 border border-[#534741] rounded-lg cursor-pointer ${fontClass} translate-y-[1px]`}
+                  className={`hidden md:block sl-icon-btn p-1.5 sm:p-2 rounded-xl cursor-pointer ${fontClass} translate-y-[1px]`}
                   whileHover={{ scale: 1.05 }}
                   transition={{ type: "spring", stiffness: 400, damping: 10 }}
                   onClick={() => {
@@ -395,52 +388,32 @@ export default function CharacterCards() {
               </div>
               <div className="flex gap-2 sm:gap-3">
                 <motion.div
-                  className={`portal-button relative overflow-hidden px-2 py-1.5 sm:px-4 sm:py-2 rounded-lg cursor-pointer ${fontClass}
-                    bg-gradient-to-b from-[#2a231c] to-[#1a1510]
-                    border border-[#534741]
-                    shadow-[0_0_15px_rgba(192,164,128,0.1)]
-                    hover:shadow-[0_0_20px_rgba(192,164,128,0.2)]
-                    before:absolute before:inset-0 before:bg-gradient-to-r before:from-transparent before:via-[rgba(192,164,128,0.1)] before:to-transparent
-                    before:translate-x-[-100%] hover:before:translate-x-[100%] before:transition-transform before:duration-700
-                    group`}
-                  whileHover={{ 
-                    scale: 1.01,
-                    boxShadow: "0 0 25px rgba(192,164,128,0.3)",
-                  }}
+                  className={`sl-btn sl-btn-accent relative overflow-hidden px-2 py-1.5 sm:px-4 sm:py-2 cursor-pointer ${fontClass}`}
+                  whileHover={{ scale: 1.03 }}
                   whileTap={{ scale: 0.98 }}
-                  transition={{ 
-                    type: "spring", 
-                    stiffness: 400, 
-                    damping: 10, 
+                  transition={{
+                    type: "spring",
+                    stiffness: 400,
+                    damping: 12,
                   }}
                   onClick={() => setIsImportModalOpen(true)}
                 >
-                  <span className="relative z-10 text-[#c0a480] group-hover:text-[#ffd475] transition-colors duration-300 text-xs sm:text-base">
+                  <span className="relative z-10 text-xs sm:text-base">
                     {t("characterCardsPage.importCharacter")}
                   </span>
                 </motion.div>
                 <motion.div
-                  className={`portal-button relative overflow-hidden px-2 py-1.5 sm:px-4 sm:py-2 rounded-lg cursor-pointer ${fontClass}
-                    bg-gradient-to-b from-[#2a231c] to-[#1a1510]
-                    border border-[#534741]
-                    shadow-[0_0_15px_rgba(192,164,128,0.1)]
-                    hover:shadow-[0_0_20px_rgba(192,164,128,0.2)]
-                    before:absolute before:inset-0 before:bg-gradient-to-r before:from-transparent before:via-[rgba(192,164,128,0.1)] before:to-transparent
-                    before:translate-x-[-100%] hover:before:translate-x-[100%] before:transition-transform before:duration-700
-                    group`}
-                  whileHover={{ 
-                    scale: 1.01,
-                    boxShadow: "0 0 25px rgba(192,164,128,0.3)",
-                  }}
+                  className={`sl-btn relative overflow-hidden px-2 py-1.5 sm:px-4 sm:py-2 cursor-pointer ${fontClass}`}
+                  whileHover={{ scale: 1.03 }}
                   whileTap={{ scale: 0.98 }}
-                  transition={{ 
-                    type: "spring", 
-                    stiffness: 400, 
-                    damping: 10, 
+                  transition={{
+                    type: "spring",
+                    stiffness: 400,
+                    damping: 12,
                   }}
                   onClick={() => setIsDownloadModalOpen(true)}
                 >
-                  <span className="relative z-10 text-[#c0a480] group-hover:text-[#ffd475] transition-colors duration-300 text-xs sm:text-base">
+                  <span className="relative z-10 text-xs sm:text-base">
                     {t("characterCardsPage.downloadCharacter")}
                   </span>
                 </motion.div>
@@ -454,9 +427,9 @@ export default function CharacterCards() {
                 className="flex justify-center items-center h-64"
               >
                 <div className="relative w-16 h-16">
-                  <div className="absolute inset-0 rounded-full border-2 border-t-[#f9c86d] border-r-[#c0a480] border-b-[#a18d6f] border-l-transparent animate-spin"></div>
-                  <div className="absolute inset-2 rounded-full border-2 border-t-[#a18d6f] border-r-[#f9c86d] border-b-[#c0a480] border-l-transparent animate-spin-slow"></div>
-                  <div className={`absolute w-full text-center top-20 text-[#c0a480] ${fontClass}`}>
+                  <div className="absolute inset-0 rounded-full border-2 border-t-[var(--accent)] border-r-[var(--accent-2)] border-b-[var(--accent-3)] border-l-transparent animate-spin"></div>
+                  <div className="absolute inset-2 rounded-full border-2 border-t-[var(--accent-2)] border-r-[var(--accent-3)] border-b-[var(--accent)] border-l-transparent animate-spin-slow"></div>
+                  <div className={`absolute w-full text-center top-20 text-[var(--text-muted)] ${fontClass}`}>
                     {isDownloadingPresets ? t("characterCardsPage.downloadingPresets") : t("characterCardsPage.loading")}
                   </div>
                 </div>
@@ -466,16 +439,16 @@ export default function CharacterCards() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5 }}
-                className="session-card p-8 text-center"
+                className="sl-card p-8 text-center"
               >
                 <div className="mb-6 opacity-60">
                   <svg className="mx-auto" width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M32 0L38 20H60L42 32L48 52L32 40L16 52L22 32L4 20H26L32 0Z" fill="#f9c86d" fillOpacity="0.3" />
+                    <path d="M32 0L38 20H60L42 32L48 52L32 40L16 52L22 32L4 20H26L32 0Z" fill="var(--accent)" fillOpacity="0.45" />
                   </svg>
                 </div>
-                <p className={`text-[#eae6db] mb-6 ${serifFontClass}`}>{t("characterCardsPage.noCharacters")}</p>
+                <p className={`text-[var(--text)] mb-6 ${serifFontClass}`}>{t("characterCardsPage.noCharacters")}</p>
                 <motion.div
-                  className={`portal-button inline-block text-[#c0a480] hover:text-[#ffd475] px-5 py-2 border border-[#534741] rounded-lg cursor-pointer ${fontClass}`}
+                  className={`sl-btn sl-btn-accent inline-block px-5 py-2 cursor-pointer ${fontClass}`}
                   whileHover={{ scale: 1.05 }}
                   transition={{ type: "spring", stiffness: 400, damping: 10 }}
                   onClick={() => setIsImportModalOpen(true)}

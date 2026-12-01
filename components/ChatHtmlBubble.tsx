@@ -3,6 +3,7 @@
 import { useEffect, useRef, memo, useState, useCallback, useMemo } from "react";
 import { useSymbolColorStore } from "@/contexts/SymbolColorStore";
 import { useLanguage } from "@/app/i18n";
+import { useTheme } from "@/contexts/ThemeContext";
 
 // Virtual queue for rendering optimization
 class VirtualRenderQueue {
@@ -120,6 +121,30 @@ function isCompleteHtmlDocument(str: string): boolean {
   return (
     trimmed.includes("<!doctype html") ||
     (trimmed.startsWith("<html") && trimmed.includes("</html>"))
+  );
+}
+
+/**
+ * 浅色主题专用：把内联的十六进制文字色压暗。
+ *
+ * 为什么需要：标签配色表（SEMANTIC_COLOR_GROUPS / OPTIMIZED_COLOR_PALETTE）是按
+ * 深色主题的亮度挑的（奶油色系），放到白底上对比度只有 1.6:1，基本看不清。
+ * 这里不改配色表本身（它还负责持久化到 symbol color store），只对最终输出的
+ * `style="color:#xxxxxx"` 做一次压暗，属于纯样式处理。
+ */
+function darkenInlineColorsForLightTheme(html: string): string {
+  return html.replace(
+    /(color\s*:\s*)(#[0-9a-fA-F]{6}|#[0-9a-fA-F]{3})\b/g,
+    (_match, prefix: string, hex: string) => {
+      let h = hex.slice(1);
+      if (h.length === 3) h = h.split("").map((c) => c + c).join("");
+      const rgb = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+      const darkened = rgb
+        .map((c) => Math.max(0, Math.min(255, Math.round(c * 0.45))))
+        .map((c) => c.toString(16).padStart(2, "0"))
+        .join("");
+      return `${prefix}#${darkened}`;
+    },
   );
 }
 
@@ -525,25 +550,33 @@ export default memo(function ChatHtmlBubble({
   );
   const frameRef = useRef<HTMLIFrameElement>(null);
   const { serifFontClass } = useLanguage();
+  // 消息正文渲染在 iframe 里（srcDoc），父页面的 CSS 变量进不去，所以这里按主题取色
+  const { theme } = useTheme();
+  const isLightTheme = theme === "light";
   
   // Virtual queue integration for rendering optimization
   const renderQueueRef = useRef<VirtualRenderQueue>(globalRenderQueue);
   const lastProcessedHtmlRef = useRef<string>("");
+  const lastProcessedThemeRef = useRef<boolean | null>(null);
   const pendingUpdateRef = useRef<NodeJS.Timeout | null>(null);
   const isUpdatingRef = useRef<boolean>(false);
 
   // Memoized HTML processing to prevent unnecessary recalculations
   const processedHtml = useMemo(() => {
-    if (rawHtml === lastProcessedHtmlRef.current) {
+    const themeChanged = lastProcessedThemeRef.current !== isLightTheme;
+    if (!themeChanged && rawHtml === lastProcessedHtmlRef.current) {
       return lastProcessedHtmlRef.current;
     }
     
     const md = convertMarkdown(rawHtml);
     const tagged = replaceTags(md);
-    const result = tagged.replace(/^[\s\r\n]+|[\s\r\n]+$/g, "");
+    const trimmed = tagged.replace(/^[\s\r\n]+|[\s\r\n]+$/g, "");
+    // 浅色主题下压暗标签色，保证白底可读
+    const result = isLightTheme ? darkenInlineColorsForLightTheme(trimmed) : trimmed;
     lastProcessedHtmlRef.current = result;
+    lastProcessedThemeRef.current = isLightTheme;
     return result;
-  }, [rawHtml]);
+  }, [rawHtml, isLightTheme]);
 
   // Batched update function using virtual queue
   const batchedUpdate = useCallback((updateFn: () => void) => {
@@ -673,7 +706,34 @@ export default memo(function ChatHtmlBubble({
 
   const initialContent = enableStreaming ? "" : processedHtml;
 
-  const srcDoc = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>*,*::before,*::after{box-sizing:border-box;max-width:100%}html,body{margin:0;padding:0;color:#f4e8c1;font:16px/${1.5} serif;background:transparent;word-wrap:break-word;overflow-wrap:break-word;hyphens:auto;white-space:pre-wrap;overflow:hidden;}img,video,iframe{max-width:100%;height:auto;display:block;margin:0 auto}table{width:100%;border-collapse:collapse;overflow-x:auto;display:block}code,pre{font-family:monospace;font-size:0.9rem;white-space:pre-wrap;background:rgba(40,40,40,0.8);padding:4px 8px;border-radius:4px;border:1px solid rgba(255,255,255,0.1);}pre{background:rgba(40,40,40,0.8);padding:12px;border-radius:6px;border:1px solid rgba(255,255,255,0.1);margin:8px 0;}blockquote{margin:8px 0;padding:8px 12px;border-left:4px solid #93c5fd;background:rgba(147,197,253,0.08);border-radius:0 4px 4px 0;font-style:italic;color:#93c5fd;}strong{color:#fb7185;font-weight:bold;}em{color:#c4b5fd;font-style:italic;}.dialogue{color:#fda4af;}a{color:#93c5fd}.tag-styled{white-space:inherit;}</style></head><body><div id="content-wrapper">${initialContent}</div><script>
+  // iframe 内的调色板：深色沿用原来的暗金奶油色，浅色换成深灰紫 + 樱粉/薰衣草
+  const bubblePalette = isLightTheme
+    ? {
+      text: "#3d3450",
+      codeBg: "rgba(184,164,227,0.14)",
+      codeBorder: "rgba(184,164,227,0.35)",
+      quote: "#6d6187",
+      quoteBorder: "#b8a4e3",
+      quoteBg: "rgba(184,164,227,0.14)",
+      strong: "#c2417a",
+      em: "#7a5fbd",
+      dialogue: "#b5507c",
+      link: "#7a5fbd",
+    }
+    : {
+      text: "#f4e8c1",
+      codeBg: "rgba(40,40,40,0.8)",
+      codeBorder: "rgba(255,255,255,0.1)",
+      quote: "#93c5fd",
+      quoteBorder: "#93c5fd",
+      quoteBg: "rgba(147,197,253,0.08)",
+      strong: "#fb7185",
+      em: "#c4b5fd",
+      dialogue: "#fda4af",
+      link: "#93c5fd",
+    };
+
+  const srcDoc = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>*,*::before,*::after{box-sizing:border-box;max-width:100%}html,body{margin:0;padding:0;color:${bubblePalette.text};font:16px/${1.5} serif;background:transparent;word-wrap:break-word;overflow-wrap:break-word;hyphens:auto;white-space:pre-wrap;overflow:hidden;}img,video,iframe{max-width:100%;height:auto;display:block;margin:0 auto}table{width:100%;border-collapse:collapse;overflow-x:auto;display:block}code,pre{font-family:monospace;font-size:0.9rem;white-space:pre-wrap;background:${bubblePalette.codeBg};padding:4px 8px;border-radius:4px;border:1px solid ${bubblePalette.codeBorder};}pre{background:${bubblePalette.codeBg};padding:12px;border-radius:6px;border:1px solid ${bubblePalette.codeBorder};margin:8px 0;}blockquote{margin:8px 0;padding:8px 12px;border-left:4px solid ${bubblePalette.quoteBorder};background:${bubblePalette.quoteBg};border-radius:0 4px 4px 0;font-style:italic;color:${bubblePalette.quote};}strong{color:${bubblePalette.strong};font-weight:bold;}em{color:${bubblePalette.em};font-style:italic;}.dialogue{color:${bubblePalette.dialogue};}a{color:${bubblePalette.link}}.tag-styled{white-space:inherit;}</style></head><body><div id="content-wrapper">${initialContent}</div><script>
 // Virtual queue integration for performance optimization
 const virtualQueue = {
   tasks: [],

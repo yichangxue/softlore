@@ -623,14 +623,14 @@ export default function ModelSidebar({ isOpen, toggleSidebar }: ModelSidebarProp
   // Mobile full-screen modal
   if (isMobile && isOpen) {
     return (
-      <div className="fixed inset-0 z-[9999] bg-black/80 backdrop-blur-sm">
-        <div className="relative w-full h-full bg-[#181818] breathing-bg text-[#d0d0d0] flex flex-col">
+      <div className="fixed inset-0 z-[9999] bg-[var(--overlay)] backdrop-blur-sm">
+        <div className="relative w-full h-full bg-[var(--surface-2)] breathing-bg text-[var(--text)] flex flex-col">
           {/* Header with close button */}
-          <div className="flex-shrink-0 flex justify-between items-center p-4 border-b border-[#534741] bg-gradient-to-r from-[#1a1a1a] to-[#2a2a2a]">
-            <h1 className={`text-lg magical-text ${serifFontClass}`}>{t("modelSettings.title")}</h1>
+          <div className="flex-shrink-0 flex justify-between items-center p-4 border-b border-[var(--border)] bg-gradient-to-r from-[var(--surface)] to-[var(--surface-2)]">
+            <h1 className={`text-lg font-semibold text-[var(--text)] ${serifFontClass}`}>{t("modelSettings.title")}</h1>
             <button
               onClick={() => {trackButtonClick("ModelSidebar", "关闭模型设置"); toggleSidebar();}}
-              className="w-8 h-8 flex items-center justify-center text-[#f4e8c1] bg-[#1c1c1c] rounded-full border border-[#333333] shadow-inner transition-all duration-300 hover:bg-[#252525] hover:border-[#444444] hover:text-amber-400 hover:shadow-[0_0_8px_rgba(251,146,60,0.4)]"
+              className="sl-icon-btn w-8 h-8 rounded-full"
             >
               <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M18 6L6 18M6 6l12 12" />
@@ -1037,15 +1037,15 @@ export default function ModelSidebar({ isOpen, toggleSidebar }: ModelSidebarProp
   // Desktop sidebar
   return (
     <div
-      className={`h-full magic-border border-l border-[#534741] breathing-bg text-[#d0d0d0] transition-all duration-300 overflow-hidden ${isOpen ? "w-64" : "w-0"
+      className={`h-full magic-border border-l border-[var(--border)] breathing-bg text-[var(--text)] transition-all duration-300 overflow-hidden ${isOpen ? "w-64" : "w-0"
       }`}
     >
       <div className={`w-64 h-full ${isOpen ? "opacity-100" : "opacity-0"} transition-opacity duration-300 overflow-y-auto fantasy-scrollbar`}>
-        <div className="flex justify-between items-center p-3 border-b border-[#534741] bg-gradient-to-r from-[#1a1a1a] to-[#2a2a2a]">
-          <h1 className={`text-base magical-text ${serifFontClass}`}>{t("modelSettings.title")}</h1>
+        <div className="flex justify-between items-center p-3 border-b border-[var(--border)] bg-gradient-to-r from-[var(--surface)] to-[var(--surface-2)]">
+          <h1 className={`text-base font-semibold text-[var(--text)] ${serifFontClass}`}>{t("modelSettings.title")}</h1>
           <button
             onClick={() => {trackButtonClick("ModelSidebar", "关闭模型设置"); toggleSidebar();}}
-            className="w-6 h-6 flex items-center justify-center text-[#f4e8c1] bg-[#1c1c1c] rounded-md border border-[#333333] shadow-inner transition-all duration-300 hover:bg-[#252525] hover:border-[#444444] hover:text-amber-400 hover:shadow-[0_0_8px_rgba(251,146,60,0.4)]"
+            className="sl-icon-btn w-6 h-6 rounded-lg"
           >
             <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="transition-transform duration-300">
               <path d="M9 18l6-6-6-6" />

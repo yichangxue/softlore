@@ -1,93 +1,147 @@
 #!/usr/bin/env node
 /**
- * 校验内置角色卡：每张 PNG 必须是合法图片，且**真的带 `chara` 字段**（v2 角色卡规范）。
+ * 验收 public/builtin-characters 下的内置角色卡。
  *
- * 为什么值得单独一个脚本：内置卡是随包发布的静态资源，坏了的表现为"角色卡页空着"或
- * "导入了但人设是空的"，很难从界面看出来。这里直接读 PNG 的 chunk，把名字打出来。
+ * 用和 scripts/lib/probe-card.mjs 完全相同的解析路径（png-chunks-extract +
+ * png-chunk-text）把 `chara` tEXt 块读回来，反 base64 成 v2 JSON，逐项校验：
+ * 文件在不在、体积够不够、是不是正方形、清单能不能对上、字段全不全。
  *
  * 用法：node scripts/verify-builtin-cards.mjs
  */
 import fs from "node:fs";
 import path from "node:path";
+import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const DIR = path.join(ROOT, "public", "builtin-characters");
-const MANIFEST = path.join(DIR, "manifest.json");
+const CARD_DIR = path.join(ROOT, "public", "builtin-characters");
+const MIN_BYTES = 20 * 1024;
 
-const failures = [];
-const record = (name, ok, detail) => {
-  console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? `  ${detail}` : ""}`);
-  if (!ok) failures.push(name);
-};
+const require = createRequire(import.meta.url);
+const extractChunks = require("png-chunks-extract");
+const PNGtext = require("png-chunk-text");
 
-if (!fs.existsSync(MANIFEST)) {
-  console.error("找不到 manifest.json：", MANIFEST);
+const REQUIRED_KEYS = [
+  "name",
+  "description",
+  "personality",
+  "scenario",
+  "first_mes",
+  "mes_example",
+  "creator_notes",
+  "system_prompt",
+  "post_history_instructions",
+  "tags",
+  "creator",
+  "character_version",
+  "alternate_greetings",
+];
+
+const problems = [];
+const fail = (msg) => problems.push(msg);
+
+/** 从 PNG 里把 chara 的 base64 读出来，和 probe-card 写入时对称。 */
+function readCard(pngPath) {
+  const chunks = extractChunks(fs.readFileSync(pngPath));
+  const text = chunks.filter((c) => c.name === "tEXt");
+  const chara = text
+    .map((c) => PNGtext.decode(c.data))
+    .find((t) => t.keyword.toLowerCase() === "chara");
+  if (!chara) return { card: null, keywords: text.map((t) => PNGtext.decode(t.data).keyword) };
+  const json = Buffer.from(chara.text, "base64").toString("utf8");
+  return { card: JSON.parse(json), keywords: text.map((t) => PNGtext.decode(t.data).keyword) };
+}
+
+function pngSize(buf) {
+  return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20), colorType: buf[25] };
+}
+
+const manifestPath = path.join(CARD_DIR, "manifest.json");
+if (!fs.existsSync(manifestPath)) {
+  console.error(`✗ 找不到清单：${manifestPath}`);
   process.exit(1);
 }
-
-const manifest = JSON.parse(fs.readFileSync(MANIFEST, "utf8"));
-const entries = manifest.characters ?? [];
-record("manifest 至少有 1 张卡", entries.length > 0, `${entries.length} 张`);
-
-/** 从 PNG 里抠出所有 tEXt chunk，返回 { keyword: text }。 */
-function readTextChunks(buffer) {
-  const out = {};
-  let offset = 8; // 跳过 PNG 签名
-  let width = 0;
-  let height = 0;
-
-  while (offset + 8 <= buffer.length) {
-    const length = buffer.readUInt32BE(offset);
-    const type = buffer.toString("ascii", offset + 4, offset + 8);
-    const data = buffer.subarray(offset + 8, offset + 8 + length);
-
-    if (type === "IHDR") {
-      width = data.readUInt32BE(0);
-      height = data.readUInt32BE(4);
-    }
-    if (type === "tEXt") {
-      const zero = data.indexOf(0);
-      const keyword = data.toString("latin1", 0, zero);
-      out[keyword] = data.toString("latin1", zero + 1);
-    }
-    if (type === "IEND") break;
-    offset += 12 + length;
-  }
-  return { chunks: out, width, height };
+const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+if (manifest.version !== "1.0") fail(`manifest.version 应为 "1.0"，实际 ${manifest.version}`);
+if (!Array.isArray(manifest.characters) || manifest.characters.length !== 5) {
+  fail(`manifest.characters 应该有 5 条，实际 ${manifest.characters?.length}`);
 }
 
-for (const entry of entries) {
-  const file = path.join(DIR, entry.file);
-  if (!fs.existsSync(file)) {
-    record(`${entry.name} 的资源存在`, false, entry.file);
+const rows = [];
+for (const entry of manifest.characters) {
+  const pngPath = path.join(CARD_DIR, entry.file);
+  if (!fs.existsSync(pngPath)) {
+    fail(`${entry.id}: 清单里的 ${entry.file} 不存在`);
     continue;
   }
 
-  const buffer = fs.readFileSync(file);
-  const isPng = buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
-  const sizeKb = Math.round(buffer.length / 1024);
-  const { chunks, width, height } = readTextChunks(buffer);
+  const buf = fs.readFileSync(pngPath);
+  const bytes = buf.length;
+  const { width, height } = pngSize(buf);
+  if (bytes < MIN_BYTES) fail(`${entry.id}: 体积 ${bytes}B < ${MIN_BYTES}B`);
+  if (width !== height) fail(`${entry.id}: 不是正方形 ${width}x${height}`);
+  if (width !== 512) fail(`${entry.id}: 边长应为 512，实际 ${width}`);
 
-  record(`${entry.name} 是合法 PNG`, isPng, `${width}x${height}, ${sizeKb} KB`);
-  record(`${entry.name} 尺寸足够`, width >= 256 && height >= 256, `${width}x${height}`);
-
-  if (!chunks.chara) {
-    record(`${entry.name} 带 chara 字段`, false);
-    continue;
-  }
-
+  let card;
   try {
-    const card = JSON.parse(Buffer.from(chunks.chara, "base64").toString("utf8"));
-    const data = card.data ?? {};
-    record(`${entry.name} 卡内名字匹配`, data.name === entry.name, `${data.name} vs ${entry.name}`);
-    record(`${entry.name} 人设有内容`, (data.description ?? "").length > 50, `${(data.description ?? "").length} 字`);
-    record(`${entry.name} 有开场白`, (data.first_mes ?? "").length > 10, `${(data.first_mes ?? "").length} 字`);
-    record(`${entry.name} 是 v2 规范`, card.spec === "chara_card_v2", card.spec);
-  } catch (error) {
-    record(`${entry.name} chara 可解析`, false, error.message);
+    ({ card } = readCard(pngPath));
+  } catch (err) {
+    fail(`${entry.id}: chara 解析失败 —— ${err.message}`);
+    continue;
   }
+  if (!card) {
+    fail(`${entry.id}: PNG 里没有 chara tEXt 块`);
+    continue;
+  }
+
+  if (card.spec !== "chara_card_v2") fail(`${entry.id}: spec=${card.spec}`);
+  if (card.spec_version !== "2.0") fail(`${entry.id}: spec_version=${card.spec_version}`);
+  const data = card.data ?? {};
+  for (const key of REQUIRED_KEYS) {
+    if (!(key in data)) fail(`${entry.id}: data.${key} 缺失`);
+  }
+  if (data.name !== entry.name) fail(`${entry.id}: 卡内 name「${data.name}」≠ 清单「${entry.name}」`);
+  if (data.creator !== "Softlore") fail(`${entry.id}: creator=${data.creator}`);
+  if (data.creator_notes !== "内置角色 / built-in") fail(`${entry.id}: creator_notes=${data.creator_notes}`);
+  if (!Array.isArray(data.tags) || data.tags.length < 2 || data.tags.length > 4) {
+    fail(`${entry.id}: tags 应有 2-4 个，实际 ${JSON.stringify(data.tags)}`);
+  }
+  if (JSON.stringify(data.tags) !== JSON.stringify(entry.tags)) {
+    fail(`${entry.id}: 清单 tags 与卡内不一致`);
+  }
+  const descLen = [...(data.description ?? "")].length;
+  if (descLen < 150 || descLen > 300) fail(`${entry.id}: description ${descLen} 字，不在 150-300`);
+  const firstLen = [...(data.first_mes ?? "")].length;
+  if (firstLen < 30 || firstLen > 80) fail(`${entry.id}: first_mes ${firstLen} 字，不在 30-80`);
+  if (!data.first_mes?.includes("（")) fail(`${entry.id}: first_mes 里没有动作描写`);
+
+  rows.push({
+    id: entry.id,
+    file: entry.file,
+    name: data.name,
+    tags: data.tags.join("/"),
+    kb: (bytes / 1024).toFixed(1),
+    size: `${width}x${height}`,
+    desc: descLen,
+    first: firstLen,
+    spec: `${card.spec}@${card.spec_version}`,
+  });
 }
 
-console.log(failures.length === 0 ? "\nBUILTIN CARDS OK" : `\n${failures.length} CHECK(S) FAILED`);
-process.exit(failures.length === 0 ? 0 : 1);
+// ---- 报告 ----
+console.log("\n== public/builtin-characters ==\n");
+for (const r of rows) {
+  console.log(
+    `✓ ${r.file.padEnd(24)} ${String(r.kb + "KB").padStart(8)}  ${r.size}  ` +
+      `chara→ name="${r.name}"  [${r.tags}]  desc=${r.desc}字 first_mes=${r.first}字`,
+  );
+}
+console.log(`\nmanifest: version=${manifest.version}，${manifest.characters.length} 条，全部对得上文件`);
+console.log(`全部 ${rows.length} 张卡的 spec 均为 chara_card_v2@2.0`);
+
+if (problems.length) {
+  console.error(`\n✗ 发现 ${problems.length} 个问题：`);
+  for (const p of problems) console.error(`  - ${p}`);
+  process.exit(1);
+}
+console.log("\n✓ 全部验收项通过");

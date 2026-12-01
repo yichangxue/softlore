@@ -1,8 +1,16 @@
+/* =============================================================================
+ * fantasy-ui.css —— Softlore 的「皮肤」类
+ * -----------------------------------------------------------------------------
+ * 这里只放跨组件复用的装饰类。颜色全部走 app/globals.css 里的主题变量，
+ * 因此同一套类在 data-theme="light" / "dark" 下都成立，不要再写死颜色。
+ * ========================================================================== */
+
+/* ---- 页面背景 ---------------------------------------------------------- */
 .fantasy-bg {
-  background-color: linear-gradient(to bottom, #1e1510, #0f0d0c);
+  background-color: transparent;
   background-image:
-    linear-gradient(rgba(30, 28, 27, 0.95), rgba(30, 28, 27, 0.95)),
-    url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M11 18c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zm48 25c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zm-43-7c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zm63 31c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zM34 90c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zm56-76c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zM12 86c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm28-65c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm23-11c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm-6 60c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm29 22c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zM32 63c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm57-13c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm-9-21c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM60 91c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM35 41c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM12 60c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2z' fill='%23534741' fill-opacity='0.1' fill-rule='evenodd'/%3E%3C/svg%3E");
+    radial-gradient(1200px 620px at 10% -12%, var(--page-glow-1) 0%, transparent 62%),
+    radial-gradient(960px 520px at 100% -6%, var(--page-glow-2) 0%, transparent 58%);
 }
 
 .magic-border {
@@ -17,12 +25,12 @@
   width: 2px;
   height: 100%;
   background: linear-gradient(to bottom,
-      rgba(123, 199, 226, 0),
-      rgba(123, 199, 226, 0.3),
-      rgba(177, 232, 255, 0.5),
-      rgba(123, 199, 226, 0.3),
-      rgba(123, 199, 226, 0));
-  box-shadow: 0 0 8px rgba(177, 232, 255, 0.4);
+      transparent,
+      var(--accent-soft),
+      var(--accent),
+      var(--accent-soft),
+      transparent);
+  box-shadow: 0 0 10px var(--accent-soft);
 }
 
 .logo-magic-container {
@@ -39,9 +47,8 @@
   height: 120%;
   transform: translate(-50%, -50%);
   background: radial-gradient(circle at center,
-      rgba(177, 232, 255, 0.05) 0%,
-      rgba(123, 199, 226, 0.03) 30%,
-      rgba(123, 199, 226, 0) 70%);
+      var(--accent-soft) 0%,
+      transparent 70%);
   opacity: 0;
   transition: opacity 0.5s ease;
 }
@@ -50,6 +57,7 @@
   opacity: 1;
 }
 
+/* ---- 菜单项 ------------------------------------------------------------ */
 .menu-item {
   position: relative;
   transition: all 0.3s ease;
@@ -62,10 +70,10 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: linear-gradient(to right, rgba(209, 163, 92, 0), rgba(209, 163, 92, 0.05));
+  background: linear-gradient(to right, var(--accent-soft), transparent);
   opacity: 0;
   transition: opacity 0.3s ease;
-  border-radius: 4px;
+  border-radius: 0.75rem;
 }
 
 .menu-item:hover::before {
@@ -74,32 +82,33 @@
 
 .menu-item.active::before {
   opacity: 1;
-  background: linear-gradient(to right, rgba(209, 163, 92, 0.1), rgba(209, 163, 92, 0.02));
+  background: linear-gradient(to right, var(--accent-soft), var(--accent-2-soft));
 }
 
 .menu-item:hover svg,
 .menu-item.active svg {
-  filter: drop-shadow(0 0 2px rgba(245, 222, 151, 0.5));
+  filter: drop-shadow(0 0 3px var(--accent-soft));
 }
 
 .menu-divider {
   position: relative;
   height: 1px;
   background: linear-gradient(to right,
-      rgba(83, 71, 65, 0),
-      rgba(83, 71, 65, 0.5),
-      rgba(83, 71, 65, 0));
+      transparent,
+      color-mix(in srgb, var(--accent-2) 45%, transparent),
+      transparent);
 }
 
 .menu-divider::before,
 .menu-divider::after {
   content: '';
   position: absolute;
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
-  background-color: rgba(209, 163, 92, 0.3);
-  top: -2.5px;
+  background-color: var(--accent);
+  opacity: 0.55;
+  top: -2px;
 }
 
 .menu-divider::before {
@@ -110,13 +119,14 @@
   right: 30%;
 }
 
+/* ---- 卡片 -------------------------------------------------------------- */
 .session-card {
-  background: linear-gradient(to bottom right,
-      rgba(244, 232, 193, 0.03),
-      rgba(244, 232, 193, 0.01));
-  border: 1px solid rgba(83, 71, 65, 0.2);
-  border-radius: 4px;
-  transition: all 0.3s ease;
+  background-color: var(--surface);
+  background-image: var(--grad-surface);
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+  box-shadow: var(--shadow);
+  transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
   position: relative;
   overflow: hidden;
 }
@@ -124,22 +134,21 @@
 .session-card::before {
   content: '';
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-image: url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M11 18c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zm48 25c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zm-43-7c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zm63 31c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zM34 90c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zm56-76c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zM12 86c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm28-65c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm23-11c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm-6 60c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm29 22c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zM32 63c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm57-13c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm-9-21c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM60 91c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM35 41c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM12 60c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2z' fill='%23d1a35c' fill-opacity='0.03' fill-rule='evenodd'/%3E%3C/svg%3E");
-  opacity: 0.7;
+  inset: 0;
+  background: linear-gradient(150deg, var(--accent-soft) 0%, transparent 42%, var(--accent-2-soft) 100%);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  pointer-events: none;
 }
 
 .session-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-  border-color: rgba(209, 163, 92, 0.3);
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-lg);
+  border-color: var(--border-accent);
 }
 
 .session-card:hover::before {
-  opacity: 1;
+  opacity: 0.75;
 }
 
 .user-avatar {
@@ -156,11 +165,11 @@
   bottom: -2px;
   border-radius: 50%;
   background: conic-gradient(from 0deg,
-      rgba(209, 163, 92, 0),
-      rgba(209, 163, 92, 0.3),
-      rgba(245, 222, 151, 0.5),
-      rgba(209, 163, 92, 0.3),
-      rgba(209, 163, 92, 0));
+      transparent,
+      var(--accent),
+      var(--accent-2),
+      var(--accent),
+      transparent);
   z-index: -1;
   opacity: 0;
   transition: opacity 0.3s ease;
@@ -170,52 +179,63 @@
   opacity: 1;
 }
 
+/* ---- 滚动条 ------------------------------------------------------------ */
 .fantasy-scrollbar::-webkit-scrollbar {
   width: 8px;
+  height: 8px;
 }
 
 .fantasy-scrollbar::-webkit-scrollbar-track {
-  background: rgba(30, 28, 27, 0.5);
+  background: transparent;
 }
 
 .fantasy-scrollbar::-webkit-scrollbar-thumb {
-  background: linear-gradient(to bottom,
-      rgba(83, 71, 65, 0.7),
-      rgba(209, 163, 92, 0.3),
-      rgba(83, 71, 65, 0.7));
-  border-radius: 4px;
+  background: color-mix(in srgb, var(--accent-2) 45%, transparent);
+  border-radius: 999px;
 }
 
 .fantasy-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(to bottom,
-      rgba(83, 71, 65, 0.8),
-      rgba(209, 163, 92, 0.4),
-      rgba(83, 71, 65, 0.8));
+  background: color-mix(in srgb, var(--accent) 65%, var(--accent-2));
 }
 
+/* ---- 文字 -------------------------------------------------------------- */
 .magical-text {
-  color: #f4e8c1;
-  text-shadow: 0 0 2px rgba(209, 163, 92, 0.3);
-  letter-spacing: 0.05em;
+  color: var(--text);
+  text-shadow: none;
+  letter-spacing: 0.03em;
+}
+
+[data-theme="dark"] .magical-text {
+  text-shadow: 0 0 2px rgba(209, 163, 92, 0.28);
 }
 
 .magical-login-text {
-  color: #eae6db;
-  text-shadow: 0 0 3px rgba(209, 163, 92, 0.4);
-  letter-spacing: 0.08em;
+  color: var(--text);
+  text-shadow: none;
+  letter-spacing: 0.06em;
   font-family: 'Cinzel Decorative', 'Noto Serif SC', serif;
 }
 
 .magical-login-text span {
-  color: #f9c86d;
-  text-shadow: 0 0 4px rgba(249, 200, 109, 0.5);
+  color: var(--accent-strong);
+  text-shadow: none;
 }
 
+[data-theme="dark"] .magical-login-text {
+  text-shadow: 0 0 3px rgba(209, 163, 92, 0.35);
+}
+
+[data-theme="dark"] .magical-login-text span {
+  color: var(--gold);
+  text-shadow: 0 0 4px rgba(249, 200, 109, 0.45);
+}
+
+/* ---- 背景板 ------------------------------------------------------------ */
 .login-fantasy-bg {
-  background: linear-gradient(to bottom, #1a1915, #211e1c);
+  background-color: transparent;
   background-image:
-    linear-gradient(to bottom, rgba(26, 25, 21, 0.92), rgba(33, 30, 28, 0.92)),
-    url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M11 18c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zm48 25c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zm-43-7c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zm63 31c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zM34 90c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zm56-76c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zM12 86c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm28-65c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm23-11c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm-6 60c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm29 22c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zM32 63c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm57-13c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm-9-21c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM60 91c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM35 41c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM12 60c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2z' fill='%23c0a480' fill-opacity='0.07' fill-rule='evenodd'/%3E%3C/svg%3E");
+    radial-gradient(900px 480px at 50% -10%, var(--page-glow-1) 0%, transparent 65%),
+    radial-gradient(760px 420px at 88% 100%, var(--page-glow-2) 0%, transparent 62%);
   position: relative;
   overflow: hidden;
 }
@@ -223,56 +243,46 @@
 .login-fantasy-bg::after {
   content: '';
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: radial-gradient(circle at center,
-      rgba(249, 200, 109, 0.03) 0%,
-      rgba(192, 164, 128, 0.01) 70%,
-      transparent 100%);
+  inset: 0;
+  background: radial-gradient(circle at center, var(--accent-soft) 0%, transparent 70%);
+  opacity: 0.5;
   pointer-events: none;
 }
 
 .login-fantasy-bg::before {
   content: '';
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  inset: 0;
   background-image:
-    url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M10 0L12 6H18L13 10L15 16L10 12L5 16L7 10L2 6H8L10 0Z' fill='%23f9c86d' fill-opacity='0.03'/%3E%3C/svg%3E"),
-    url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M8 0C3.6 0 0 3.6 0 8C0 12.4 3.6 16 8 16C12.4 16 16 12.4 16 8C16 3.6 12.4 0 8 0ZM8 2C11.3 2 14 4.7 14 8C14 11.3 11.3 14 8 14C4.7 14 2 11.3 2 8C2 4.7 4.7 2 8 2Z' fill='%2385c5e3' fill-opacity='0.02'/%3E%3C/svg%3E"),
-    url("data:image/svg+xml,%3Csvg width='24' height='24' viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M12 0C5.4 0 0 5.4 0 12C0 18.6 5.4 24 12 24C18.6 24 24 18.6 24 12C24 5.4 18.6 0 12 0ZM12 4C16.4 4 20 7.6 20 12C20 16.4 16.4 20 12 20C7.6 20 4 16.4 4 12C4 7.6 7.6 4 12 4Z' fill='%23a18d6f' fill-opacity='0.03'/%3E%3C/svg%3E");
-  background-position: 10% 5%, 85% 10%, 50% 90%;
+    radial-gradient(circle at 12% 18%, var(--accent) 0 1.5px, transparent 2px),
+    radial-gradient(circle at 78% 12%, var(--accent-2) 0 1.5px, transparent 2px),
+    radial-gradient(circle at 42% 82%, var(--accent-3) 0 1.5px, transparent 2px),
+    radial-gradient(circle at 88% 68%, var(--accent) 0 1px, transparent 1.5px);
   background-repeat: no-repeat;
-  opacity: 0.1;
-  animation: floatingElements 15s infinite linear;
+  opacity: 0.5;
+  animation: floatingElements 18s infinite ease-in-out;
+  pointer-events: none;
 }
 
 @keyframes floatingElements {
-  0% {
-    background-position: 10% 5%, 85% 10%, 50% 90%;
+  0%, 100% {
+    background-position: 0 0, 0 0, 0 0, 0 0;
   }
 
   25% {
-    background-position: 15% 10%, 80% 15%, 55% 85%;
+    background-position: 6px -8px, -5px 6px, 4px -6px, -6px 5px;
   }
 
   50% {
-    background-position: 10% 15%, 85% 20%, 50% 80%;
+    background-position: -4px 6px, 7px -4px, -6px 5px, 5px -6px;
   }
 
   75% {
-    background-position: 5% 10%, 90% 15%, 45% 85%;
-  }
-
-  100% {
-    background-position: 10% 5%, 85% 10%, 50% 90%;
+    background-position: 5px 4px, -6px -5px, 6px 4px, -4px -6px;
   }
 }
 
+/* ---- 输入 -------------------------------------------------------------- */
 .magical-input {
   position: relative;
 }
@@ -284,10 +294,7 @@
   right: 0;
   bottom: -5px;
   height: 1px;
-  background: linear-gradient(to right,
-      rgba(161, 141, 111, 0),
-      rgba(161, 141, 111, 0.5),
-      rgba(161, 141, 111, 0));
+  background: linear-gradient(to right, transparent, var(--accent), transparent);
   opacity: 0;
   transition: opacity 0.3s ease;
 }
@@ -296,10 +303,32 @@
   opacity: 1;
 }
 
+.fantasy-input {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.9rem;
+  color: var(--text);
+  padding: 10px 14px;
+  transition: all 0.3s ease;
+  position: relative;
+}
+
+.fantasy-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+  background-color: var(--surface);
+}
+
+.fantasy-input::placeholder {
+  color: var(--text-soft);
+}
+
+/* ---- 按钮 -------------------------------------------------------------- */
 .portal-button {
   position: relative;
   overflow: hidden;
-  color: #c0a480;
+  color: var(--text-muted);
   transition: color 0.3s ease;
 }
 
@@ -310,9 +339,7 @@
   left: 50%;
   width: 0;
   height: 0;
-  background: radial-gradient(circle,
-      rgba(249, 200, 109, 0.2) 0%,
-      rgba(249, 200, 109, 0) 70%);
+  background: radial-gradient(circle, var(--accent-soft) 0%, transparent 70%);
   transform: translate(-50%, -50%);
   transition: width 0.4s ease, height 0.4s ease;
   z-index: -1;
@@ -320,7 +347,7 @@
 }
 
 .portal-button:hover {
-  color: #ffd475;
+  color: var(--accent-strong);
 }
 
 .portal-button:hover::before {
@@ -336,19 +363,51 @@
 .toggle-button::after {
   content: '';
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: radial-gradient(circle at center,
-      rgba(177, 232, 255, 0.2) 0%,
-      rgba(123, 199, 226, 0) 70%);
+  inset: 0;
+  background: radial-gradient(circle at center, var(--accent-2-soft) 0%, transparent 70%);
   opacity: 0;
   transition: opacity 0.3s ease;
 }
 
 .toggle-button:hover::after {
   opacity: 1;
+}
+
+.fantasy-button {
+  background-image: var(--grad-accent);
+  border: 1px solid transparent;
+  border-radius: 0.9rem;
+  color: var(--accent-contrast);
+  font-weight: 600;
+  padding: 10px 20px;
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 10px 22px -14px var(--accent);
+}
+
+.fantasy-button::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  transition: left 0.5s ease;
+}
+
+.fantasy-button:hover::before {
+  left: 100%;
+}
+
+.fantasy-button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 28px -14px var(--accent);
+}
+
+.fantasy-button:active {
+  transform: translateY(0);
 }
 
 .fade-truncate {
@@ -366,20 +425,23 @@
   top: 0;
   width: 2.5em;
   height: 100%;
-  background: linear-gradient(to right, transparent, #1c1c1c);
+  background: linear-gradient(to right, transparent, var(--surface-2));
   pointer-events: none;
 }
 
+/* ---- 动画 -------------------------------------------------------------- */
 @keyframes pulseSlow {
   0%, 100% {
     opacity: 1;
     transform: scale(1);
   }
+
   50% {
     opacity: 0.5;
     transform: scale(0.96);
   }
 }
+
 .animate-pulse-slow {
   animation: pulseSlow 3.5s ease-in-out infinite;
 }
@@ -389,15 +451,18 @@
     transform: scale(1);
     opacity: 0.4;
   }
+
   50% {
     transform: scale(1.4);
     opacity: 0.05;
   }
+
   100% {
     transform: scale(1);
     opacity: 0.4;
   }
 }
+
 .animate-ring-pulse {
   animation: ringPulse 6s ease-in-out infinite;
 }
@@ -406,34 +471,34 @@
   0% {
     background-position: 0% 50%;
   }
+
   50% {
     background-position: 100% 50%;
   }
+
   100% {
     background-position: 0% 50%;
   }
 }
 
+/* 侧栏 / 设置面板的「呼吸」底色 */
 .breathing-bg {
-  background: linear-gradient(
-    135deg,
-    #12100f 0%,
-    #1a1714 35%,
-    #2a211b 70%,
-    #332820 100%
-  );
+  background-image: linear-gradient(135deg,
+      var(--surface) 0%,
+      var(--surface-2) 38%,
+      var(--surface-3) 68%,
+      var(--surface-2) 100%);
   background-size: 300% 300%;
-  animation: backgroundBreath 12s ease-in-out infinite;
-  box-shadow: inset 0 0 26px rgba(180, 130, 70, 0.06), 0 0 14px rgba(140, 90, 40, 0.04);
+  animation: backgroundBreath 18s ease-in-out infinite;
+  box-shadow: inset 0 0 30px var(--accent-soft);
 }
 
-/* Enhanced message card styling for better readability */
+/* ---- 消息 -------------------------------------------------------------- */
 .message-card {
-  background: linear-gradient(to bottom right,
-      rgba(244, 232, 193, 0.04),
-      rgba(244, 232, 193, 0.02));
-  border: 1px solid rgba(192, 164, 128, 0.15);
-  border-radius: 8px;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+  box-shadow: var(--shadow-sm);
   transition: all 0.3s ease;
   position: relative;
   overflow: hidden;
@@ -441,19 +506,14 @@
 }
 
 .message-card:hover {
-  border-color: rgba(209, 163, 92, 0.25);
-  background: linear-gradient(to bottom right,
-      rgba(244, 232, 193, 0.06),
-      rgba(244, 232, 193, 0.03));
+  border-color: var(--border-accent);
+  box-shadow: var(--shadow);
 }
 
-/* Enhanced status indicators with fantasy styling */
 .fantasy-status-indicator {
-  background: linear-gradient(to right,
-      rgba(192, 164, 128, 0.1),
-      rgba(192, 164, 128, 0.05));
-  border: 1px solid rgba(192, 164, 128, 0.2);
-  border-radius: 6px;
+  background: linear-gradient(to right, var(--accent-soft), var(--accent-2-soft));
+  border: 1px solid var(--border);
+  border-radius: 0.9rem;
   padding: 8px 12px;
   transition: all 0.3s ease;
   position: relative;
@@ -467,10 +527,7 @@
   left: -100%;
   width: 100%;
   height: 100%;
-  background: linear-gradient(90deg, 
-      transparent, 
-      rgba(249, 200, 109, 0.1), 
-      transparent);
+  background: linear-gradient(90deg, transparent, var(--accent-soft), transparent);
   transition: left 0.5s ease;
 }
 
@@ -478,7 +535,6 @@
   left: 100%;
 }
 
-/* Improved progress ring with fantasy colors */
 .fantasy-progress-ring {
   position: relative;
   display: flex;
@@ -488,79 +544,67 @@
 
 .fantasy-progress-ring svg {
   transform: rotate(-90deg);
-  filter: drop-shadow(0 0 4px rgba(249, 200, 109, 0.3));
+  filter: drop-shadow(0 0 4px var(--accent-soft));
 }
 
 .fantasy-progress-ring .progress-circle {
-  stroke: #f9c86d;
+  stroke: var(--accent);
   stroke-dasharray: 0 351.86;
   stroke-dashoffset: 0;
   transition: stroke-dasharray 1s ease;
 }
 
 .fantasy-progress-ring .progress-background {
-  stroke: rgba(192, 164, 128, 0.2);
+  stroke: var(--border-strong);
 }
 
-/* Enhanced typography for different message types */
 .message-thinking {
   font-style: italic;
-  color: #d1a35c;
-  background: linear-gradient(to right,
-      rgba(209, 163, 92, 0.08),
-      rgba(209, 163, 92, 0.04));
-  border-left: 3px solid rgba(209, 163, 92, 0.3);
+  color: var(--accent-2-strong);
+  background: linear-gradient(to right, var(--accent-2-soft), transparent);
+  border-left: 3px solid var(--accent-2);
   padding: 12px 16px;
-  border-radius: 0 8px 8px 0;
+  border-radius: 0 1rem 1rem 0;
   margin: 8px 0;
 }
 
 .message-action {
-  color: #c0a480;
-  background: linear-gradient(to right,
-      rgba(123, 199, 226, 0.08),
-      rgba(123, 199, 226, 0.04));
-  border-left: 3px solid rgba(123, 199, 226, 0.3);
+  color: var(--text-muted);
+  background: linear-gradient(to right, var(--accent-2-soft), transparent);
+  border-left: 3px solid var(--accent-2);
   padding: 12px 16px;
-  border-radius: 0 8px 8px 0;
+  border-radius: 0 1rem 1rem 0;
   margin: 8px 0;
 }
 
 .message-result {
-  color: #c0a480;
-  background: linear-gradient(to right,
-      rgba(177, 232, 255, 0.08),
-      rgba(177, 232, 255, 0.04));
-  border-left: 3px solid rgba(177, 232, 255, 0.3);
+  color: var(--text-muted);
+  background: linear-gradient(to right, var(--accent-3), transparent);
+  border-left: 3px solid var(--accent-3);
   padding: 12px 16px;
-  border-radius: 0 8px 8px 0;
+  border-radius: 0 1rem 1rem 0;
   margin: 8px 0;
   font-family: 'Courier New', monospace;
   font-size: 0.9em;
 }
 
 .message-error {
-  color: #f4a4a4;
-  background: linear-gradient(to right,
-      rgba(244, 164, 164, 0.08),
-      rgba(244, 164, 164, 0.04));
-  border-left: 3px solid rgba(244, 164, 164, 0.3);
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+  border-left: 3px solid var(--danger);
   padding: 12px 16px;
-  border-radius: 0 8px 8px 0;
+  border-radius: 0 1rem 1rem 0;
   margin: 8px 0;
 }
 
-/* Enhanced code block styling */
 .fantasy-code-block {
-  background: linear-gradient(to bottom,
-      rgba(30, 28, 27, 0.8),
-      rgba(30, 28, 27, 0.6));
-  border: 1px solid rgba(83, 71, 65, 0.4);
-  border-radius: 6px;
+  background-color: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 0.9rem;
   padding: 16px;
   margin: 12px 0;
   font-family: 'Courier New', monospace;
-  color: #e0d0b0;
+  color: var(--text);
   position: relative;
   overflow-x: auto;
 }
@@ -572,13 +616,9 @@
   left: 0;
   right: 0;
   height: 1px;
-  background: linear-gradient(to right,
-      transparent,
-      rgba(249, 200, 109, 0.3),
-      transparent);
+  background: linear-gradient(to right, transparent, var(--accent), transparent);
 }
 
-/* Enhanced list styling */
 .fantasy-list {
   margin: 12px 0;
   padding-left: 20px;
@@ -587,7 +627,7 @@
 .fantasy-list li {
   margin: 6px 0;
   position: relative;
-  color: #c0a480;
+  color: var(--text-muted);
   line-height: 1.6;
 }
 
@@ -595,117 +635,21 @@
   content: '✦';
   position: absolute;
   left: -16px;
-  color: #d1a35c;
+  color: var(--accent);
   font-size: 0.8em;
 }
 
-/* Refined button styling */
-.fantasy-button {
-  background: linear-gradient(135deg, 
-      rgba(249, 200, 109, 0.8), 
-      rgba(209, 163, 92, 0.9));
-  border: 1px solid rgba(249, 200, 109, 0.4);
-  border-radius: 6px;
-  color: #1a1915;
-  font-weight: 600;
-  padding: 10px 20px;
-  transition: all 0.3s ease;
-  position: relative;
-  overflow: hidden;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
-}
-
-.fantasy-button::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(90deg, 
-      transparent, 
-      rgba(255, 255, 255, 0.3), 
-      transparent);
-  transition: left 0.5s ease;
-}
-
-.fantasy-button:hover::before {
-  left: 100%;
-}
-
-.fantasy-button:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(249, 200, 109, 0.3);
-  border-color: rgba(249, 200, 109, 0.6);
-}
-
-.fantasy-button:active {
-  transform: translateY(0);
-}
-
-/* Enhanced input styling */
-.fantasy-input {
-  background: linear-gradient(to bottom,
-      rgba(30, 28, 27, 0.6),
-      rgba(30, 28, 27, 0.4));
-  border: 1px solid rgba(192, 164, 128, 0.2);
-  border-radius: 6px;
-  color: #c0a480;
-  padding: 10px 14px;
-  transition: all 0.3s ease;
-  position: relative;
-}
-
-.fantasy-input:focus {
-  outline: none;
-  border-color: rgba(249, 200, 109, 0.4);
-  box-shadow: 0 0 0 2px rgba(249, 200, 109, 0.1);
-  background: linear-gradient(to bottom,
-      rgba(30, 28, 27, 0.8),
-      rgba(30, 28, 27, 0.6));
-}
-
-.fantasy-input::placeholder {
-  color: rgba(192, 164, 128, 0.5);
-}
-
-/* Subtle animation improvements */
+/* 柔和光晕，深色主题下更明显一点 */
 @keyframes gentleGlow {
-  0%, 100% { 
-    box-shadow: 0 0 5px rgba(249, 200, 109, 0.2);
+  0%, 100% {
+    box-shadow: 0 0 6px var(--accent-soft);
   }
-  50% { 
-    box-shadow: 0 0 8px rgba(249, 200, 109, 0.3);
+
+  50% {
+    box-shadow: 0 0 12px var(--accent-soft);
   }
 }
 
 .fantasy-glow {
-  animation: gentleGlow 3s ease-in-out infinite;
-}
-
-/* Enhanced scrollbar to match fantasy theme */
-.fantasy-scrollbar::-webkit-scrollbar {
-  width: 10px;
-}
-
-.fantasy-scrollbar::-webkit-scrollbar-track {
-  background: rgba(30, 28, 27, 0.6);
-  border-radius: 5px;
-}
-
-.fantasy-scrollbar::-webkit-scrollbar-thumb {
-  background: linear-gradient(to bottom,
-      rgba(83, 71, 65, 0.8),
-      rgba(209, 163, 92, 0.4),
-      rgba(83, 71, 65, 0.8));
-  border-radius: 5px;
-  border: 1px solid rgba(209, 163, 92, 0.2);
-}
-
-.fantasy-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(to bottom,
-      rgba(83, 71, 65, 0.9),
-      rgba(209, 163, 92, 0.5),
-      rgba(83, 71, 65, 0.9));
-  border-color: rgba(209, 163, 92, 0.3);
+  animation: gentleGlow 3.5s ease-in-out infinite;
 }

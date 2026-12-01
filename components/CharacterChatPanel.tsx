@@ -673,14 +673,14 @@ export default function CharacterChatPanel({
                 <svg className="w-full h-full" viewBox="0 0 24 24" fill="none">
                   <path
                     d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"
-                    stroke="#f9c86d"
+                    stroke="var(--accent)"
                     strokeWidth="1.5"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                   />
                 </svg>
               </div>
-              <p className={`text-[#c0a480] ${serifFontClass}`}>
+              <p className={`text-[var(--text-muted)] ${serifFontClass}`}>
                 {t("characterChat.startConversation")}
               </p>
             </div>
@@ -691,7 +691,7 @@ export default function CharacterChatPanel({
 
                 return message.role === "user" ? (
                   <div key={index} className="flex justify-end mb-4">
-                    <div className="max-w-md lg:max-w-2xl break-words whitespace-pre-line text-[#f4e8c1] story-text leading-relaxed magical-text">
+                    <div className="max-w-md lg:max-w-2xl break-words whitespace-pre-line story-text leading-relaxed rounded-2xl rounded-br-md border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 shadow-[var(--shadow-sm)] text-[var(--text)]">
                       <p
                         className={`${serifFontClass}`}
                         dangerouslySetInnerHTML={{
@@ -716,10 +716,10 @@ export default function CharacterChatPanel({
                             avatarPath={character.avatar_path}
                           />
                         ) : (
-                          <div className="w-full h-full flex items-center justify-center bg-[#1a1816]">
+                          <div className="w-full h-full flex items-center justify-center bg-[var(--surface-2)]">
                             <svg
                               xmlns="http://www.w3.org/2000/svg"
-                              className="h-4 w-4 text-[#534741]"
+                              className="h-4 w-4 text-[var(--text-soft)]"
                               fill="none"
                               viewBox="0 0 24 24"
                               stroke="currentColor"
@@ -736,7 +736,7 @@ export default function CharacterChatPanel({
                       </div>
                       <div className="flex items-center">
                         <span
-                          className={`text-sm font-medium text-[#f4e8c1] ${serifFontClass}`}
+                          className={`text-sm font-medium text-[var(--text)] ${serifFontClass}`}
                         >
                           {character.name}
                         </span>
@@ -1141,43 +1141,46 @@ export default function CharacterChatPanel({
                       </div>
                     </div>
 
-                    {/* Think Bubble - Show thinking content if available */}
-                    <ThinkBubble
-                      thinkingContent={message.thinkingContent || ""}
-                      characterName={character.name}
-                      fontClass={fontClass}
-                      serifFontClass={serifFontClass}
-                      t={t}
-                    />
+                    {/* 角色消息：白色气泡 + 淡粉紫描边，浅色主题下也能和背景分开 */}
+                    <div className="rounded-2xl rounded-tl-md border border-[var(--border)] bg-[var(--surface)] px-4 py-3 shadow-[var(--shadow-sm)]">
+                      {/* Think Bubble - Show thinking content if available */}
+                      <ThinkBubble
+                        thinkingContent={message.thinkingContent || ""}
+                        characterName={character.name}
+                        fontClass={fontClass}
+                        serifFontClass={serifFontClass}
+                        t={t}
+                      />
 
-                    <ChatHtmlBubble
-                      key={message.id}
-                      html={message.content}
-                      isLoading={
-                        isSending &&
-                        index === messages.length - 1 &&
-                        message.content.trim() === ""
-                      }
-                      enableStreaming={
-                        activeModes.streaming &&
-                        message.role === "assistant" &&
-                        index >= streamingTarget
-                      }
-                      onContentChange={
-                        index === messages.length - 1
-                          ? () => maybeScrollToBottom()
-                          : undefined
-                      }
-                    />
+                      <ChatHtmlBubble
+                        key={message.id}
+                        html={message.content}
+                        isLoading={
+                          isSending &&
+                          index === messages.length - 1 &&
+                          message.content.trim() === ""
+                        }
+                        enableStreaming={
+                          activeModes.streaming &&
+                          message.role === "assistant" &&
+                          index >= streamingTarget
+                        }
+                        onContentChange={
+                          index === messages.length - 1
+                            ? () => maybeScrollToBottom()
+                            : undefined
+                        }
+                      />
+                    </div>
                   </div>
                 );
               })}
 
               {isSending && (
-                <div className="flex items-center space-x-2 text-[#c0a480] mb-8 pb-4 pt-2 min-h-[40px]">
+                <div className="flex items-center space-x-2 text-[var(--text-muted)] mb-8 pb-4 pt-2 min-h-[40px]">
                   <div className="relative w-6 h-6 flex items-center justify-center">
-                    <div className="absolute inset-0 rounded-full border-2 border-t-[#f9c86d] border-r-[#c0a480] border-b-[#a18d6f] border-l-transparent animate-spin"></div>
-                    <div className="absolute inset-1 rounded-full border-2 border-t-[#a18d6f] border-r-[#f9c86d] border-b-[#c0a480] border-l-transparent animate-spin-slow"></div>
+                    <div className="absolute inset-0 rounded-full border-2 border-t-[var(--accent)] border-r-[var(--accent-2)] border-b-[var(--accent-3)] border-l-transparent animate-spin"></div>
+                    <div className="absolute inset-1 rounded-full border-2 border-t-[var(--accent-2)] border-r-[var(--accent-3)] border-b-[var(--accent)] border-l-transparent animate-spin-slow"></div>
                   </div>
                   <span className={`text-sm ${serifFontClass}`}>
                     {character.name}{" "}
@@ -1190,12 +1193,12 @@ export default function CharacterChatPanel({
         </div>
       </div>
 
-      <div className="sticky bottom-0 bg-[#1a1816] border-t border-[#534741] pt-6 pb-6 px-5 z-5 mt-4 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.2)]">
+      <div className="sticky bottom-0 bg-[var(--surface-2)] border-t border-[var(--border)] pt-6 pb-6 px-5 z-5 mt-4 shadow-[0_-8px_24px_-18px_var(--accent-2-strong)]">
         {suggestedInputs.length > 0 && !isSending && (
           <div className="relative max-w-4xl mx-auto">
             <button
               onClick={() => setSuggestionsCollapsed(!suggestionsCollapsed)}
-              className="absolute -top-10 right-0 bg-[#2a261f] hover:bg-[#342f25] text-[#c0a480] hover:text-[#f4e8c1] p-1.5 rounded-md border border-[#534741] hover:border-[#a18d6f] transition-all duration-300 shadow-sm hover:shadow z-10"
+              className="sl-chip absolute -top-10 right-0 p-1.5 rounded-xl shadow-[var(--shadow-sm)] z-10"
               aria-label={suggestionsCollapsed ? "展开建议" : "收起建议"}
             >
               {suggestionsCollapsed ? (
@@ -1243,9 +1246,7 @@ export default function CharacterChatPanel({
                       onSuggestedInput(input);
                     }}
                     disabled={isSending}
-                    className={`bg-[#2a261f] hover:bg-[#342f25] text-[#c0a480] hover:text-[#f4e8c1] py-1.5 px-4 rounded-md text-xs border border-[#534741] hover:border-[#a18d6f] transition-all duration-300 shadow-sm hover:shadow menu-item ${
-                      isSending ? "opacity-50 cursor-not-allowed" : ""
-                    } ${fontClass}`}
+                    className={`sl-chip py-1.5 px-4 text-xs ${isSending ? "opacity-50 cursor-not-allowed" : ""} ${fontClass}`}
                   >
                     {input}
                   </button>
@@ -1263,7 +1264,7 @@ export default function CharacterChatPanel({
         >
           <div className="flex gap-2 sm:gap-3">
             <div className="flex-grow magical-input relative group">
-              <div className="absolute -inset-0.5 bg-gradient-to-r from-amber-400/20 via-amber-500/5 to-amber-400/10 rounded-lg blur opacity-0 group-hover:opacity-100 transition duration-300"></div>
+              <div className="absolute -inset-0.5 bg-gradient-to-r from-[var(--accent-soft)] via-[var(--accent-2-soft)] to-[var(--accent-soft)] rounded-2xl blur opacity-0 group-hover:opacity-100 transition duration-300"></div>
               <input
                 type="text"
                 value={userInput}
@@ -1272,20 +1273,20 @@ export default function CharacterChatPanel({
                   t("characterChat.typeMessage") || "Type a message..."
                 }
                 data-tour="chat-input"
-                className="w-full bg-[#2a261f] border border-[#534741] rounded-lg py-2 sm:py-2.5 px-3 sm:px-4 text-[#f4e8c1] text-sm leading-tight focus:outline-none focus:border-[#c0a480] shadow-inner relative z-1 transition-all duration-300 group-hover:border-[#a18d6f]"
+                className="sl-input relative z-1 py-2 sm:py-2.5 px-3 sm:px-4 rounded-2xl text-sm leading-tight transition-all duration-300"
                 disabled={isSending}
               />
             </div>
             {isSending ? (
               <div className="relative w-8 h-8 flex items-center justify-center">
-                <div className="absolute inset-0 rounded-full border-2 border-t-[#f9c86d] border-r-[#c0a480] border-b-[#a18d6f] border-l-transparent animate-spin"></div>
-                <div className="absolute inset-1 rounded-full border-2 border-t-[#a18d6f] border-r-[#f9c86d] border-b-[#c0a480] border-l-transparent animate-spin-slow"></div>
+                <div className="absolute inset-0 rounded-full border-2 border-t-[var(--accent)] border-r-[var(--accent-2)] border-b-[var(--accent-3)] border-l-transparent animate-spin"></div>
+                <div className="absolute inset-1 rounded-full border-2 border-t-[var(--accent-2)] border-r-[var(--accent-3)] border-b-[var(--accent)] border-l-transparent animate-spin-slow"></div>
               </div>
             ) : (
               <button
                 type="submit"
                 disabled={!userInput.trim()}
-                className={`portal-button relative overflow-hidden bg-[#2a261f] hover:bg-[#342f25] text-[#c0a480] hover:text-[#f4e8c1] py-2 px-3 sm:px-4 rounded-lg text-sm border border-[#534741] hover:border-[#a18d6f] shadow-md transition-all duration-300 ${
+                className={`sl-btn sl-btn-accent py-2 px-3 sm:px-4 text-sm ${
                   !userInput.trim() ? "opacity-50 cursor-not-allowed" : ""
                 }`}
               >
@@ -1305,7 +1306,7 @@ export default function CharacterChatPanel({
                     : "opacity-0 translate-y-2 pointer-events-none"
                 }`}
               >
-                <div className="flex flex-col gap-2 bg-[#1a1a1a]/95 backdrop-blur-sm rounded-lg p-2 border border-[#534741]/50 shadow-lg">
+                <div className="flex flex-col gap-2 bg-[var(--surface)]/95 backdrop-blur-sm rounded-2xl p-2 border border-[var(--border)] shadow-[var(--shadow)]">
                   {/* 剧情推进 */}
                   <button
                     type="button"

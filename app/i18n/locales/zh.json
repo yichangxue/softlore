@@ -1024,5 +1024,14 @@
     "migrateDone": "完成：{collections} 个集合 / {rows} 条记录 / {blobs} 个头像",
     "migratePartial": "完成，但有 {failed} 处失败（其它已复制）",
     "migrateFailed": "搬运失败：{message}"
+  },
+  "theme": {
+    "label": "主题",
+    "light": "浅色",
+    "dark": "深色",
+    "system": "跟随系统",
+    "switchToLight": "切换到浅色主题",
+    "switchToDark": "切换到深色主题",
+    "hint": "浅色是默认外观；跟随系统时会随设备外观自动切换"
   }
 }

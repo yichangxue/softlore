@@ -121,7 +121,7 @@ export default function LoadingTransition({
     }
     
     gsap.to(pathsRef.current, {
-      stroke: "#fba53d",
+      stroke: "#e07fa8",
       strokeWidth: (i: number) => i === 0 ? 2 : 4,
       duration: 0.3,
       ease: "power1.in",
@@ -156,8 +156,8 @@ export default function LoadingTransition({
     });
 
     gsap.to(progressBarFillRef.current, {
-      background: "linear-gradient(90deg, rgba(255,215,0,0.4) 0%, rgba(255,215,0,0.8) 50%, rgba(255,215,0,0.4) 100%)",
-      boxShadow: "0 0 8px rgba(255,215,0,0.6)",
+      background: "linear-gradient(90deg, rgba(247,168,196,0.45) 0%, rgba(224,127,168,0.85) 50%, rgba(247,168,196,0.45) 100%)",
+      boxShadow: "0 0 10px rgba(247,168,196,0.55)",
       duration: timeline.duration(),
       ease: "power2.inOut",
     });
@@ -266,10 +266,10 @@ export default function LoadingTransition({
     <div 
       ref={containerRef}
       className="fixed inset-0 z-50 flex items-center justify-center"
-      style={{ backgroundColor: "#242020FF", overflow: "hidden" }}
+      style={{ backgroundColor: "var(--page-bg)", backgroundImage: "var(--grad-page)", overflow: "hidden" }}
     >
       <div
-        className="absolute inset-0 z-0 opacity-35"
+        className="absolute inset-0 z-0 opacity-35 loading-splash-layer"
         style={{
           backgroundImage: "url('/loading_yellow.png')",
           backgroundSize: "cover",
@@ -278,7 +278,7 @@ export default function LoadingTransition({
         }}
       />
       <div
-        className="absolute inset-0 z-1 opacity-45"
+        className="absolute inset-0 z-1 opacity-45 loading-splash-layer"
         style={{
           backgroundImage: "url('/loading_red.png')",
           backgroundSize: "cover",
@@ -349,9 +349,9 @@ export default function LoadingTransition({
             width: "min(10rem, 25vw)",
             height: "min(10rem, 25vw)",
             borderRadius: "100%",
-            background: "rgba(251, 165, 61, 0.1)",
-            border: "2px solid #fba53d",
-            boxShadow: "0 0 15px rgba(251, 146, 60, 0.5)",
+            background: "var(--accent-soft)",
+            border: "2px solid var(--accent)",
+            boxShadow: "0 0 18px var(--accent-soft)",
             opacity: 0,
             left: "50%",
             top: "50%",
@@ -380,7 +380,7 @@ export default function LoadingTransition({
             bottom: "25%",
             width: "70%",
             height: "min(8px, 2vw)",
-            background: "rgba(251, 165, 61, 0.2)",
+            background: "var(--accent-soft)",
             borderRadius: "4px",
             overflow: "hidden",
             transform: "translate(-50%, -50%)",
@@ -393,8 +393,8 @@ export default function LoadingTransition({
             style={{
               width: "0%",
               height: "100%",
-              background: "linear-gradient(90deg, rgba(251,146,60,0.4) 0%, rgba(251,146,60,0.8) 50%, rgba(251,146,60,0.4) 100%)",
-              boxShadow: "0 0 8px rgba(251,146,60,0.6)",
+              background: "linear-gradient(90deg, var(--accent-soft) 0%, var(--accent) 50%, var(--accent-soft) 100%)",
+              boxShadow: "0 0 10px var(--accent-soft)",
               borderRadius: "4px",
             }}
           ></div>
@@ -404,7 +404,7 @@ export default function LoadingTransition({
           style={{
             position: "absolute",
             bottom: "5%",
-            color: "#ffd76a",
+            color: "var(--accent-strong)",
             fontSize: "clamp(0.8rem, 3vw, 1.2rem)",
             fontFamily: "var(--font-cinzel)",
             textAlign: "center",
@@ -413,7 +413,7 @@ export default function LoadingTransition({
             left: "50%",
             transform: "translate(-50%, -50%)",
             whiteSpace: "nowrap",
-            textShadow: "0 0 5px rgba(255,215,0,0.7)",
+            textShadow: "none",
             padding: "0 1rem",
             maxWidth: "90vw",
             overflow: "hidden",
@@ -426,3 +426,4 @@ export default function LoadingTransition({
     </div>
   );
 }
+
