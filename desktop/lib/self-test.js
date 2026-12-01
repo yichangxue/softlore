@@ -18,7 +18,9 @@ const fs = require("node:fs");
 const fsp = require("node:fs/promises");
 const path = require("node:path");
 
-const ARTIFACT_DIR = path.join(__dirname, "..", "artifacts");
+// Inside a packaged build `__dirname` lives in app.asar, which is read-only — so the
+// report location is overridable, and defaults to the repo's desktop/artifacts in dev.
+const ARTIFACT_DIR = process.env.SOFTLORE_ARTIFACT_DIR || path.join(__dirname, "..", "artifacts");
 const ECHO_PATH = "/__self_test_echo";
 
 /** Loopback echo server: reports the headers it actually received. */
@@ -274,28 +276,36 @@ async function runSelfTest({ win, hooks, echo, appUrl }) {
   report.injectedHeaders = hooks.getTrace();
   push({ step: "injected-headers-trace", count: report.injectedHeaders.length, trace: report.injectedHeaders });
 
+  report.summary = summarise(report);
+
   // Paint the evidence over the real page so a screenshot alone tells the story.
-  await webContents.executeJavaScript(
+  const overlay = await webContents.executeJavaScript(
     `(() => {
-      const data = ${JSON.stringify({ renderer, trace: report.injectedHeaders })};
+      document.getElementById('softlore-self-test-overlay')?.remove();
+      const data = ${JSON.stringify({ summary: report.summary, renderer, trace: report.injectedHeaders })};
       const el = document.createElement('pre');
       el.id = 'softlore-self-test-overlay';
       el.style.cssText = [
-        'position:fixed','inset:0','z-index:2147483647','margin:0','padding:18px',
-        'overflow:auto','background:rgba(8,10,18,.94)','color:#7CFFB2',
-        'font:12px/1.5 ui-monospace,Consolas,monospace','white-space:pre-wrap','word-break:break-all'
+        'position:fixed','left:0','top:0','width:100vw','height:100vh','z-index:2147483647',
+        'margin:0','padding:18px','overflow:auto','background:#0b0f1a','color:#7CFFB2',
+        'font:12px/1.5 ui-monospace,Consolas,monospace','white-space:pre-wrap','word-break:break-all',
+        'display:block','opacity:1'
       ].join(';');
       el.textContent = 'SOFTLORE DESKTOP --self-test\\n' + JSON.stringify(data, null, 2);
-      document.documentElement.appendChild(el);
-      return true;
+      document.body.appendChild(el);
+      el.scrollTop = 0;
+      const rect = el.getBoundingClientRect();
+      return { attached: el.isConnected, width: rect.width, height: rect.height, textLength: el.textContent.length };
     })()`,
     true,
   );
+  push({ step: "overlay-injected", ...overlay });
+  // capturePage would otherwise reuse the frame that was composited before the injection.
+  await sleep(900);
   const overlayShot = await screenshot(webContents, "core-verify.png");
   push({ step: "core-verify-screenshot", ...overlayShot });
 
   report.screenshots = { home: home.file, coreVerify: overlayShot.file };
-  report.summary = summarise(report);
 
   await fsp.mkdir(ARTIFACT_DIR, { recursive: true });
   const reportFile = path.join(ARTIFACT_DIR, "self-test-report.json");

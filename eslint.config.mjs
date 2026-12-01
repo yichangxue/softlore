@@ -23,6 +23,13 @@ export default [
       // 压缩版静态产物（android/app/src/main/assets/public）。我们的 lint 规则管不到，
       // 也不该管。
       "android/**",
+      // Electron 桌面端：node_modules 是它自己的依赖树（和根的不是同一套），
+      // dist/ 里还嵌着 win-unpacked/resources/webroot（就是我们 out/ 的拷贝）。
+      // 不忽略的话 `eslint .` 会去 lint 压缩过的构建产物。
+      "desktop/node_modules/**",
+      "desktop/dist/**",
+      "desktop/webroot/**",
+      "desktop/artifacts*/**",
     ],
   },
   {

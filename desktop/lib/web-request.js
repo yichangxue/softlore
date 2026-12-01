@@ -124,6 +124,11 @@ function installWebRequestHooks(ses, options = {}) {
   /** id -> { origin, requestedHeaders } captured on the way out (onHeadersReceived
    *  gets no request headers, so the preflight's Access-Control-Request-* must be cached). */
   const requestMetaById = new Map();
+  /**
+   * Rolling window of the last N header injections, for `--self-test` evidence.
+   * Capped: a chatty session must not grow this forever.
+   */
+  const TRACE_LIMIT = 200;
   /** @type {{url: string, method: string, userAgent: string, session: string, origin: string}[]} */
   const trace = [];
 
@@ -149,6 +154,7 @@ function installWebRequestHooks(ses, options = {}) {
       session: getHeader(headers, "x-opencode-session"),
       origin: origin || null,
     });
+    if (trace.length > TRACE_LIMIT) trace.shift();
     if (onLog) {
       onLog({ stage: "onBeforeSendHeaders", url: details.url, method: details.method, userAgent: getHeader(headers, "User-Agent"), session: getHeader(headers, "x-opencode-session") });
     }

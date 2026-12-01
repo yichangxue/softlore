@@ -74,5 +74,5 @@ android/local.properties
 /desktop/node_modules/
 /desktop/dist/
 /desktop/webroot/
-/desktop/artifacts/
+/desktop/artifacts*/
 /desktop/npm-debug.log*

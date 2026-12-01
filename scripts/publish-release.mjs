@@ -24,6 +24,26 @@ const REPO = process.env.RELEASE_REPO || "softlore";
 const APK = path.join(ROOT, "android", "app", "build", "outputs", "apk", "debug", "app-debug.apk");
 const ASSET_NAME = "softlore-debug.apk";
 
+/**
+ * Windows 桌面端（Electron 便携版）。
+ *
+ * 文件名带版本号（`Softlore-0.5.0-portable.exe`），所以用 glob 找，避免每版都改脚本；
+ * 但**上传到 release 的名字固定**为 `softlore-desktop.exe`，这样前端的
+ * `releases/latest/download/softlore-desktop.exe` 永远有效。
+ */
+const DESKTOP_DIR = path.join(ROOT, "desktop", "dist");
+const DESKTOP_ASSET_NAME = "softlore-desktop.exe";
+
+function findDesktopExe() {
+  if (!fs.existsSync(DESKTOP_DIR)) return null;
+  const hit = fs
+    .readdirSync(DESKTOP_DIR)
+    .filter((name) => name.endsWith("-portable.exe"))
+    .sort()
+    .pop();
+  return hit ? path.join(DESKTOP_DIR, hit) : null;
+}
+
 const args = process.argv.slice(2);
 const arg = (name, fallback) => {
   const i = args.indexOf(`--${name}`);
@@ -32,6 +52,7 @@ const arg = (name, fallback) => {
 const tag = arg("tag");
 const apply = args.includes("--apply");
 const skipApk = args.includes("--skip-apk");
+const skipDesktop = args.includes("--skip-desktop");
 
 if (!tag || !/^v\d+\.\d+\.\d+/.test(tag)) {
   console.error("用法: node scripts/publish-release.mjs --tag v0.2.0 [--apply] [--skip-apk]");
@@ -87,6 +108,8 @@ async function main() {
   console.log(`版本 : ${tag}`);
   console.log(`APK  : ${skipApk ? "（跳过上传）" : APK}`);
   console.log(`资产名: ${ASSET_NAME}`);
+  const desktopExe = findDesktopExe();
+  console.log(`桌面端: ${skipDesktop ? "（跳过上传）" : desktopExe || "（未找到，先跑 desktop 的打包）"}`);
   console.log(`模式 : ${apply ? "APPLY" : "DRY-RUN"}\n`);
 
   if (!skipApk && !fs.existsSync(APK)) {
@@ -100,6 +123,7 @@ async function main() {
   if (!apply) {
     console.log(`  [dry-run] POST ${api}/releases  { tag_name: "${tag}" }`);
     console.log(`  [dry-run] POST <upload_url>?name=${ASSET_NAME}`);
+    if (!skipDesktop) console.log(`  [dry-run] POST <upload_url>?name=${DESKTOP_ASSET_NAME}`);
     console.log(`\n下载地址将是：`);
     console.log(`  https://github.com/${OWNER}/${REPO}/releases/latest/download/${ASSET_NAME}`);
     return;
@@ -152,9 +176,39 @@ async function main() {
   const asset = await upload.json();
   console.log(`  ✔ 已上传（${(asset.size / 1024 / 1024).toFixed(1)} MB）`);
 
+  // 5) 桌面端 exe（可选：没打包就跳过，不阻塞发版）
+  let desktopAsset = null;
+  if (!skipDesktop && desktopExe && fs.existsSync(desktopExe)) {
+    const existingDesktop = assets.find((a) => a.name === DESKTOP_ASSET_NAME);
+    if (existingDesktop) {
+      await gh(`${api}/releases/assets/${existingDesktop.id}`, { method: "DELETE" });
+      console.log(`  • 已删除同名旧桌面端资产（id ${existingDesktop.id}）`);
+    }
+    const desktopBuffer = fs.readFileSync(desktopExe);
+    console.log(`  • 上传桌面端 ${path.basename(desktopExe)}（${(desktopBuffer.length / 1024 / 1024).toFixed(1)} MB）…`);
+    const desktopUpload = await fetch(
+      `${uploadBase}?name=${encodeURIComponent(DESKTOP_ASSET_NAME)}`,
+      {
+        method: "POST",
+        headers: { ...headers, "Content-Type": "application/octet-stream" },
+        body: desktopBuffer,
+      },
+    );
+    if (!desktopUpload.ok) {
+      // 桌面端传失败不该让整个发版失败——APK 已经传上去了
+      console.error(`  ⚠️ 桌面端上传失败 ${desktopUpload.status}:`, (await desktopUpload.text()).slice(0, 200));
+    } else {
+      desktopAsset = await desktopUpload.json();
+      console.log(`  ✔ 桌面端已上传（${(desktopAsset.size / 1024 / 1024).toFixed(1)} MB）`);
+    }
+  }
+
   console.log(`\n✅ Release: ${release.body.html_url}`);
   console.log(`   下载地址: ${asset.browser_download_url}`);
   console.log(`   固定入口: https://github.com/${OWNER}/${REPO}/releases/latest/download/${ASSET_NAME}`);
+  if (desktopAsset) {
+    console.log(`   桌面端  : https://github.com/${OWNER}/${REPO}/releases/latest/download/${DESKTOP_ASSET_NAME}`);
+  }
 }
 
 main().catch((error) => {

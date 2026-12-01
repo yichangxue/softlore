@@ -18,6 +18,65 @@
 
 ---
 
+## v0.5.0 — Windows 桌面端（直连 OpenCode Go）
+
+> 这一版的重心是补上网页端**物理上做不到**的一件事。
+
+### 为什么需要桌面端
+
+OpenCode Go 无法从浏览器调用：它要求每个推理请求带 `x-opencode-session`，
+且 `User-Agent` 必须以 `opencode/` 开头——而**浏览器禁止页面设置 User-Agent**；
+它也不返回任何 CORS 头。上一版用自建服务器代理绕过了这一点，但那需要用户额外跑一个后端。
+
+桌面端用 Electron 的 `webRequest` 钩子直接在网络层补上这两个头，并给响应补 CORS，
+**不需要任何额外服务**。
+
+### 新增（`desktop/`）
+
+- **Electron 45.5.0 + electron-builder 26.18.0**，独立工程，不碰网页端的依赖
+- **自定义协议 `app://softlore`** 提供打包进去的网页产物
+  - 不用 `file://`（Next 静态导出是绝对路径，会全 404）
+  - 不用内部静态服务：随机端口的 origin 每次启动都变，localStorage 按 origin 隔离，
+    用户填的 API Key 会"每次启动都消失"
+- **三个 webRequest 钩子**：
+  1. `onBeforeSendHeaders`：对 `opencode.ai` 注入 `User-Agent: opencode/1.0.0 softlore-desktop/...`
+     与稳定的 `x-opencode-session`（`ses_<hex><base62>`，每次启动一个）
+  2. `onHeadersReceived`：回显具体 Origin 的 CORS 头，并把预检的 404 改写成 204
+  3. `onBeforeRequest`：只保留预检观察日志（不短路——CORS 规范把预检重定向当失败）
+- `SOFTLORE_DEV_URL` 环境变量可切到本地开发服务器联调
+- 窗口大小/位置记忆、外链走系统浏览器、`contextIsolation` + `sandbox` 全开
+- 打包产物：便携版 exe + NSIS 安装包
+
+### 实测证据（不是"应该能跑"）
+
+在渲染进程里对 `https://opencode.ai/zen/go/v1/chat/completions` 做真实跨域 `fetch`：
+
+```
+POST  => 401, body: {"error":{"type":"authentication_error","message":"Invalid credential"}}
+GET   /models => 200, 35 个模型，响应体可读
+echo 服务器回报线上真实收到的头：
+      user-agent: opencode/1.0.0 softlore-desktop/0.1.0
+      x-opencode-session: ses_<...>
+```
+
+401 是上游的鉴权错误，说明**请求确实到达了上游**；关键是没有出现 `TypeError: Failed to fetch`。
+断言汇总：`corsPreflightPassed / chatReachedUpstream / modelsBodyReadable /
+userAgentInjectedOnWire / sessionHeaderInjectedOnWire / sessionStableAcrossRequests` 全为 true。
+
+### 关于 C/C++
+
+按要求先评估了 C/C++ + WebView2：本机**没有 MSVC 与 Windows SDK**（安装需要管理员权限），
+而 WebView2 的 C++ SDK 依赖 WRL（MSVC 专属），MinGW 需手搓 COM 垫片，风险与收益不成正比。
+故采用 Electron。理由写在 `desktop/README.md`。
+
+### 其他
+
+- 下载页的 Windows 条目从"即将支持"改为**可直接下载**（指向 release 固定资产名
+  `softlore-desktop.exe`）
+- 模型列表修复：候选清单与错误提示之前只渲染在移动端分支，桌面宽度下看不到（已修，两端都有）
+
+---
+
 ## v0.4.0 — OpenCode Go 支持 · 模型清单 · 弹窗精修
 
 ### 新增

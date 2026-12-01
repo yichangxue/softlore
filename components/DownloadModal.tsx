@@ -12,6 +12,14 @@ interface DownloadModalProps {
 
 /** APK 的固定下载地址：始终指向最新 release 里那个固定文件名的产物。 */
 const APK_URL = "https://github.com/yichangxue/softlore/releases/latest/download/softlore-debug.apk";
+/**
+ * Windows 桌面端（便携版 exe）。
+ *
+ * 桌面端不只是"套个壳"：浏览器禁止页面设置 User-Agent，而 OpenCode Go 强制要求
+ * `opencode/*` 的 UA 且不给 CORS 头，所以网页端连不上它；桌面端用 Electron 的
+ * webRequest 钩子补上这两样，**直连即可用**，不需要额外搭中转服务器。
+ */
+const DESKTOP_URL = "https://github.com/yichangxue/softlore/releases/latest/download/softlore-desktop.exe";
 const REPO_URL = "https://github.com/yichangxue/softlore";
 
 type Platform = {
@@ -36,6 +44,7 @@ export default function DownloadModal({ isOpen, onClose }: DownloadModalProps) {
       platform: "windows",
       icon: <Monitor size={20} />,
       color: "text-[var(--accent-2-strong)]",
+      url: DESKTOP_URL,
     },
     {
       platform: "macos",

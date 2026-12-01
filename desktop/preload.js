@@ -1,8 +1,8 @@
 "use strict";
 
 // Renderer runs with sandbox: true + contextIsolation: true + nodeIntegration: false.
-// Only a tiny, read-only bridge is exposed; nothing that can reach Node or the filesystem.
-const { contextBridge, ipcRenderer } = require("electron");
+// Only a tiny, read-only bridge is exposed; nothing here can reach Node or the filesystem.
+const { contextBridge } = require("electron");
 
 contextBridge.exposeInMainWorld("softloreDesktop", {
   isDesktop: true,
@@ -11,6 +11,4 @@ contextBridge.exposeInMainWorld("softloreDesktop", {
     electron: process.versions.electron,
     chrome: process.versions.chrome,
   },
-  // Used only by --self-test to hand results back to the main process.
-  reportSelfTest: (payload) => ipcRenderer.send("softlore:self-test-result", payload),
 });

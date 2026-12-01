@@ -54,6 +54,14 @@ function openExternalSafely(target) {
   }
 }
 
+/** Window icon lives next to the export, wherever that happens to be in this build. */
+function resolveWindowIcon() {
+  const candidates = app.isPackaged
+    ? [path.join(process.resourcesPath, "webroot", "icon.ico")]
+    : [path.resolve(__dirname, "..", "out", "icon.ico"), path.join(__dirname, "webroot", "icon.ico")];
+  return candidates.find((candidate) => fs.existsSync(candidate));
+}
+
 function buildMenu(win) {
   const devOnly = isDevelopment;
   const template = [
@@ -150,7 +158,7 @@ async function createWindow(appUrl) {
     minHeight: 600,
     show: false,
     title: "Softlore",
-    icon: path.join(__dirname, "..", "out", "icon.ico"),
+    icon: resolveWindowIcon(),
     autoHideMenuBar: false,
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
