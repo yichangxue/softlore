@@ -67,7 +67,9 @@ node scripts/verify-remote-source.mjs  #  6 项：远程角色市场（需按 DE
 | M3 后端 + 连接 | ✅ | `server/`（零依赖 API）+ `lib/storage/server-adapter.ts` + 存储设置弹窗；端到端 9/9 |
 | M4 导出 + 迁移 | ✅ | Markdown 导出（7 条单测）+ 本地↔服务器双向迁移（5 条单测，端到端 8/8） |
 | M5 部署 | ⏳ | `server/Dockerfile` + `docker-compose.yml` 已就绪，容器布局已等价验证；**镜像构建待本机装 Docker** |
-| M6 打磨 | 进行中 | 手机端布局审计 + 修掉齿轮压按钮 |
+| M6 打磨 | 进行中 | 手机端布局审计 + 修掉齿轮压按钮；**APK 已能构建**（见 [../MOBILE-APK.md](../MOBILE-APK.md)） |
+| 依赖健康 | ✅ | [DEPENDENCY-HEALTH.md](./DEPENDENCY-HEALTH.md)：审计怎么读、修了什么、为什么不修 |
+| 本机环境 | ✅ | [../DEV-ENVIRONMENT.md](../DEV-ENVIRONMENT.md)：CMake/Ninja/MinGW/Clang/Android SDK 装在哪 |
 
 ## 3. 卡点（需要人做决定或补条件）
 
