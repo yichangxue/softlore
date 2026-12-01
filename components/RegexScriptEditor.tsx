@@ -314,53 +314,53 @@ export default function RegexScriptEditor({ onClose, characterName, characterId 
 
   if (isLoading) {
     return (
-      <div className="h-full flex items-center justify-center bg-[#1a1816]">
+      <div className="h-full flex items-center justify-center bg-[var(--page-bg)]">
         <div className="flex flex-col items-center">
           <div className="relative w-16 h-16">
-            <div className="absolute inset-0 rounded-full border-2 border-t-[#f9c86d] border-r-[#c0a480] border-b-[#a18d6f] border-l-transparent animate-spin"></div>
-            <div className="absolute inset-2 rounded-full border-2 border-t-[#a18d6f] border-r-[#f9c86d] border-b-[#c0a480] border-l-transparent animate-spin-slow"></div>
+            <div className="absolute inset-0 rounded-full border-2 border-t-[var(--accent)] border-r-[var(--accent-2)] border-b-[var(--accent-3)] border-l-transparent animate-spin"></div>
+            <div className="absolute inset-2 rounded-full border-2 border-t-[var(--accent-3)] border-r-[var(--accent)] border-b-[var(--accent-2)] border-l-transparent animate-spin-slow"></div>
           </div>
-          <p className="mt-4 text-[#c0a480]">{t("regexScriptEditor.loading") || "Loading..."}</p>
+          <p className="mt-4 text-[var(--text-soft)]">{t("regexScriptEditor.loading") || "Loading..."}</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="h-full flex flex-col bg-[#1a1816] text-[#eae6db]">
-      <div className="p-2 sm:p-3 border-b border-[#534741] bg-[#252220] relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-r from-amber-500/5 to-transparent opacity-50"></div>
+    <div className="h-full flex flex-col breathing-bg text-[var(--text)]">
+      <div className="p-2 sm:p-3 border-b border-[var(--border)] bg-[var(--surface-3)] relative overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-r from-[var(--accent-soft)] to-transparent opacity-50"></div>
         <div className="relative z-10 flex justify-between items-center min-h-[2rem]">
           <div className="flex items-center space-x-2 sm:space-x-3 flex-1 min-w-0">
-            <h2 className="text-base sm:text-lg font-medium text-[#eae6db] flex-shrink-0">
-              <span className={`bg-clip-text text-transparent bg-gradient-to-r from-amber-500 via-orange-400 to-yellow-300 ${serifFontClass}`}>
+            <h2 className="text-base sm:text-lg font-medium text-[var(--text)] flex-shrink-0">
+              <span className={`bg-clip-text text-transparent sl-grad-text ${serifFontClass}`}>
                 {t("regexScriptEditor.title")}
               </span>
-              <span className={`ml-1 sm:ml-2 text-xs sm:text-sm text-[#a18d6f] ${serifFontClass} inline-block truncate max-w-[100px] sm:max-w-[150px] align-bottom`} title={characterName}>
+              <span className={`ml-1 sm:ml-2 text-xs sm:text-sm text-[var(--text-muted)] ${serifFontClass} inline-block truncate max-w-[100px] sm:max-w-[150px] align-bottom`} title={characterName}>
                 - {characterName}
               </span>
             </h2>
-            <div className={`hidden md:flex items-center space-x-2 text-xs text-[#a18d6f] ${serifFontClass} flex-shrink-0`}>
+            <div className={`hidden md:flex items-center space-x-2 text-xs text-[var(--text-muted)] ${serifFontClass} flex-shrink-0`}>
               <span className="whitespace-nowrap">{t("regexScriptEditor.totalCount")} {Object.keys(scripts).length}</span>
               <span>•</span>
-              <span className="text-amber-400 whitespace-nowrap">
+              <span className="text-[var(--accent-strong)] whitespace-nowrap">
                 {t("regexScriptEditor.enabledCount")} {Object.values(scripts).filter(s => !s.disabled).length}
               </span>
               <span>•</span>
-              <span className="text-rose-400 whitespace-nowrap">
+              <span className="text-[var(--danger)] whitespace-nowrap">
                 {t("regexScriptEditor.disabledCount")} {Object.values(scripts).filter(s => s.disabled).length}
               </span>
               {filterBy !== "all" && (
                 <>
                   <span>•</span>
-                  <span className="text-blue-400 whitespace-nowrap">
+                  <span className="text-[var(--accent-2-strong)] whitespace-nowrap">
                     {t("regexScriptEditor.filteredCount")} {filteredScripts.length}
                   </span>
                 </>
               )}
             </div>
-            <div className={`md:hidden flex items-center space-x-1 text-[10px] sm:text-xs text-[#a18d6f] ${serifFontClass} flex-shrink-0`}>
-              <span className="bg-[#1a1816] px-1.5 sm:px-2 py-1 rounded border border-[#534741] whitespace-nowrap">
+            <div className={`md:hidden flex items-center space-x-1 text-[10px] sm:text-xs text-[var(--text-muted)] ${serifFontClass} flex-shrink-0`}>
+              <span className="bg-[var(--surface-2)] px-1.5 sm:px-2 py-1 rounded border border-[var(--border)] whitespace-nowrap">
                 {Object.keys(scripts).length} / {Object.values(scripts).filter(s => !s.disabled).length} / {Object.values(scripts).filter(s => s.disabled).length}
                 {filterBy !== "all" && ` (${filteredScripts.length})`}
               </span>
@@ -371,7 +371,7 @@ export default function RegexScriptEditor({ onClose, characterName, characterId 
               trackButtonClick("page", "关闭正则编辑器");
               onClose();
             }}
-            className="w-6 h-6 sm:w-7 sm:h-7 flex items-center justify-center text-[#a18d6f] hover:text-[#eae6db] transition-colors duration-300 rounded-md hover:bg-[#333] group flex-shrink-0 ml-2"
+            className="w-6 h-6 sm:w-7 sm:h-7 flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text)] transition-colors duration-300 rounded-md hover:bg-[var(--surface-hover)] group flex-shrink-0 ml-2"
           >
             <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="transition-transform duration-300 group-hover:scale-110">
               <line x1="18" y1="6" x2="6" y2="18"></line>
@@ -381,12 +381,12 @@ export default function RegexScriptEditor({ onClose, characterName, characterId 
         </div>
       </div>
 
-      <div className="p-2 sm:p-3 border-b border-[#534741] bg-[#1a1816]">
+      <div className="p-2 sm:p-3 border-b border-[var(--border)] bg-[var(--surface-2)]">
         <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 sm:gap-3">
           <div className="flex items-center space-x-1.5 sm:space-x-2 flex-wrap">
             <button
               onClick={() => setEditingScript({})}
-              className="px-2 sm:px-3 py-1 sm:py-1.5 bg-gradient-to-r from-[#1f1c1a] to-[#13100e] hover:from-[#282521] hover:to-[#1a1613] text-[#e9c08d] hover:text-[#f6daae] rounded-md transition-all duration-300 text-xs sm:text-sm font-medium shadow-lg hover:shadow-[#f8b758]/20 group flex-shrink-0 border border-[#403a33]"
+              className="px-2 sm:px-3 py-1 sm:py-1.5 bg-[var(--accent-soft)] hover:bg-[var(--accent-2-soft)] text-[var(--accent-strong)] hover:text-[var(--accent-2-strong)] rounded-full transition-all duration-300 text-xs sm:text-sm font-medium shadow-lg hover:shadow-[var(--shadow)] group flex-shrink-0 border border-[var(--border-strong)]"
             >
               <span className={`flex items-center ${serifFontClass}`}>
                 <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-1 sm:mr-1.5 transition-transform duration-300 group-hover:scale-110">
@@ -403,7 +403,7 @@ export default function RegexScriptEditor({ onClose, characterName, characterId 
                 trackButtonClick("page", "打开正则导入");
                 setIsImportModalOpen(true);
               }}
-              className="px-2 sm:px-3 py-1 sm:py-1.5 bg-gradient-to-r from-[#1a1c1f] to-[#0e1013] hover:from-[#252528] hover:to-[#13161a] text-[#8dc0e9] hover:text-[#aed6f6] rounded-md transition-all duration-300 text-xs sm:text-sm font-medium shadow-lg hover:shadow-[#58b7f8]/20 group flex-shrink-0 border border-[#333a40]"
+              className="px-2 sm:px-3 py-1 sm:py-1.5 bg-[var(--accent-2-soft)] hover:bg-[var(--accent-soft)] text-[var(--accent-2-strong)] hover:text-[var(--accent-strong)] rounded-full transition-all duration-300 text-xs sm:text-sm font-medium shadow-lg hover:shadow-[var(--shadow)] group flex-shrink-0 border border-[var(--border)]"
             >
               <span className={`flex items-center ${serifFontClass}`}>
                 <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-1 sm:mr-1.5 transition-transform duration-300 group-hover:scale-110">
@@ -416,17 +416,17 @@ export default function RegexScriptEditor({ onClose, characterName, characterId 
               </span>
             </button>
           </div>
-          <div className="flex items-center space-x-2 sm:space-x-4 text-[10px] sm:text-xs text-[#a18d6f] bg-[#252220] px-2 sm:px-3 py-1.5 sm:py-2 rounded border border-[#534741] flex-shrink-0 overflow-hidden">
+          <div className="flex items-center space-x-2 sm:space-x-4 text-[10px] sm:text-xs text-[var(--text-muted)] bg-[var(--surface-3)] px-2 sm:px-3 py-1.5 sm:py-2 rounded border border-[var(--border)] flex-shrink-0 overflow-hidden">
             <div className="flex items-center space-x-1 sm:space-x-2">
               <span className={`whitespace-nowrap ${fontClass} truncate`}>{t("regexScriptEditor.globalEnabled")}:</span>
-              <span className={`${settings.enabled ? "text-amber-400" : "text-rose-400"} font-medium flex-shrink-0`}>
+              <span className={`${settings.enabled ? "text-[var(--accent-strong)]" : "text-[var(--danger)]"} font-medium flex-shrink-0`}>
                 {settings.enabled ? t("regexScriptEditor.yes") : t("regexScriptEditor.no")}
               </span>
             </div>
             <span className="hidden sm:inline">•</span>
             <div className="flex items-center space-x-1 sm:space-x-2">
               <span className={`whitespace-nowrap ${fontClass} truncate`}>{t("regexScriptEditor.applyToResponse")}:</span>
-              <span className={`${settings.applyToResponse ? "text-amber-400" : "text-rose-400"} font-medium flex-shrink-0`}>
+              <span className={`${settings.applyToResponse ? "text-[var(--accent-strong)]" : "text-[var(--danger)]"} font-medium flex-shrink-0`}>
                 {settings.applyToResponse ? t("regexScriptEditor.yes") : t("regexScriptEditor.no")}
               </span>
             </div>
@@ -435,14 +435,14 @@ export default function RegexScriptEditor({ onClose, characterName, characterId 
       </div>
 
       <div className="flex-1 overflow-hidden">
-        <div className="sticky top-0 z-20 bg-[#1a1816] border-b border-[#534741]/40 p-2 sm:p-3">
+        <div className="sticky top-0 z-20 bg-[var(--surface-2)] border-b border-[var(--border)] p-2 sm:p-3">
           <div className="flex flex-col sm:flex-row sm:items-center gap-2">
             <div className="flex items-center gap-1.5 sm:gap-2">
               <div className="flex items-center gap-1 sm:gap-1.5">
-                <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-amber-400/80">
+                <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-[var(--accent-strong)]">
                   <path d="M3 6h18M7 12h10m-7 6h4"></path>
                 </svg>
-                <label className={`text-[10px] sm:text-xs text-[#a18d6f] font-medium ${serifFontClass}`}>
+                <label className={`text-[10px] sm:text-xs text-[var(--text-muted)] font-medium ${serifFontClass}`}>
                   {t("regexScriptEditor.sortBy")}
                 </label>
               </div>
@@ -451,18 +451,18 @@ export default function RegexScriptEditor({ onClose, characterName, characterId 
                 <select
                   value={sortBy}
                   onChange={(e) => handleSortByChange(e.target.value)}
-                  className={`appearance-none bg-gradient-to-br from-[#1a1816] via-[#252220] to-[#1a1816] 
-                    text-[#eae6db] px-2 sm:px-3 py-1 sm:py-1.5 pr-5 sm:pr-7 rounded-md border border-[#534741]/60 
-                    focus:border-amber-500/60 focus:outline-none focus:ring-2 focus:ring-amber-500/20 
-                    transition-all duration-300 hover:border-[#534741] backdrop-blur-sm
-                    shadow-inner text-[10px] sm:text-xs font-medium ${serifFontClass}
-                    hover:shadow-lg hover:shadow-amber-500/5`}
+                  className={`appearance-none bg-[var(--surface)] 
+                    text-[var(--text)] px-2 sm:px-3 py-1 sm:py-1.5 pr-5 sm:pr-7 rounded-lg border border-[var(--border-strong)] 
+                    focus:border-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] 
+                    transition-all duration-300 hover:border-[var(--accent)] backdrop-blur-sm
+                    shadow-[var(--shadow-inset)] text-[10px] sm:text-xs font-medium ${serifFontClass}
+                    hover:shadow-lg hover:shadow-[var(--shadow-sm)]`}
                 >
-                  <option value="priority" className="bg-[#1a1816] text-[#eae6db]">{t("regexScriptEditor.priority")}</option>
-                  <option value="name" className="bg-[#1a1816] text-[#eae6db]">{t("regexScriptEditor.name")}</option>
+                  <option value="priority" className="bg-[var(--surface-2)] text-[var(--text)]">{t("regexScriptEditor.priority")}</option>
+                  <option value="name" className="bg-[var(--surface-2)] text-[var(--text)]">{t("regexScriptEditor.name")}</option>
                 </select>
                 <div className="absolute inset-y-0 right-0 flex items-center pr-1.5 sm:pr-2 pointer-events-none">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-[#a18d6f]">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-[var(--text-muted)]">
                     <path d="M6 9l6 6 6-6"></path>
                   </svg>
                 </div>
@@ -470,24 +470,24 @@ export default function RegexScriptEditor({ onClose, characterName, characterId 
             </div>
 
             <div className="flex items-center gap-1 sm:gap-1.5">
-              <span className={`text-[10px] sm:text-xs text-[#a18d6f] font-medium ${serifFontClass}`}>
+              <span className={`text-[10px] sm:text-xs text-[var(--text-muted)] font-medium ${serifFontClass}`}>
                 {t("regexScriptEditor.sortOrder")}:
               </span>
               <button
                 onClick={handleSortOrderChange}
                 className={`group relative flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 sm:py-1.5 rounded-md 
-                  bg-gradient-to-br from-[#1a1816] via-[#252220] to-[#1a1816] 
-                  border border-[#534741]/60 hover:border-amber-500/40 
-                  text-[#eae6db] hover:text-amber-200 
+                  bg-[var(--surface)] 
+                  border border-[var(--border)] hover:border-[var(--accent)] 
+                  text-[var(--text)] hover:text-[var(--accent-strong)] 
                   transition-all duration-300 backdrop-blur-sm
-                  hover:shadow-lg hover:shadow-amber-500/10 
-                  focus:outline-none focus:ring-2 focus:ring-amber-500/20 ${serifFontClass}`}
+                  hover:shadow-lg hover:shadow-[var(--shadow)] 
+                  focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] ${serifFontClass}`}
                 title={sortOrder === "asc" ? t("regexScriptEditor.ascending") : t("regexScriptEditor.descending")}
               >
                 <div className={`flex items-center justify-center w-3 h-3 sm:w-4 sm:h-4 rounded-full 
-                  bg-gradient-to-br ${sortOrder === "asc" 
-      ? "from-amber-500/20 to-amber-600/30 text-amber-400" 
-      : "from-blue-500/20 to-blue-600/30 text-blue-400"} 
+                  ${sortOrder === "asc" 
+      ? "bg-[var(--accent-soft)] text-[var(--accent-strong)]" 
+      : "bg-[var(--accent-2-soft)] text-[var(--accent-2-strong)]"} 
                   transition-all duration-300 group-hover:scale-110`}>
                   <span className="text-[10px] sm:text-xs font-bold">
                     {sortOrder === "asc" ? "↑" : "↓"}
@@ -501,10 +501,10 @@ export default function RegexScriptEditor({ onClose, characterName, characterId 
 
             <div className="flex items-center gap-1.5 sm:gap-2">
               <div className="flex items-center gap-1 sm:gap-1.5">
-                <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-blue-400/80">
+                <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-[var(--accent-2-strong)]">
                   <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
                 </svg>
-                <label className={`text-[10px] sm:text-xs text-[#a18d6f] font-medium ${serifFontClass}`}>
+                <label className={`text-[10px] sm:text-xs text-[var(--text-muted)] font-medium ${serifFontClass}`}>
                   {t("regexScriptEditor.filterBy")}
                 </label>
               </div>
@@ -513,20 +513,20 @@ export default function RegexScriptEditor({ onClose, characterName, characterId 
                 <select
                   value={filterBy}
                   onChange={(e) => handleFilterByChange(e.target.value)}
-                  className={`appearance-none bg-gradient-to-br from-[#1a1816] via-[#252220] to-[#1a1816] 
-                    text-[#eae6db] px-2 sm:px-3 py-1 sm:py-1.5 pr-5 sm:pr-7 rounded-md border border-[#534741]/60 
-                    focus:border-blue-500/60 focus:outline-none focus:ring-2 focus:ring-blue-500/20 
-                    transition-all duration-300 hover:border-[#534741] backdrop-blur-sm
-                    shadow-inner text-[10px] sm:text-xs font-medium ${serifFontClass}
-                    hover:shadow-lg hover:shadow-blue-500/5`}
+                  className={`appearance-none bg-[var(--surface)] 
+                    text-[var(--text)] px-2 sm:px-3 py-1 sm:py-1.5 pr-5 sm:pr-7 rounded-lg border border-[var(--border-strong)] 
+                    focus:border-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] 
+                    transition-all duration-300 hover:border-[var(--accent)] backdrop-blur-sm
+                    shadow-[var(--shadow-inset)] text-[10px] sm:text-xs font-medium ${serifFontClass}
+                    hover:shadow-lg hover:shadow-[var(--shadow-sm)]`}
                 >
-                  <option value="all" className="bg-[#1a1816] text-[#eae6db]">{t("regexScriptEditor.filterAll")}</option>
-                  <option value="enabled" className="bg-[#1a1816] text-[#eae6db]">{t("regexScriptEditor.filterEnabled")}</option>
-                  <option value="disabled" className="bg-[#1a1816] text-[#eae6db]">{t("regexScriptEditor.filterDisabled")}</option>
-                  <option value="imported" className="bg-[#1a1816] text-[#eae6db]">{t("regexScriptEditor.filterImported")}</option>
+                  <option value="all" className="bg-[var(--surface-2)] text-[var(--text)]">{t("regexScriptEditor.filterAll")}</option>
+                  <option value="enabled" className="bg-[var(--surface-2)] text-[var(--text)]">{t("regexScriptEditor.filterEnabled")}</option>
+                  <option value="disabled" className="bg-[var(--surface-2)] text-[var(--text)]">{t("regexScriptEditor.filterDisabled")}</option>
+                  <option value="imported" className="bg-[var(--surface-2)] text-[var(--text)]">{t("regexScriptEditor.filterImported")}</option>
                 </select>
                 <div className="absolute inset-y-0 right-0 flex items-center pr-1.5 sm:pr-2 pointer-events-none">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-[#a18d6f]">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-[var(--text-muted)]">
                     <path d="M6 9l6 6 6-6"></path>
                   </svg>
                 </div>
@@ -539,7 +539,7 @@ export default function RegexScriptEditor({ onClose, characterName, characterId 
           className="h-full overflow-y-auto p-2 sm:p-4 pb-16 space-y-2 sm:space-y-4"
         >
           {Object.keys(scripts).length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-64 text-[#a18d6f]">
+            <div className="flex flex-col items-center justify-center h-64 text-[var(--text-muted)]">
               <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" className="mb-4 opacity-50">
                 <polyline points="16 18 22 12 16 6"></polyline>
                 <polyline points="8 6 2 12 8 18"></polyline>
@@ -563,8 +563,8 @@ export default function RegexScriptEditor({ onClose, characterName, characterId 
                     }}
                     className={`rounded-lg border transition-all duration-300 ${
                       script.disabled
-                        ? "bg-[#1a1816] border-[#534741] opacity-60"
-                        : "bg-[#1e1c1b] border-[#666]/30"
+                        ? "bg-[var(--surface-2)] border-[var(--border)] opacity-60"
+                        : "bg-[var(--surface)] border-[var(--border)]"
                     }`}
                     style={{
                       opacity: animationComplete ? 1 : 0,
@@ -572,12 +572,12 @@ export default function RegexScriptEditor({ onClose, characterName, characterId 
                       transitionDelay: `${index * 50}ms`,
                     }}
                   >
-                    <div className="p-2 sm:p-4 border-b border-[#534741]/50">
+                    <div className="p-2 sm:p-4 border-b border-[var(--border)]">
                       <div className="flex items-center justify-between mb-2 sm:mb-3">
                         <div className="flex items-center space-x-2 sm:space-x-3 flex-1 min-w-0">
                           <button
                             onClick={() => toggleScriptExpansion(scriptId)}
-                            className="text-[#a18d6f] hover:text-[#f4e8c1] transition-colors flex-shrink-0"
+                            className="text-[var(--text-muted)] hover:text-[var(--text)] transition-colors flex-shrink-0"
                           >
                             <svg
                               xmlns="http://www.w3.org/2000/svg"
@@ -591,19 +591,19 @@ export default function RegexScriptEditor({ onClose, characterName, characterId 
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                             </svg>
                           </button>
-                          <h4 className={`font-medium ${serifFontClass} ${script.disabled ? "text-[#a18d6f]" : "text-[#f6daae]"} text-sm sm:text-base truncate flex-1 min-w-0`}>
+                          <h4 className={`font-medium ${serifFontClass} ${script.disabled ? "text-[var(--text-muted)]" : "text-[var(--text)]"} text-sm sm:text-base truncate flex-1 min-w-0`}>
                             {script.scriptName}
                           </h4>
                         </div>
                         <div className="flex items-center space-x-1 sm:space-x-2 flex-shrink-0">
-                          <span className={`text-[10px] sm:text-xs px-1.5 sm:px-2 py-0.5 sm:py-1 rounded bg-[#252220] text-[#a18d6f] ${fontClass}`}>
+                          <span className={`text-[10px] sm:text-xs px-1.5 sm:px-2 py-0.5 sm:py-1 rounded bg-[var(--surface-3)] text-[var(--text-muted)] ${fontClass}`}>
                             {t("regexScriptEditor.priority")}: {script.placement?.[0] || 999}
                           </span>
                           <button
                             onClick={() => setEditingScript({ ...script, scriptKey: scriptId })}
-                            className={`text-[10px] sm:text-xs px-1.5 sm:px-3 py-1 sm:py-1.5 bg-gradient-to-r from-[#1a1f1c] to-[#0e1310] hover:from-[#212821] hover:to-[#131a16]
-                              text-[#8de9c0] hover:text-[#aef6da] rounded-md transition-all duration-300 font-medium 
-                              shadow-lg hover:shadow-[#58f8b7]/20 group flex-shrink-0 border border-[#33403a]`}
+                            className={`text-[10px] sm:text-xs px-1.5 sm:px-3 py-1 sm:py-1.5 bg-[var(--accent-2-soft)] hover:bg-[var(--accent-soft)]
+                              text-[var(--success)] hover:text-[var(--accent-3)] rounded-md transition-all duration-300 font-medium 
+                              shadow-lg hover:shadow-[var(--shadow)] group flex-shrink-0 border border-[var(--border)]`}
                           >
                             <span className={`flex items-center ${serifFontClass}`}>
                               <svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-0.5 sm:mr-1 transition-transform duration-300 group-hover:scale-110">
@@ -618,8 +618,8 @@ export default function RegexScriptEditor({ onClose, characterName, characterId 
                             onClick={() => handleToggleScript(scriptId)}
                             className={`text-[10px] sm:text-xs px-1.5 sm:px-3 py-1 sm:py-1.5 rounded-md transition-all duration-300 font-medium shadow-lg group flex-shrink-0 ${
                               script.disabled
-                                ? "bg-gradient-to-r from-[#1a1f1c] to-[#0e1310] hover:from-[#212821] hover:to-[#131a16] text-[#8de9c0] hover:text-[#aef6da] border border-[#33403a] hover:shadow-[#58f8b7]/20"
-                                : "bg-gradient-to-r from-[#1f1c1a] to-[#13100e] hover:from-[#282521] hover:to-[#1a1613] text-[#e9c08d] hover:text-[#f6daae] border border-[#403a33] hover:shadow-[#f8b758]/20"
+                                ? "bg-[var(--accent-3)] text-[var(--accent-contrast)] border border-[var(--accent-3)] hover:shadow-[var(--shadow-sm)]"
+                                : "bg-[var(--accent-2-soft)] text-[var(--accent-2-strong)] border border-[var(--border)] hover:shadow-[var(--shadow-sm)]"
                             }`}
                           >
                             <span className={`flex items-center ${serifFontClass}`}>
@@ -643,9 +643,9 @@ export default function RegexScriptEditor({ onClose, characterName, characterId 
                           </button>
                           <button
                             onClick={() => handleDeleteScript(scriptId)}
-                            className={`text-[10px] sm:text-xs px-1.5 sm:px-3 py-1 sm:py-1.5 bg-gradient-to-r from-[#1f1a1a] to-[#130e0e] hover:from-[#282121] hover:to-[#1a1313]
-                              text-[#e98d8d] hover:text-[#f6aeae] rounded-md transition-all duration-300 font-medium 
-                              shadow-lg hover:shadow-[#f85858]/20 group flex-shrink-0 border border-[#403333]`}
+                            className={`text-[10px] sm:text-xs px-1.5 sm:px-3 py-1 sm:py-1.5 bg-[var(--surface)] hover:bg-[var(--surface-hover)]
+                              text-[var(--danger)] hover:text-[var(--danger)] rounded-md transition-all duration-300 font-medium 
+                              shadow-lg hover:shadow-[var(--shadow)] group flex-shrink-0 border border-[var(--border)]`}
                           >
                             <span className={`flex items-center ${serifFontClass}`}>
                               <svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-0.5 sm:mr-1 transition-transform duration-300 group-hover:scale-110">
@@ -664,17 +664,17 @@ export default function RegexScriptEditor({ onClose, characterName, characterId 
                       <div className="flex items-center space-x-1.5 sm:space-x-2 mb-1.5 sm:mb-2 flex-wrap">
                         <span className={`inline-flex items-center px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg text-[10px] sm:text-xs font-medium transition-all duration-300 backdrop-blur-sm border ${
                           !script.disabled 
-                            ? "bg-gradient-to-br from-slate-800/60 via-amber-900/40 to-slate-800/60 text-amber-200/90 border-amber-600/30" 
-                            : "bg-gradient-to-br from-slate-800/60 via-stone-700/40 to-slate-800/60 text-stone-300/90 border-stone-500/30"
+                            ? "bg-[var(--accent-soft)] text-[var(--accent-strong)] border-[var(--border-accent)]" 
+                            : "bg-[var(--surface-3)] text-[var(--text-muted)] border-[var(--border)]"
                         }`}>
                           <span className={`w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full mr-1 sm:mr-2 ${
-                            !script.disabled ? "bg-amber-400/80" : "bg-stone-400/80"
+                            !script.disabled ? "bg-[var(--accent-strong)]" : "bg-[var(--text-soft)]"
                           }`}></span>
                           {script.disabled ? t("regexScriptEditor.disabled") : t("regexScriptEditor.enabled")}
                         </span>
                         {script.extensions?.imported && (
-                          <span className="inline-flex items-center px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg text-[10px] sm:text-xs font-medium transition-all duration-300 backdrop-blur-sm border bg-gradient-to-br from-slate-800/60 via-blue-700/40 to-slate-800/60 text-blue-300/90 border-blue-500/30 hover:from-slate-700/70 hover:via-blue-600/50 hover:to-slate-700/70 hover:border-blue-400/40 hover:text-blue-200 hover:shadow-lg hover:shadow-blue-500/10">
-                            <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-blue-400/80 rounded-full mr-1 sm:mr-2 shadow-sm shadow-blue-400/50"></span>
+                          <span className="inline-flex items-center px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg text-[10px] sm:text-xs font-medium transition-all duration-300 backdrop-blur-sm border bg-[var(--accent-2-soft)] text-[var(--accent-2-strong)] border-[var(--border)] hover:border-[var(--accent-2)]">
+                            <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-[var(--accent-2-strong)] rounded-full mr-1 sm:mr-2"></span>
                             {t("worldBook.imported")}
                           </span>
                         )}
@@ -682,8 +682,8 @@ export default function RegexScriptEditor({ onClose, characterName, characterId 
                       
                       {!isExpanded && (
                         <div className={`text-xs sm:text-sm ${fontClass}`}>
-                          <span className="text-[#a18d6f]">{t("regexScriptEditor.findRegex")}:</span>
-                          <code className="ml-1 sm:ml-2 px-1.5 sm:px-2 py-0.5 sm:py-1 bg-[#1a1816] rounded text-[#f9c86d] font-mono text-[10px] sm:text-xs cursor-pointer hover:bg-[#252220] transition-colors break-all"
+                          <span className="text-[var(--text-muted)]">{t("regexScriptEditor.findRegex")}:</span>
+                          <code className="ml-1 sm:ml-2 px-1.5 sm:px-2 py-0.5 sm:py-1 bg-[var(--surface-2)] rounded text-[var(--accent-strong)] font-mono text-[10px] sm:text-xs cursor-pointer hover:bg-[var(--surface-3)] transition-colors break-all"
                             onClick={() => toggleScriptExpansion(scriptId)}>
                             {truncateText(script.findRegex, window.innerWidth < 640 ? 30 : 50)}
                           </code>
@@ -692,25 +692,25 @@ export default function RegexScriptEditor({ onClose, characterName, characterId 
                     </div>
 
                     {isExpanded && (
-                      <div className="p-2 sm:p-4 space-y-2 sm:space-y-3 bg-[#1a1816]/50">
+                      <div className="p-2 sm:p-4 space-y-2 sm:space-y-3 bg-[var(--surface-2)]">
                         <div className={`text-xs sm:text-sm ${fontClass}`}>
-                          <span className="text-[#a18d6f] block mb-1">{t("regexScriptEditor.findRegex")}:</span>
-                          <code className="block px-2 sm:px-3 py-1.5 sm:py-2 bg-[#1a1816] rounded text-[#f9c86d] font-mono text-[10px] sm:text-xs border border-[#534741]/30 break-all">
+                          <span className="text-[var(--text-muted)] block mb-1">{t("regexScriptEditor.findRegex")}:</span>
+                          <code className="block px-2 sm:px-3 py-1.5 sm:py-2 bg-[var(--surface-2)] rounded text-[var(--accent-strong)] font-mono text-[10px] sm:text-xs border border-[var(--border)] break-all">
                             {script.findRegex}
                           </code>
                         </div>
                         <div className={`text-xs sm:text-sm ${fontClass}`}>
-                          <span className="text-[#a18d6f] block mb-1">{t("regexScriptEditor.replaceString")}:</span>
-                          <code className="block px-2 sm:px-3 py-1.5 sm:py-2 bg-[#1a1816] rounded text-[#93c5fd] font-mono text-[10px] sm:text-xs border border-[#534741]/30 break-all whitespace-pre-wrap">
+                          <span className="text-[var(--text-muted)] block mb-1">{t("regexScriptEditor.replaceString")}:</span>
+                          <code className="block px-2 sm:px-3 py-1.5 sm:py-2 bg-[var(--surface-2)] rounded text-[var(--accent-2-strong)] font-mono text-[10px] sm:text-xs border border-[var(--border)] break-all whitespace-pre-wrap">
                             {script.replaceString}
                           </code>
                         </div>
                         {script.trimStrings && script.trimStrings.length > 0 && (
                           <div className={`text-xs sm:text-sm ${fontClass}`}>
-                            <span className="text-[#a18d6f] block mb-1">{t("regexScriptEditor.trimStrings")}:</span>
+                            <span className="text-[var(--text-muted)] block mb-1">{t("regexScriptEditor.trimStrings")}:</span>
                             <div className="flex flex-wrap gap-1">
                               {script.trimStrings.map((trimStr, index) => (
-                                <code key={index} className="px-1.5 sm:px-2 py-0.5 sm:py-1 bg-[#1a1816] rounded text-[#c4b5fd] font-mono text-[10px] sm:text-xs border border-[#534741]/30 break-all">
+                                <code key={index} className="px-1.5 sm:px-2 py-0.5 sm:py-1 bg-[var(--surface-2)] rounded text-[var(--accent-2-strong)] font-mono text-[10px] sm:text-xs border border-[var(--border)] break-all">
                                   {trimStr}
                                 </code>
                               ))}

@@ -167,49 +167,49 @@ function DialogueNodeComponent({ id, data }: NodeProps<DialogueNode["data"]>) {
   let borderColor, hoverBorderColor, textColor, expandIconColor, jumpButtonColor;
   
   if (id === "root") {
-    borderColor = "border-purple-700";
-    hoverBorderColor = "hover:border-purple-500";
-    textColor = "text-purple-200";
-    expandIconColor = "text-purple-400";
-    jumpButtonColor = "text-purple-400 hover:text-purple-300";
+    borderColor = "border-[var(--accent-2-strong)]";
+    hoverBorderColor = "hover:border-[var(--accent-2)]";
+    textColor = "text-[var(--accent-2-strong)]";
+    expandIconColor = "text-[var(--accent-2-strong)]";
+    jumpButtonColor = "text-[var(--accent-2-strong)] hover:text-[var(--accent-2)]";
   }
   else if (data.isCurrentPath) {
-    borderColor = "border-red-800";
-    hoverBorderColor = "hover:border-red-600";
-    textColor = "text-red-200";
-    expandIconColor = "text-red-400";
-    jumpButtonColor = "text-red-400 hover:text-red-300";
+    borderColor = "border-[var(--accent-strong)]";
+    hoverBorderColor = "hover:border-[var(--accent)]";
+    textColor = "text-[var(--accent-strong)]";
+    expandIconColor = "text-[var(--accent-strong)]";
+    jumpButtonColor = "text-[var(--accent-strong)] hover:text-[var(--accent)]";
   } 
   else {
-    borderColor = "border-[#3a3633]";
-    hoverBorderColor = "hover:border-[#6b635d]";
-    textColor = "text-[#a8a095]";
-    expandIconColor = "text-amber-700";
-    jumpButtonColor = "text-amber-700 hover:text-amber-600";
+    borderColor = "border-[var(--border)]";
+    hoverBorderColor = "hover:border-[var(--border-strong)]";
+    textColor = "text-[var(--text-muted)]";
+    expandIconColor = "text-[var(--accent-strong)]";
+    jumpButtonColor = "text-[var(--accent-strong)] hover:text-[var(--accent)]";
   }
 
   return (
     <div 
-      className={`fantasy-bg border ${borderColor} rounded-md p-3 shadow-md w-72 ${hoverBorderColor} transition-all duration-300 relative cursor-pointer ${fontClass} ${data.isCurrentPath ? "bg-opacity-100" : "bg-opacity-70"}`}
+      className={`fantasy-bg bg-[var(--surface)] border ${borderColor} rounded-2xl p-3 shadow-[var(--shadow-sm)] w-72 ${hoverBorderColor} transition-all duration-300 relative cursor-pointer ${fontClass} ${data.isCurrentPath ? "bg-opacity-100" : "bg-opacity-70"}`}
       onClick={handleNodeClick}
     >
       {showRootTooltip && (
-        <div className="absolute -top-14 right-0 z-20 bg-[#1c1c1c] border border-amber-700 rounded-md p-2 shadow-lg max-w-[200px] text-xs text-amber-400 animate-fade-in">
+        <div className="absolute -top-14 right-0 z-20 bg-[var(--surface-2)] border border-[var(--border-accent)] rounded-md p-2 shadow-lg max-w-[200px] text-xs text-[var(--accent-strong)] animate-fade-in">
           <div className="relative">
             {t("dialogue.rootNodeCannotJump")}
-            <div className="absolute -bottom-6 right-4 w-0 h-0 border-8 border-transparent border-t-amber-700"></div>
+            <div className="absolute -bottom-6 right-4 w-0 h-0 border-8 border-transparent border-t-[var(--border-accent)]"></div>
           </div>
         </div>
       )}
       <div className="absolute top-2 right-2 z-10">
         <button
           onClick={(e) => {trackButtonClick("DialogueTreeModal", "跳转到节点");handleJumpClick(e);}}
-          className={`${jumpButtonColor} transition-colors duration-300 p-1 rounded-full hover:bg-[#2a2825] focus:outline-none`}
+          className={`${jumpButtonColor} transition-colors duration-300 p-1 rounded-full hover:bg-[var(--surface-hover)] focus:outline-none`}
           title={t("dialogue.jumpToNode")}
           disabled={isJumping}
         >
           {isJumping ? (
-            <div className="w-4 h-4 rounded-full border-2 border-t-transparent border-amber-400 animate-spin"></div>
+            <div className="w-4 h-4 rounded-full border-2 border-t-transparent border-[var(--accent)] animate-spin"></div>
           ) : (
             <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="15 10 20 15 15 20"></polyline>
@@ -224,23 +224,23 @@ function DialogueNodeComponent({ id, data }: NodeProps<DialogueNode["data"]>) {
         id="a" 
         className={`w-2 h-2 ${
           id === "root" 
-            ? "!bg-purple-500 !border-purple-700" 
+            ? "!bg-[var(--accent-2)] !border-[var(--accent-2-strong)]" 
             : data.isCurrentPath 
-              ? "!bg-red-500 !border-red-700" 
-              : "!bg-amber-700 !border-amber-900"
+              ? "!bg-[var(--accent)] !border-[var(--accent-strong)]" 
+              : "!bg-[var(--accent-2-strong)] !border-[var(--accent-2-strong)]"
         }`}
       />
       <div 
         className={`${textColor} text-sm ${serifFontClass} ${
           id === "root" 
-            ? "hover:text-purple-300" 
+            ? "hover:text-[var(--accent-2)]" 
             : data.isCurrentPath 
-              ? "hover:text-red-300" 
-              : "hover:text-amber-700"
+              ? "hover:text-[var(--accent)]" 
+              : "hover:text-[var(--accent-strong)]"
         } transition-colors duration-300 flex items-center`}
         onClick={handleToggleExpand}
       >
-        <div className={`w-5 h-5 mr-2 flex-shrink-0 ${expandIconColor} bg-[#1c1c1c] rounded-full border ${borderColor} flex items-center justify-center`}>
+        <div className={`w-5 h-5 mr-2 flex-shrink-0 ${expandIconColor} bg-[var(--surface-2)] rounded-full border ${borderColor} flex items-center justify-center`}>
           {isExpanded ? (
             <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M19 9l-7 7-7-7" />
@@ -264,11 +264,11 @@ function DialogueNodeComponent({ id, data }: NodeProps<DialogueNode["data"]>) {
         )}
       </div>
       {isExpanded && (
-        <div className="mt-3 p-3 bg-[#1c1c1c] rounded border border-[#444444] max-h-60 overflow-y-auto fantasy-scrollbar">
+        <div className="mt-3 p-3 bg-[var(--surface-2)] rounded border border-[var(--border)] max-h-60 overflow-y-auto fantasy-scrollbar">
           {data.assistantResponse && (
             <div>
-              <div className={`text-[#a08c6a] text-xs ${fontClass} mb-1`}>{t("dialogue.assistantResponse") || "助手回复"}:</div>
-              <p className={`${data.isCurrentPath ? "text-[#d1a35c]" : "text-[#a08c6a]"} text-xs ${fontClass} leading-relaxed`}>{data.assistantResponse}</p>
+              <div className={`text-[var(--text-muted)] text-xs ${fontClass} mb-1`}>{t("dialogue.assistantResponse") || "助手回复"}:</div>
+              <p className={`${data.isCurrentPath ? "text-[var(--accent-strong)]" : "text-[var(--text-muted)]"} text-xs ${fontClass} leading-relaxed`}>{data.assistantResponse}</p>
             </div>
           )}
         </div>
@@ -279,10 +279,10 @@ function DialogueNodeComponent({ id, data }: NodeProps<DialogueNode["data"]>) {
         id="b" 
         className={`w-2 h-2 ${
           id === "root" 
-            ? "!bg-purple-500 !border-purple-700" 
+            ? "!bg-[var(--accent-2)] !border-[var(--accent-2-strong)]" 
             : data.isCurrentPath 
-              ? "!bg-red-500 !border-red-700" 
-              : "!bg-amber-700 !border-amber-900"
+              ? "!bg-[var(--accent)] !border-[var(--accent-strong)]" 
+              : "!bg-[var(--accent-2-strong)] !border-[var(--accent-2-strong)]"
         }`}
       />
     </div>
@@ -414,7 +414,7 @@ export default function DialogueTreeModal({ isOpen, onClose, characterId, onDial
   
   const defaultEdgeOptions = useMemo(() => ({
     type: "smoothstep", 
-    style: { stroke: "#ef4444", strokeWidth: 3 },
+    style: { stroke: "var(--accent)", strokeWidth: 3 },
     animated: true,
   }), []);
 
@@ -723,19 +723,19 @@ export default function DialogueTreeModal({ isOpen, onClose, characterId, onDial
           let edgeStroke, edgeLabelStroke, edgeLabelFill, edgeClass;
           
           if (isRootSource) {
-            edgeStroke = "#a78bfa";
-            edgeLabelStroke = "#7c3aed";
-            edgeLabelFill = "#ddd6fe";
+            edgeStroke = "var(--accent-2)";
+            edgeLabelStroke = "var(--accent-2-strong)";
+            edgeLabelFill = "var(--accent-2-strong)";
             edgeClass = "root-source";
           } else if (isCurrentPathEdge) {
-            edgeStroke = "#ef4444";
-            edgeLabelStroke = "#991b1b";
-            edgeLabelFill = "#fecaca";
+            edgeStroke = "var(--accent)";
+            edgeLabelStroke = "var(--accent-strong)";
+            edgeLabelFill = "var(--accent-strong)";
             edgeClass = "current-path";
           } else {
-            edgeStroke = "#8a7a64";
-            edgeLabelStroke = "#3a3633";
-            edgeLabelFill = "#a8a095";
+            edgeStroke = "var(--border-strong)";
+            edgeLabelStroke = "var(--border-strong)";
+            edgeLabelFill = "var(--text-muted)";
             edgeClass = "other-path";
           }
 
@@ -746,7 +746,7 @@ export default function DialogueTreeModal({ isOpen, onClose, characterId, onDial
               strokeWidth: isCurrentPathEdge || isRootSource ? 3 : 2, 
             },
             labelBgStyle: { 
-              fill: "#1e1c1b", 
+              fill: "var(--surface)", 
               fillOpacity: 0.8, 
               stroke: edgeLabelStroke, 
             },
@@ -1078,17 +1078,17 @@ export default function DialogueTreeModal({ isOpen, onClose, characterId, onDial
             let edgeStroke, edgeLabelStroke, edgeLabelFill;
             
             if (isRootSource) {
-              edgeStroke = "#a78bfa";
-              edgeLabelStroke = "#7c3aed";
-              edgeLabelFill = "#ddd6fe";
+              edgeStroke = "var(--accent-2)";
+              edgeLabelStroke = "var(--accent-2-strong)";
+              edgeLabelFill = "var(--accent-2-strong)";
             } else if (isCurrentPathEdge) {
-              edgeStroke = "#ef4444";
-              edgeLabelStroke = "#991b1b";
-              edgeLabelFill = "#fecaca";
+              edgeStroke = "var(--accent)";
+              edgeLabelStroke = "var(--accent-strong)";
+              edgeLabelFill = "var(--accent-strong)";
             } else {
-              edgeStroke = "#8a7a64";
-              edgeLabelStroke = "#3a3633";
-              edgeLabelFill = "#a8a095";
+              edgeStroke = "var(--border-strong)";
+              edgeLabelStroke = "var(--border-strong)";
+              edgeLabelFill = "var(--text-muted)";
             }
             
             let edgeClass = "other-path";
@@ -1106,7 +1106,7 @@ export default function DialogueTreeModal({ isOpen, onClose, characterId, onDial
               labelBgPadding: [8, 4],
               labelBgBorderRadius: 4,
               labelBgStyle: { 
-                fill: "#1e1c1b", 
+                fill: "var(--surface)", 
                 fillOpacity: 0.8, 
                 stroke: edgeLabelStroke, 
               },
@@ -1308,17 +1308,17 @@ export default function DialogueTreeModal({ isOpen, onClose, characterId, onDial
             let edgeStroke, edgeLabelStroke, edgeLabelFill;
             
             if (isRootSource) {
-              edgeStroke = "#a78bfa";
-              edgeLabelStroke = "#7c3aed";
-              edgeLabelFill = "#ddd6fe";
+              edgeStroke = "var(--accent-2)";
+              edgeLabelStroke = "var(--accent-2-strong)";
+              edgeLabelFill = "var(--accent-2-strong)";
             } else if (isCurrentPathEdge) {
-              edgeStroke = "#ef4444";
-              edgeLabelStroke = "#991b1b";
-              edgeLabelFill = "#fecaca";
+              edgeStroke = "var(--accent)";
+              edgeLabelStroke = "var(--accent-strong)";
+              edgeLabelFill = "var(--accent-strong)";
             } else {
-              edgeStroke = "#8a7a64";
-              edgeLabelStroke = "#3a3633";
-              edgeLabelFill = "#a8a095";
+              edgeStroke = "var(--border-strong)";
+              edgeLabelStroke = "var(--border-strong)";
+              edgeLabelFill = "var(--text-muted)";
             }
             
             let edgeClass = "other-path";
@@ -1336,7 +1336,7 @@ export default function DialogueTreeModal({ isOpen, onClose, characterId, onDial
               labelBgPadding: [8, 4],
               labelBgBorderRadius: 4,
               labelBgStyle: { 
-                fill: "#1e1c1b", 
+                fill: "var(--surface)", 
                 fillOpacity: 0.8, 
                 stroke: edgeLabelStroke, 
               },
@@ -1463,12 +1463,12 @@ export default function DialogueTreeModal({ isOpen, onClose, characterId, onDial
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <DialogueFlowStyles />
       <div className="absolute inset-0 sl-scrim"></div>
-      <div ref={modalRef} className="bg-[#1e1c1b] bg-opacity-75 border border-[#534741] rounded-lg shadow-lg p-4 w-[90%] h-[80%] max-w-5xl mx-4 fantasy-bg relative z-10 backdrop-filter backdrop-blur-sm">
+      <div ref={modalRef} className="sl-modal p-4 w-[90%] h-[80%] max-w-5xl mx-4 relative z-10 overflow-hidden">
         <div className="flex justify-between items-center mb-4">
-          <h3 className={`text-[#f4e8c1] text-lg ${serifFontClass}`}>{t("dialogue.treeVisualization")}</h3>
+          <h3 className={`text-[var(--text)] text-lg ${serifFontClass}`}>{t("dialogue.treeVisualization")}</h3>
           <button 
             onClick={(e) => {trackButtonClick("DialogueTreeModal", "关闭对话树");onClose();}}
-            className="text-[#8a8a8a] hover:text-amber-400 transition-colors duration-300"
+            className="text-[var(--text-soft)] hover:text-[var(--accent-strong)] transition-colors duration-300"
           >
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <line x1="18" y1="6" x2="6" y2="18"></line>
@@ -1479,17 +1479,17 @@ export default function DialogueTreeModal({ isOpen, onClose, characterId, onDial
         
         {!characterId ? (
           <div className="h-[calc(100%-6rem)] w-full flex flex-col items-center justify-center">
-            <div className="text-center p-6 border border-[#534741] rounded-lg bg-[#1c1c1c] max-w-lg">
-              <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#d1a35c" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mx-auto mb-4">
+            <div className="text-center p-6 border border-[var(--border)] rounded-2xl bg-[var(--surface-2)] max-w-lg">
+              <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--accent-strong)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mx-auto mb-4">
                 <circle cx="12" cy="12" r="10"></circle>
                 <line x1="12" y1="8" x2="12" y2="12"></line>
                 <line x1="12" y1="16" x2="12.01" y2="16"></line>
               </svg>
-              <h4 className={`text-amber-400 mb-3 ${serifFontClass}`}>{t("dialogue.noCharacterSelected")}</h4>
-              <p className={`text-[#f4e8c1] mb-4 ${fontClass}`}>{t("dialogue.selectCharacterFirst")}</p>
+              <h4 className={`text-[var(--accent-strong)] mb-3 ${serifFontClass}`}>{t("dialogue.noCharacterSelected")}</h4>
+              <p className={`text-[var(--text)] mb-4 ${fontClass}`}>{t("dialogue.selectCharacterFirst")}</p>
               <button 
                 onClick={(e) => {trackButtonClick("DialogueTreeModal", "关闭对话树");onClose();}}
-                className={`px-4 py-2 bg-[#2a2825] hover:bg-[#3a3835] text-amber-400 rounded-md transition-all duration-300 border border-amber-700 hover:shadow-[0_0_8px_rgba(251,146,60,0.4)] ${fontClass}`}
+                className={`sl-btn sl-btn-accent px-4 py-2 transition-all duration-300 ${fontClass}`}
               >
                 {t("common.return")}
               </button>
@@ -1497,24 +1497,24 @@ export default function DialogueTreeModal({ isOpen, onClose, characterId, onDial
           </div>
         ) : !dataLoaded ? (
           <div className="h-[calc(100%-6rem)] w-full flex flex-col items-center justify-center">
-            <div className="text-center p-6 border border-[#534741] rounded-lg bg-[#1c1c1c] max-w-lg">
-              <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-amber-400 mx-auto mb-4"></div>
-              <p className={`text-[#f4e8c1] ${fontClass}`}>{t("dialogue.loadingDialogue")}</p>
+            <div className="text-center p-6 border border-[var(--border)] rounded-2xl bg-[var(--surface-2)] max-w-lg">
+              <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[var(--accent)] mx-auto mb-4"></div>
+              <p className={`text-[var(--text)] ${fontClass}`}>{t("dialogue.loadingDialogue")}</p>
             </div>
           </div>
         ) : nodes.length === 0 ? (
           <div className="h-[calc(100%-6rem)] w-full flex flex-col items-center justify-center">
-            <div className="text-center p-6 border border-[#534741] rounded-lg bg-[#1c1c1c] max-w-lg">
-              <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#d1a35c" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mx-auto mb-4">
+            <div className="text-center p-6 border border-[var(--border)] rounded-2xl bg-[var(--surface-2)] max-w-lg">
+              <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--accent-strong)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mx-auto mb-4">
                 <circle cx="12" cy="12" r="10"></circle>
                 <line x1="12" y1="8" x2="12" y2="12"></line>
                 <line x1="12" y1="16" x2="12.01" y2="16"></line>
               </svg>
-              <h4 className={`text-amber-400 mb-3 ${serifFontClass}`}>{t("dialogue.noDialogueNodes")}</h4>
-              <p className={`text-[#f4e8c1] mb-4 ${fontClass}`}>{t("dialogue.startConversation")}</p>
+              <h4 className={`text-[var(--accent-strong)] mb-3 ${serifFontClass}`}>{t("dialogue.noDialogueNodes")}</h4>
+              <p className={`text-[var(--text)] mb-4 ${fontClass}`}>{t("dialogue.startConversation")}</p>
               <button 
                 onClick={(e) => {trackButtonClick("DialogueTreeModal", "关闭对话树");onClose();}}
-                className={`px-4 py-2 bg-[#2a2825] hover:bg-[#3a3835] text-amber-400 rounded-md transition-all duration-300 border border-amber-700 hover:shadow-[0_0_8px_rgba(251,146,60,0.4)] ${fontClass}`}
+                className={`sl-btn sl-btn-accent px-4 py-2 transition-all duration-300 ${fontClass}`}
               >
                 {t("common.return") || "返回"}
               </button>
@@ -1538,30 +1538,25 @@ export default function DialogueTreeModal({ isOpen, onClose, characterId, onDial
           >
             <MiniMap 
               nodeStrokeWidth={3}
-              nodeColor="#d1a35c"
-              maskColor="rgba(30, 28, 27, 0.5)"
-              className="fantasy-bg border border-[#534741] rounded-md shadow-md overflow-hidden"
-              style={{
-                backgroundColor: "rgba(28, 28, 27, 0.7)",
-                border: "1px solid #534741",
-                borderRadius: "0.375rem",
-              }}
+              nodeColor="var(--accent-strong)"
+              maskColor="var(--accent-2-soft)"
+              className="bg-[var(--surface)] rounded-xl border border-[var(--border)] overflow-hidden shadow-[var(--shadow-sm)]"
             />
-            <Background color="#534741" gap={16} size={1.5} />
-            <Panel position="top-right" className="fantasy-bg border border-[#534741] p-3 rounded-md shadow-md">
+            <Background color="var(--border-strong)" gap={16} size={1.5} />
+            <Panel position="top-right" className="sl-surface-2 p-3">
               <div className="flex flex-col space-y-2">
                 {/* Layout Status */}
-                <div className="flex flex-col space-y-1 pb-2 border-b border-[#534741]">
+                <div className="flex flex-col space-y-1 pb-2 border-b border-[var(--border)]">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center">
-                      <div className={`w-2 h-2 rounded-full mr-2 ${Object.keys(userAdjustedPositions).length > 0 ? "bg-blue-400" : "bg-gray-500"}`}></div>
-                      <span className={`text-[#d1a35c] text-xs ${fontClass}`}>
+                      <div className={`w-2 h-2 rounded-full mr-2 ${Object.keys(userAdjustedPositions).length > 0 ? "bg-[var(--accent-2-strong)]" : "bg-[var(--text-soft)]"}`}></div>
+                      <span className={`text-[var(--accent-strong)] text-xs ${fontClass}`}>
                         {Object.keys(userAdjustedPositions).length} {t("dialogue.manualPositions")}
                       </span>
                     </div>
                     <button
                       onClick={() => {trackButtonClick("DialogueTreeModal", "重置布局");resetLayout();}}
-                      className={`text-[#8a8a8a] hover:text-amber-400 transition-colors duration-300 text-xs ${fontClass} px-2 py-1 rounded hover:bg-[#2a2825]`}
+                      className={`text-[var(--text-soft)] hover:text-[var(--accent-strong)] transition-colors duration-300 text-xs ${fontClass} px-2 py-1 rounded hover:bg-[var(--surface-hover)]`}
                       title={t("dialogue.resetLayout")}
                     >
                       {t("dialogue.resetLayout")}
@@ -1570,24 +1565,24 @@ export default function DialogueTreeModal({ isOpen, onClose, characterId, onDial
                 </div>
                 
                 <div className="flex items-center">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-amber-400 mr-2">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-[var(--accent-strong)] mr-2">
                     <polyline points="15 10 20 15 15 20"></polyline>
                     <path d="M4 4v7a4 4 0 0 0 4 4h12"></path>
                   </svg>
-                  <span className={`text-[#d1a35c] text-xs ${fontClass}`}>{t("dialogue.jumpToNode")}</span>
+                  <span className={`text-[var(--accent-strong)] text-xs ${fontClass}`}>{t("dialogue.jumpToNode")}</span>
                 </div>
                 <div className="flex items-center">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-amber-400 mr-2">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-[var(--accent-strong)] mr-2">
                     <path d="M9 18l6-6-6-6" />
                   </svg>
-                  <span className={`text-[#d1a35c] text-xs ${fontClass}`}>{t("dialogue.expandNode")}</span>
+                  <span className={`text-[var(--accent-strong)] text-xs ${fontClass}`}>{t("dialogue.expandNode")}</span>
                 </div>
                 <div className="flex items-center">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-amber-400 mr-2">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-[var(--accent-strong)] mr-2">
                     <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
                     <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
                   </svg>
-                  <span className={`text-[#d1a35c] text-xs ${fontClass}`}>{t("dialogue.editNode")}</span>
+                  <span className={`text-[var(--accent-strong)] text-xs ${fontClass}`}>{t("dialogue.editNode")}</span>
                 </div>
               </div>
             </Panel>
@@ -1597,12 +1592,12 @@ export default function DialogueTreeModal({ isOpen, onClose, characterId, onDial
                 
         {isEditModalOpen && selectedNode && (
           <div className="absolute inset-0 flex items-center justify-center sl-scrim-strong z-20">
-            <div ref={editModalRef} className="bg-[#1e1c1b] bg-opacity-85 border border-[#534741] rounded-lg p-6 w-[80%] max-w-2xl backdrop-filter backdrop-blur-sm shadow-lg">
+            <div ref={editModalRef} className="sl-modal p-6 w-[80%] max-w-2xl">
               <div className="flex justify-between items-center mb-4">
-                <h4 className={`text-[#f4e8c1] text-lg ${serifFontClass}`}>{t("dialogue.editNode") || "编辑对话节点"}</h4>
+                <h4 className={`text-[var(--text)] text-lg ${serifFontClass}`}>{t("dialogue.editNode") || "编辑对话节点"}</h4>
                 <button 
                   onClick={(e) => {trackButtonClick("DialogueTreeModal", "关闭编辑对话");setIsEditModalOpen(false);}}
-                  className="text-[#8a8a8a] hover:text-amber-400 transition-colors duration-300"
+                  className="text-[var(--text-soft)] hover:text-[var(--accent-strong)] transition-colors duration-300"
                   aria-label={t("common.close")}
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -1612,10 +1607,10 @@ export default function DialogueTreeModal({ isOpen, onClose, characterId, onDial
                 </button>
               </div>
                       
-              <div className="fantasy-bg border border-[#534741] rounded-md p-3 mb-4 shadow-inner">
-                <h5 className={`text-amber-400 text-sm mb-2 ${serifFontClass}`}>{t("dialogue.memorySummary")}:</h5>
+              <div className="sl-surface-2 p-3 mb-4">
+                <h5 className={`text-[var(--accent-strong)] text-sm mb-2 ${serifFontClass}`}>{t("dialogue.memorySummary")}:</h5>
                 <div className="ml-2">
-                  <ol className={`list-decimal list-inside ${fontClass} text-[#f4e8c1] text-sm`}>
+                  <ol className={`list-decimal list-inside ${fontClass} text-[var(--text)] text-sm`}>
                     {selectedNode.data.label.split(/——>|-->|->|→/).map((step, index) => (
                       <li key={index} className="mb-1">{step.trim()}</li>
                     ))}
@@ -1625,7 +1620,7 @@ export default function DialogueTreeModal({ isOpen, onClose, characterId, onDial
                       
               <div className="space-y-4">
                 <div>
-                  <label className={`block text-[#d1a35c] text-sm mb-2 ${serifFontClass}`}>
+                  <label className={`block text-[var(--accent-strong)] text-sm mb-2 ${serifFontClass}`}>
                     <span className="flex items-center">
                       <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-1">
                         <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
@@ -1636,7 +1631,7 @@ export default function DialogueTreeModal({ isOpen, onClose, characterId, onDial
                   <textarea 
                     value={editContent}
                     onChange={(e) => setEditContent(e.target.value)}
-                    className={`w-full h-64 p-3 bg-[#121212] border border-[#444444] rounded-md text-[#f4e8c1] fantasy-scrollbar focus:outline-none focus:border-amber-400 ${fontClass} text-sm leading-relaxed`}
+                    className={`w-full h-64 p-3 bg-[var(--surface-2)] border border-[var(--border)] rounded-md text-[var(--text)] fantasy-scrollbar focus:outline-none focus:border-[var(--accent)] ${fontClass} text-sm leading-relaxed`}
                     placeholder={t("dialogue.responsePlaceholder")}
                   />
                 </div>
@@ -1645,7 +1640,7 @@ export default function DialogueTreeModal({ isOpen, onClose, characterId, onDial
               <div className="flex justify-end gap-5 mt-4">
                 <button 
                   onClick={(e) => {trackButtonClick("DialogueTreeModal", "关闭编辑对话");setIsEditModalOpen(false);}}
-                  className={`text-[#8a8a8a] hover:text-amber-400 transition-colors duration-300 ${serifFontClass}`}
+                  className={`text-[var(--text-soft)] hover:text-[var(--accent-strong)] transition-colors duration-300 ${serifFontClass}`}
                   aria-label={t("common.cancel")}
                   disabled={isSaving}
                 >
@@ -1653,13 +1648,13 @@ export default function DialogueTreeModal({ isOpen, onClose, characterId, onDial
                 </button>
                 {isSaving ? (
                   <div className="relative w-8 h-8">
-                    <div className="absolute inset-0 rounded-full border-2 border-t-[#f9c86d] border-r-[#c0a480] border-b-[#a18d6f] border-l-transparent animate-spin"></div>
-                    <div className="absolute inset-1 rounded-full border-2 border-t-[#a18d6f] border-r-[#f9c86d] border-b-[#c0a480] border-l-transparent animate-spin-slow"></div>
+                    <div className="absolute inset-0 rounded-full border-2 border-t-[var(--accent)] border-r-[var(--accent-2)] border-b-[var(--accent-3)] border-l-transparent animate-spin"></div>
+                    <div className="absolute inset-1 rounded-full border-2 border-t-[var(--accent-3)] border-r-[var(--accent)] border-b-[var(--accent-2)] border-l-transparent animate-spin-slow"></div>
                   </div>
                 ) : (
                   <button 
                     onClick={(e) => {trackButtonClick("DialogueTreeModal", "保存编辑对话");saveEditContent();}}
-                    className={`text-amber-400 hover:text-amber-300 transition-colors duration-300 ${serifFontClass}`}
+                    className={`text-[var(--accent-strong)] hover:text-[var(--accent)] transition-colors duration-300 ${serifFontClass}`}
                     aria-label={t("common.save")}
                   >
                     {t("common.save")}

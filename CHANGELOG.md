@@ -18,6 +18,47 @@
 
 ---
 
+## v0.6.0 — 编辑器弹窗收尾（971 处硬编码色值清零）
+
+界面统一工程的最后一批。前两批做完了主页面、通用弹窗和遮罩，这一批是**编辑器类**弹窗——
+它们是用户真正花时间的地方，之前只靠兼容层自动翻色，浅色下"能用但脏"。
+
+### 改动
+
+| 组件 | 硬编码色值 |
+|---|---|
+| `WorldBookEditor` | 295 → **0** |
+| `RegexScriptEditor` | 187 → **0** |
+| `PresetEditor` | 193 → **0** |
+| `DialogueTreeModal` | 137 → **0**（含 ReactFlow 节点/边、MiniMap） |
+| `PluginManagerModal` | 105 → **0** |
+| `AccountModal` | 54 → **0**（其中 `amber-*` 14 处） |
+| **合计** | **971 → 0** |
+
+统计口径：arbitrary 色类（`text-[#…]`）、Tailwind 调色板类（`amber-*`/`stone-*`…）、
+以及 `style` / SVG `fill`·`stroke` / 内联滚动条里的裸 `#rrggbb`。
+
+### 做法
+
+- 面板统一 `breathing-bg` + `.sl-modal`，标题用现成的 `.sl-grad-text`
+- 工具栏按钮从金绿渐变改为樱粉/薰衣草软底胶囊
+- 状态 chip（启用/停用/常驻/全局/关键词）接到 `--accent*` / `--success` / `--border*`
+- `DialogueTreeModal` 的 ReactFlow 节点底色补上 `--surface`（浅色下原先透明、站不住），
+  三套节点配色改为 `--accent-2` / `--accent` / `--accent-strong`，`fill`/`stroke` 属性也用 `var()`
+- 深色主题保留原来的暗金气质（`--accent-strong` 在深色下仍是 `#f8d36a`）
+
+### 验收
+
+- 6 个编辑器全部**实际打开并截图**（浅色 5 张、深色 1 张、390px 手机 1 张、总览 1 张）
+- `tsc` / `eslint` / 50 个单元测试 / `build` / 7 套浏览器回归 全过
+
+### 还没做的
+
+`CharacterSidebar`、`WorldBookEntryEditor`、`RegexScriptEntryEditor` 等仍有硬编码色值，
+是下一批的候选。
+
+---
+
 ## v0.5.0 — Windows 桌面端（直连 OpenCode Go）
 
 > 这一版的重心是补上网页端**物理上做不到**的一件事。

@@ -139,14 +139,14 @@ export default function AccountModal({ isOpen, onClose }: AccountModalProps) {
             className="sl-modal relative w-full max-w-md mx-4 overflow-hidden"
           >
             {/* Animated background */}
-            <div className="absolute inset-0 bg-gradient-to-br from-amber-500/5 via-transparent to-purple-500/5 opacity-60" />
-            <div className="absolute inset-0 bg-[url('data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23f59e0b' fill-opacity='0.03'%3E%3Cpath d='M30 30l30-30v60L30 30z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E')] opacity-20" />
+            <div className="absolute inset-0 bg-gradient-to-br from-[var(--accent-soft)] via-transparent to-[var(--accent-2-soft)] opacity-60" />
+            <div className="absolute inset-0 bg-[url('data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23f7a8c4' fill-opacity='0.03'%3E%3Cpath d='M30 30l30-30v60L30 30z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E')] opacity-20" />
             
             {/* Header */}
             <div className="relative p-6 pb-4">
               <button 
                 onClick={onClose}
-                className="absolute top-4 right-4 w-8 h-8 flex items-center justify-center text-[#888] hover:text-[#f4e8c1] transition-colors duration-200 rounded-lg hover:bg-white/5"
+                className="absolute top-4 right-4 w-8 h-8 flex items-center justify-center text-[var(--text-soft)] hover:text-[var(--text)] transition-colors duration-200 rounded-lg hover:bg-[var(--surface-hover)]"
               >
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <line x1="18" y1="6" x2="6" y2="18"></line>
@@ -154,13 +154,13 @@ export default function AccountModal({ isOpen, onClose }: AccountModalProps) {
                 </svg>
               </button>
               
-              <h2 className={`text-xl font-bold text-[#f4e8c1] mb-2 ${serifFontClass}`}>
+              <h2 className={`text-xl font-bold text-[var(--text)] mb-2 ${serifFontClass}`}>
                 {t("account.title")}
               </h2>
               
               {isGuest && (
-                <div className="flex items-center gap-2 text-xs text-amber-400/80">
-                  <div className="w-2 h-2 rounded-full bg-amber-400/60"></div>
+                <div className="flex items-center gap-2 text-xs text-[var(--accent-2-strong)]">
+                  <div className="w-2 h-2 rounded-full bg-[var(--accent-2-strong)]"></div>
                   <span className={fontClass}>{t("account.guestMode")}</span>
                 </div>
               )}
@@ -171,15 +171,15 @@ export default function AccountModal({ isOpen, onClose }: AccountModalProps) {
               <div className="flex items-start gap-4">
                 {/* Avatar */}
                 <div className="relative">
-                  <div className="w-20 h-20 rounded-full bg-gradient-to-br from-amber-400 via-amber-500 to-orange-500 p-[2px] shadow-lg">
-                    <div className="w-full h-full rounded-full bg-[#1a1a1a] flex items-center justify-center text-2xl font-bold text-amber-300">
+                  <div className="w-20 h-20 rounded-full bg-gradient-to-br from-[var(--accent)] via-[var(--accent-2)] to-[var(--accent-3)] p-[2px] shadow-lg">
+                    <div className="w-full h-full rounded-full bg-[var(--surface)] flex items-center justify-center text-2xl font-bold text-[var(--accent-2-strong)]">
                       {user.username.charAt(0).toUpperCase()}
                     </div>
                   </div>
                   
                   {/* Online indicator */}
-                  <div className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-[#1a1a1a] p-1">
-                    <div className="w-full h-full rounded-full bg-green-500"></div>
+                  <div className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-[var(--surface)] p-1">
+                    <div className="w-full h-full rounded-full bg-[var(--success)]"></div>
                   </div>
                 </div>
 
@@ -187,7 +187,7 @@ export default function AccountModal({ isOpen, onClose }: AccountModalProps) {
                 <div className="flex-1 pt-2">
                   {/* Username */}
                   <div className="mb-3">
-                    <label className={`block text-xs font-medium text-[#a18d6f] mb-2 ${fontClass}`}>
+                    <label className={`block text-xs font-medium text-[var(--text-muted)] mb-2 ${fontClass}`}>
                       {t("account.username")}
                     </label>
                     {isEditing ? (
@@ -197,13 +197,13 @@ export default function AccountModal({ isOpen, onClose }: AccountModalProps) {
                             type="text"
                             value={editedUsername}
                             onChange={(e) => setEditedUsername(e.target.value)}
-                            className="flex-1 bg-[#2a2a2a] border border-[#3a3a3a] rounded-lg px-3 py-2 text-[#f4e8c1] text-sm focus:outline-none focus:border-amber-500/50 focus:ring-1 focus:ring-amber-500/20"
+                            className="sl-input flex-1 text-sm"
                             autoFocus
                           />
                           <button
                             onClick={handleSaveUsername}
                             disabled={isLoading || !editedUsername.trim()}
-                            className="px-3 py-2 bg-green-600 hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs rounded-lg transition-colors duration-200"
+                            className="px-3 py-2 bg-[var(--success)] hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed text-[var(--text-inverse)] text-xs rounded-full transition-colors duration-200"
                           >
                             {isLoading ? "..." : "✓"}
                           </button>
@@ -212,7 +212,7 @@ export default function AccountModal({ isOpen, onClose }: AccountModalProps) {
                               setIsEditing(false);
                               setEditedUsername(user.username);
                             }}
-                            className="px-3 py-2 bg-[#3a3a3a] hover:bg-[#4a4a4a] text-[#ccc] text-xs rounded-lg transition-colors duration-200"
+                            className="px-3 py-2 bg-[var(--surface-3)] hover:bg-[var(--surface-hover)] text-[var(--text-muted)] text-xs rounded-full transition-colors duration-200"
                           >
                             ✕
                           </button>
@@ -220,7 +220,7 @@ export default function AccountModal({ isOpen, onClose }: AccountModalProps) {
                         
                         {/* Success message */}
                         {successMessage && (
-                          <div className="mt-2 text-xs text-green-400 flex items-center gap-1">
+                          <div className="mt-2 text-xs text-[var(--success)] flex items-center gap-1">
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                               <path d="M9 12l2 2 4-4"></path>
                               <circle cx="12" cy="12" r="10"></circle>
@@ -231,12 +231,12 @@ export default function AccountModal({ isOpen, onClose }: AccountModalProps) {
                       </div>
                     ) : (
                       <div className="flex items-center justify-between group">
-                        <span className={`text-[#f4e8c1] font-medium ${fontClass}`}>
+                        <span className={`text-[var(--text)] font-medium ${fontClass}`}>
                           {user.username}
                         </span>
                         <button
                           onClick={() => setIsEditing(true)}
-                          className="opacity-0 group-hover:opacity-100 px-2 py-1 text-xs text-[#888] hover:text-amber-400 transition-all duration-200 rounded"
+                          className="opacity-0 group-hover:opacity-100 px-2 py-1 text-xs text-[var(--text-soft)] hover:text-[var(--accent-strong)] transition-all duration-200 rounded"
                         >
                           {t("account.edit")}
                         </button>
@@ -247,14 +247,14 @@ export default function AccountModal({ isOpen, onClose }: AccountModalProps) {
                   {/* Email - only for registered users */}
                   {!isGuest && user.email && (
                     <div className="mb-3">
-                      <label className={`block text-xs font-medium text-[#a18d6f] mb-2 ${fontClass}`}>
+                      <label className={`block text-xs font-medium text-[var(--text-muted)] mb-2 ${fontClass}`}>
                         {t("account.email")}
                       </label>
                       <div className="flex items-center justify-between">
-                        <span className={`text-[#ccc] text-sm ${fontClass}`}>
+                        <span className={`text-[var(--text-muted)] text-sm ${fontClass}`}>
                           {user.email}
                         </span>
-                        <div className="flex items-center gap-1 text-xs text-green-400">
+                        <div className="flex items-center gap-1 text-xs text-[var(--success)]">
                           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                             <path d="M9 12l2 2 4-4"></path>
                             <circle cx="12" cy="12" r="10"></circle>
@@ -267,16 +267,16 @@ export default function AccountModal({ isOpen, onClose }: AccountModalProps) {
 
                   {/* User ID */}
                   <div className="mb-4">
-                    <label className={`block text-xs font-medium text-[#a18d6f] mb-2 ${fontClass}`}>
+                    <label className={`block text-xs font-medium text-[var(--text-muted)] mb-2 ${fontClass}`}>
                       {t("account.userId")}
                     </label>
                     <div className="flex items-center gap-2">
-                      <span className={`text-[#888] text-sm font-mono ${fontClass}`}>
+                      <span className={`text-[var(--text-soft)] text-sm font-mono ${fontClass}`}>
                         {user.id}
                       </span>
                       <button
                         onClick={() => navigator.clipboard.writeText(user.id)}
-                        className="p-1 text-[#888] hover:text-amber-400 transition-colors duration-200"
+                        className="p-1 text-[var(--text-soft)] hover:text-[var(--accent-strong)] transition-colors duration-200"
                         title={t("account.copyId")}
                       >
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -291,20 +291,20 @@ export default function AccountModal({ isOpen, onClose }: AccountModalProps) {
             </div>
 
             {/* Divider */}
-            <div className="mx-6 h-[1px] bg-gradient-to-r from-transparent via-[#3a3a3a] to-transparent"></div>
+            <div className="mx-6 h-[1px] bg-gradient-to-r from-transparent via-[var(--border-strong)] to-transparent"></div>
 
             {/* Account Type Badge */}
             <div className="px-6 py-4">
               <div className={`inline-flex items-center gap-2 px-3 py-2 rounded-lg ${
                 isGuest 
-                  ? "bg-amber-500/10 border border-amber-500/20" 
-                  : "bg-green-500/10 border border-green-500/20"
+                  ? "bg-[var(--accent-2-soft)] border border-[var(--border)]" 
+                  : "bg-[var(--accent-soft)] border border-[var(--border-accent)]"
               }`}>
                 <div className={`w-2 h-2 rounded-full ${
-                  isGuest ? "bg-amber-400" : "bg-green-400"
+                  isGuest ? "bg-[var(--accent-2-strong)]" : "bg-[var(--success)]"
                 }`}></div>
                 <span className={`text-xs font-medium ${
-                  isGuest ? "text-amber-300" : "text-green-300"
+                  isGuest ? "text-[var(--accent-2-strong)]" : "text-[var(--success)]"
                 } ${fontClass}`}>
                   {isGuest ? t("account.guestAccount") : t("account.verifiedAccount")}
                 </span>
@@ -315,9 +315,9 @@ export default function AccountModal({ isOpen, onClose }: AccountModalProps) {
             <div className="p-6 pt-2">
               <button
                 onClick={handleLogout}
-                className="w-full group relative overflow-hidden bg-red-600/10 hover:bg-red-600/20 border border-red-500/30 hover:border-red-500/50 text-red-400 hover:text-red-300 rounded-xl py-3 px-4 transition-all duration-300 font-medium"
+                className="w-full group relative overflow-hidden bg-[var(--surface-3)] hover:bg-[var(--surface-hover)] border border-[var(--border)] hover:border-[var(--danger)] text-[var(--danger)] hover:text-[var(--danger)] rounded-full py-3 px-4 transition-all duration-300 font-medium"
               >
-                <div className="absolute inset-0 bg-gradient-to-r from-red-600/0 via-red-600/5 to-red-600/0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700"></div>
+                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-[var(--accent-soft)] to-transparent translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700"></div>
                 
                 <div className="relative flex items-center justify-center gap-2">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
