@@ -188,28 +188,65 @@ $env:NODE_PATH="node_modules"; BASE=http://localhost:3126 node scripts/verify-re
 | 账号服务已停运 | 邮箱登录不可用，仅游客模式 | 已改为「未配置即明确报错」，不再向 `undefined/...` 发请求 |
 | 无服务端 | 不能托管 API Key、不能做多用户隔离 | 定位为「自带 Key 的本地工具」，或自建反代 |
 
-## 8. 关掉 Vercel 的自动部署（迁移到新仓库之前）
+## 8. Vercel：换仓库与自动部署
 
-**原理**：Vercel 的自动部署是「Vercel 项目 ↔ GitHub 仓库」的 Git 集成触发的 —— 只要往**被连接的那个
-仓库**推送就会构建，跟代码改了什么无关。所以"内容没变"挡不住它。
+### 8.1 现状（2026-12-01 起）
 
-### 三种关法
+- 新仓库 <https://github.com/yichangxue/softlore> 已经建好并推完历史。
+- 旧仓库 `yichangxue/Narratium.ai` **已 archive（只读）**，不会再有推送，
+  所以之前用来"止血"的 `deploymentEnabled` 闸门已经没有必要，**`vercel.json` 已删除**。
+- 删除它很重要：`"deploymentEnabled": { "main": false }` 会**静默阻止部署**，
+  一旦把 Vercel 项目切到新仓库却忘了删，就会表现为"推了代码但什么都不发生"。
+
+### 8.2 能不能把已有 Vercel 项目改成连新仓库？—— 可以
+
+Vercel 官方文档明确写了 Git 连接可以换（[Deploying GitHub Projects with Vercel](https://vercel.com/docs/git/vercel-for-github)：
+"If you'd like to connect your Vercel Project to a different GitHub repository or disconnect it,
+you can do so from the Git section in the Project Settings."）。
+
+**面板操作**：
+
+1. Vercel → 你的项目 → **Settings** → **Git**
+2. Connected Git Repository 一栏点 **Disconnect**
+3. 再点 **Connect Git Repository** → GitHub → 选 `yichangxue/softlore`
+   - 列表里看不到就点 **Adjust GitHub App Permissions**，把 Vercel 的 GitHub App 授权到这个新仓库
+4. 回 Deployments 点 **Redeploy**，或随便推一个提交
+
+**CLI 操作**（等价）：
+
+```bash
+vercel git disconnect
+vercel git connect https://github.com/yichangxue/softlore.git
+```
+
+**换连之后保留什么、丢什么**：
+
+| 保留 | 说明 |
+|---|---|
+| 项目本身、域名、环境变量、构建配置 | 都挂在项目上，不跟着仓库走 |
+| Deployment 历史 | 旧记录仍在 |
+
+| 会变 | 说明 |
+|---|---|
+| 触发来源 | 从此只认新仓库的推送 |
+| Git 集成权限 | 需要 Vercel GitHub App 对新仓库有访问权（第 3 步） |
+
+> 如果不想动老项目，也可以**直接新建一个项目**导入 `yichangxue/softlore`，再把域名迁过去。
+> 两种都行；换连更省事，因为域名和环境变量不用重配。
+
+### 8.3 想临时暂停自动部署怎么做
 
 | 方式 | 怎么做 | 特点 |
 |---|---|---|
-| **A. 仓库里声明（本仓库已采用）** | `vercel.json` 里写 `"git": { "deploymentEnabled": { "main": false } }` | 跟着代码走、可版本化；改回 `true` 即恢复 |
-| B. 面板断开 | Vercel → 项目 → Settings → Git → Connected Repository → **Disconnect** | 最彻底，一次点击；重新连接点 Connect |
-| C. 跳过构建 | Settings → Git → Ignored Build Step 填 `exit 0` | 保留连接但每次构建被跳过（仍会有一条 deployment 记录） |
+| A. 仓库里声明 | `vercel.json` 写 `"git": { "deploymentEnabled": { "main": false } }` | 跟着代码走；**记得及时删除，否则会挡住后续部署** |
+| B. 面板断开 | Settings → Git → Disconnect | 最彻底，一次点击 |
+| C. 跳过构建 | Settings → Git → Ignored Build Step 填 `exit 0` | 保留连接，但每次构建被跳过（仍会产生 deployment 记录） |
 
-> 注意 A 的时序：Vercel 在**构建时**读仓库里的 `vercel.json`，所以提交它的那一次推送仍可能触发一次构建，
-> 之后就不再触发了。想立刻止血就用 B。
+### 8.4 迁移到新仓库后的行为
 
-### 迁移到新仓库之后会怎样
-
-- **只是给仓库改名**（GitHub rename）→ Vercel 会跟着重定向，**仍然会部署**，不代表自动停了。
-- **新建一个仓库**（不同 URL，例如 `yichangxue/softlore`）→ 旧的 Vercel 项目仍连在旧仓库上，
-  旧仓库不再有推送就**不会再部署**；新仓库要在 Vercel 里单独建项目（或在旧项目里改 Git 连接）。
-- 迁完之后记得把本节的 `deploymentEnabled` 改回 `true`（或直接删掉这个文件），否则**新项目也不会自动部署**。
+- **只是给仓库改名**（GitHub rename）→ Vercel 会跟着重定向，**仍然会部署**。
+- **新建一个仓库**（不同 URL）→ 旧项目仍连在旧仓库上（旧仓库已 archive，不会再部署）；
+  要么按 8.2 换连，要么新建项目。
 
 ## 9. 可选后端（账号与服务器存储）
 
