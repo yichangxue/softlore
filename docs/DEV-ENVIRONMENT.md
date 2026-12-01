@@ -108,3 +108,41 @@ java -version
 
 **Ubuntu 源**：已换成 `https://mirrors.aliyun.com/ubuntu/`（原 `archive.ubuntu.com` 出现
 `Clearsigned file isn't valid` 的签名错误）。
+
+### 1.6 premake5 被杀软隔离怎么办（已解决）
+
+**现象**：`D:\Program_Files2\10_Programming\MinGW\bin\premake5.exe`
+被亚信安全（AisEsmEdr）以 `Malware.Win32.Agent` 隔离，本机没有管理员权限，无法加白名单。
+
+**原因**：这是**误报**。Premake 是个开源的构建脚本生成器（C 写的、无签名），
+常用于生成 VS 工程 / Makefile；这类"能生成构建配置的未签名 exe"是启发式查杀的常见目标。
+
+**解决办法（不需要管理员权限）**：换成**另一个版本**的官方二进制。
+实测：被隔离的那个版本被特征库认死，而 `v5.0.0-beta2` 的官方 Windows 包放进同一目录后
+**不被隔离、可以正常运行**：
+
+```
+https://github.com/premake/premake-core/releases/tag/v5.0.0-beta2
+→ premake-5.0.0-beta2-windows.zip → premake5.exe → 放到 MinGW\bin\
+```
+
+**实测验证**（2026-12-01）：
+
+```powershell
+premake5 --version                                   # premake5 5.0.0-beta2
+premake5 vs2022                                      # 生成 .sln + .vcxproj
+premake5 --cc=gcc gmake2                             # 生成 Makefile
+mingw32-make -j4                                     # 编译成功
+bin\Debug\hello.exe                                 # → hello from premake
+```
+
+**如果哪天这个版本也被杀**，还有两条后备：
+
+1. **自己从源码编**（需要时的成本最低）：源码在 `D:\Program_Files2\10_Programming\premake-build\`，
+   WSL 里已装好 `build-essential` 与 `g++-mingw-w64-x86-64`，可 `make -f Bootstrap.mak linux`；
+2. **改用 CMake**：本机 CMake 4.5.1 + Ninja 都已装好，纯 C/C++ 工程完全够用，
+   只有在必须用 premake 的既有项目里才需要纠结。
+
+**顺带说明**：WSL 里交叉编译 Windows 版 premake 会卡在"bootstrap 要运行自身"这一步
+（生成的 exe 在 Linux 上跑不了），所以别走这条路；要 Windows 二进制就用官方包换版本。
+

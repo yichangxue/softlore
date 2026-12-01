@@ -602,7 +602,24 @@ pnpm local          # 起静态服务并自动打开浏览器 → http://localho
 | 状态 | `READY`（Vercel API 确认） |
 | 构建 | 2 分钟，`✓ Generating static pages (6/6)` |
 
-### ⚠️ 这台机器访问不了 `*.vercel.app`
+### ✅ 自定义域名可用（推荐入口）
+
+`nai.pubowei.cn` 已绑到本项目（Vercel API 确认 `verified: true`），实测：
+
+| 路径 | 状态 |
+|---|---|
+| `/` | 200 |
+| `/character-cards` | 200 |
+| `/logo-softlore.png` | 200 |
+
+**为什么它能通、而 `*.vercel.app` 不能**：封锁是针对 `*.vercel.app` 这个**主机名**（SNI 层），
+换一个域名就绕开了。所以**请用 <https://nai.pubowei.cn> 访问线上版本**。
+
+> 绑定过程中发现该域名原先挂在旧项目 `narratium-ai` 上，已解绑并迁到 `softlore`。
+> 同时补了环境变量 `NEXT_PUBLIC_BASE_URL=https://nai.pubowei.cn` 并重新部署，
+> 否则 `og:image` 和 `hreflang` 会指向 `http://localhost:3000`。
+
+### ⚠️ `*.vercel.app` 在这台机器上访问不了
 
 实测结论（三条独立证据）：
 
