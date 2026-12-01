@@ -957,7 +957,7 @@
   },
   "appDownload": {
     "title": "下载 Softlore",
-    "subtitle": "选择您的平台下载 Softlore 应用：",
+    "subtitle": "选择平台下载 Softlore v{version}：",
     "platforms": {
       "ios": "iOS",
       "android": "Android",
@@ -965,14 +965,17 @@
       "macos": "macOS"
     },
     "descriptions": {
-      "ios": "iPhone 和 iPad 应用",
-      "android": "Android 安装包",
-      "windows": "Windows 桌面应用",
-      "macos": "Mac 桌面应用"
+      "android": "APK 安装包（Android 8.0+），可从 GitHub 下载",
+      "windows": "Windows 桌面版",
+      "macos": "macOS 桌面版",
+      "ios": "iPhone 和 iPad 版"
     },
-    "comingSoon": "下载即将推出！",
-    "tip": "💡 提示：您也可以直接从浏览器安装，点击出现的\"安装\"按钮即可。",
-    "close": "关闭"
+    "comingSoon": "即将支持",
+    "tip": "💡 手机也可以不装 APK：用浏览器打开本站，选「添加到主屏幕」即可全屏使用，且始终是最新版本。",
+    "close": "关闭",
+    "comingSoonBadge": "开发中",
+    "soon": "敬请期待",
+    "viewOnGithub": "在 GitHub 查看全部发布版本"
   },
   "toast": {
     "success": "成功",

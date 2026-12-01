@@ -953,7 +953,7 @@
   },
   "appDownload": {
     "title": "Download Softlore",
-    "subtitle": "Choose your platform to download the Softlore app:",
+    "subtitle": "Choose your platform for Softlore v{version}:",
     "platforms": {
       "ios": "iOS",
       "android": "Android",
@@ -961,14 +961,17 @@
       "macos": "macOS"
     },
     "descriptions": {
-      "ios": "iPhone & iPad App",
-      "android": "Android APK",
-      "windows": "Windows Desktop App",
-      "macos": "Mac Desktop App"
+      "android": "APK build (Android 8.0+), downloaded from GitHub",
+      "windows": "Windows desktop app",
+      "macos": "macOS desktop app",
+      "ios": "iPhone & iPad app"
     },
-    "comingSoon": "download will be available soon!",
-    "tip": "💡 Tip: You can also install directly from your browser by clicking \"Install\" when prompted.",
-    "close": "Close"
+    "comingSoon": "Coming soon",
+    "tip": "💡 No APK needed on mobile: open this site in a browser and choose \"Add to Home Screen\" for a full-screen app that stays up to date.",
+    "close": "Close",
+    "comingSoonBadge": "In development",
+    "soon": "Soon",
+    "viewOnGithub": "See all releases on GitHub"
   },
   "toast": {
     "success": "Success",

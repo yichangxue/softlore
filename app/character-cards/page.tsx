@@ -34,6 +34,7 @@ import CharacterCardCarousel from "@/components/CharacterCardCarousel";
 import { getAllCharacters } from "@/function/character/list";
 import { deleteCharacter } from "@/function/character/delete";
 import { handleCharacterUpload } from "@/function/character/import";
+import { ensureBuiltinCharacters } from "@/lib/builtin-characters";
 import { trackButtonClick } from "@/utils/google-analytics";
 import { moveToTop } from "@/function/character/move-to-top";
 import { Toast } from "@/components/Toast";
@@ -140,7 +141,15 @@ export default function CharacterCards() {
     const username = localStorage.getItem("username") || "";
     const language = localStorage.getItem("language") || "zh";
     try {
-      const response = await getAllCharacters(language as "zh" | "en", username);
+      let response = await getAllCharacters(language as "zh" | "en", username);
+
+      // 角色库为空时播种内置角色（只在首次运行发生一次，见 lib/builtin-characters.ts）
+      if (!response || response.length === 0) {
+        const seeded = await ensureBuiltinCharacters();
+        if (seeded > 0) {
+          response = await getAllCharacters(language as "zh" | "en", username);
+        }
+      }
 
       if (!response) {
         setCharacters([]);

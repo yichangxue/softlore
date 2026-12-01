@@ -28,6 +28,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { DEFAULT_OLLAMA_BASE_URL, DEFAULT_OPENAI_BASE_URL } from "@/lib/config/defaults";
 import "@/app/styles/fantasy-ui.css";
 import { useLanguage } from "@/app/i18n";
 import { trackButtonClick } from "@/utils/google-analytics";
@@ -85,7 +86,7 @@ export default function ModelSidebar({ isOpen, toggleSidebar }: ModelSidebarProp
   const [isConfigHovered, setIsConfigHovered] = useState(false);
   
   const [llmType, setLlmType] = useState<LLMType>("openai");
-  const [baseUrl, setBaseUrl] = useState("");
+  const [baseUrl, setBaseUrl] = useState(DEFAULT_OPENAI_BASE_URL);
   const [model, setModel] = useState("");
   const [apiKey, setApiKey] = useState("");
   const [openaiModelList, setOpenaiModelList] = useState<string[]>([]);
@@ -822,7 +823,7 @@ export default function ModelSidebar({ isOpen, toggleSidebar }: ModelSidebarProp
                       type="text"
                       id="baseUrl"
                       className="bg-[#292929] border border-[#534741] rounded w-full py-3 px-3 text-sm text-[#d0d0d0] leading-tight focus:outline-none focus:border-[#d1a35c] transition-colors"
-                      placeholder={llmType === "openai" ? "https://api.openai.com/v1" : "http://localhost:11434"}
+                      placeholder={llmType === "openai" ? DEFAULT_OPENAI_BASE_URL : DEFAULT_OLLAMA_BASE_URL}
                       value={baseUrl}
                       onChange={(e) => setBaseUrl(e.target.value)}
                     />
@@ -1236,7 +1237,7 @@ export default function ModelSidebar({ isOpen, toggleSidebar }: ModelSidebarProp
                   type="text"
                   id="baseUrl"
                   className="bg-[#292929] border border-[#534741] rounded w-full py-1.5 px-2 sm:py-1.5 sm:px-2 py-1 px-1.5 text-xs sm:text-xs text-[10px] text-[#d0d0d0] leading-tight focus:outline-none focus:border-[#d1a35c] transition-colors"
-                  placeholder={llmType === "openai" ? "https://api.openai.com/v1" : "http://localhost:11434"}
+                  placeholder={llmType === "openai" ? DEFAULT_OPENAI_BASE_URL : DEFAULT_OLLAMA_BASE_URL}
                   value={baseUrl}
                   onChange={(e) => setBaseUrl(e.target.value)}
                 />

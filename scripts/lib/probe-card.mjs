@@ -22,6 +22,11 @@ export function createProbeCard({
   firstMes = "你好，我是探针角色。",
   tags = ["测试", "探针"],
   creator = "verify-scripts",
+  // 以下三个是给「产真实卡」用的可选口子，默认行为与原来完全一致：
+  // 整个 v2 data 对象（给了就覆盖上面的零散字段）、底图、输出路径。
+  cardData = null,
+  baseImagePath = null,
+  outPath = null,
 } = {}) {
   const extractChunks = require("png-chunks-extract");
   const encodeChunks = require("png-chunks-encode");
@@ -30,7 +35,7 @@ export function createProbeCard({
   const card = {
     spec: "chara_card_v2",
     spec_version: "2.0",
-    data: {
+    data: cardData ?? {
       name,
       description,
       personality,
@@ -44,7 +49,7 @@ export function createProbeCard({
     },
   };
 
-  const source = fs.readFileSync(path.join(ROOT, "public", "icon.png"));
+  const source = fs.readFileSync(baseImagePath ?? path.join(ROOT, "public", "icon.png"));
   const chunks = extractChunks(source).filter((chunk) => {
     if (chunk.name !== "tEXt") return true;
     const { keyword } = PNGtext.decode(chunk.data);
@@ -52,10 +57,10 @@ export function createProbeCard({
   });
   chunks.splice(-1, 0, PNGtext.encode("chara", Buffer.from(JSON.stringify(card), "utf8").toString("base64")));
 
-  const outPath = path.join(
-    os.tmpdir(),
-    `probe-card-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.png`,
-  );
-  fs.writeFileSync(outPath, Buffer.from(encodeChunks(chunks)));
-  return outPath;
+  const target =
+    outPath ??
+    path.join(os.tmpdir(), `probe-card-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.png`);
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  fs.writeFileSync(target, Buffer.from(encodeChunks(chunks)));
+  return target;
 }

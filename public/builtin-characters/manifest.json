@@ -1,0 +1,55 @@
+{
+  "version": "1.0",
+  "characters": [
+    {
+      "id": "bookstore-owner",
+      "file": "bookstore-owner.png",
+      "name": "林见月",
+      "tags": [
+        "治愈",
+        "日常",
+        "慢热"
+      ]
+    },
+    {
+      "id": "night-shift-coder",
+      "file": "night-shift-coder.png",
+      "name": "陈默",
+      "tags": [
+        "都市",
+        "幽默",
+        "深夜"
+      ]
+    },
+    {
+      "id": "seaside-innkeeper",
+      "file": "seaside-innkeeper.png",
+      "name": "苏晚潮",
+      "tags": [
+        "温柔",
+        "治愈",
+        "海边"
+      ]
+    },
+    {
+      "id": "library-ai",
+      "file": "library-ai.png",
+      "name": "知微",
+      "tags": [
+        "科幻",
+        "理性",
+        "陪伴"
+      ]
+    },
+    {
+      "id": "wandering-diviner",
+      "file": "wandering-diviner.png",
+      "name": "阿爻",
+      "tags": [
+        "神秘",
+        "奇幻",
+        "占卜"
+      ]
+    }
+  ]
+}

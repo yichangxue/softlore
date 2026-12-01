@@ -1,6 +1,8 @@
 /**
  * LLM Configuration interface
  */
+import { DEFAULT_OLLAMA_BASE_URL, DEFAULT_OPENAI_BASE_URL } from "../config/defaults";
+
 export interface LLMConfig {
   model_name: string;
   api_key: string;
@@ -75,7 +77,7 @@ export class ConfigManager {
       llm_type: llmType,
       model_name: model,
       api_key: apiKey || "",
-      base_url: baseUrl || (llmType === "ollama" ? "http://localhost:11434" : undefined),
+      base_url: baseUrl || (llmType === "ollama" ? DEFAULT_OLLAMA_BASE_URL : DEFAULT_OPENAI_BASE_URL),
       temperature: this.config.temperature,
       max_tokens: this.config.max_tokens,
       tavily_api_key: this.config.tavily_api_key || "",
@@ -122,7 +124,7 @@ export function loadConfigFromLocalStorage(): LLMConfig {
       llm_type: llmType || "openai",
       model_name: llmType === "openai" ? openaiModel || "" : ollamaModel || "",
       api_key: openaiApiKey || process.env.OPENAI_API_KEY || "",
-      base_url: llmType === "openai" ? openaiBaseUrl || "" : ollamaBaseUrl || "",
+      base_url: llmType === "openai" ? openaiBaseUrl || DEFAULT_OPENAI_BASE_URL : ollamaBaseUrl || DEFAULT_OLLAMA_BASE_URL,
       temperature: temperature ? parseFloat(temperature) : 0.7,
       max_tokens: maxTokens ? parseInt(maxTokens) : 4000,
       tavily_api_key: tavilyApiKey || process.env.NEXT_PUBLIC_TAVILY_API_KEY || "",
