@@ -45,7 +45,7 @@
    - 加一节 `Developer Certificate of Origin`，说明 `git commit -s`；
    - 把上游仓库链接换成当前仓库（等第 7 项拆仓完成后）；
 3. `.github/`：可选加 DCO 检查 workflow；
-4. `README.md` / `README_ZH.md` 的「Contributing」段落同步一句话。
+4. `README.md` / `README_EN.md` 的「Contributing」段落同步一句话。
 
 ## 4. 我不动手的原因
 

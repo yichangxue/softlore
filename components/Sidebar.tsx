@@ -380,7 +380,7 @@ export default function Sidebar({ isOpen, toggleSidebar, openLoginModal, openAcc
 
         <div>
           <a 
-            href="https://github.com/Narratium/Narratium.ai"
+            href="https://github.com/yichangxue/softlore"
             target="_blank"
             rel="noopener noreferrer"
             className={`focus:outline-none group relative overflow-hidden rounded-md w-full transition-all duration-300 ${!isOpen ? "p-2 flex justify-center" : "py-1.5 px-2 flex items-center justify-center"}`}
@@ -428,6 +428,24 @@ export default function Sidebar({ isOpen, toggleSidebar, openLoginModal, openAcc
             <div className="absolute bottom-0 left-0 h-[1px] bg-gradient-to-r from-transparent via-[#f8d36a] to-transparent w-0 group-hover:w-full transition-all duration-500"></div>
           </a>
         </div>
+
+        {/*
+          LICENSE 要求的署名：可见链接 + "Powered by Narratium.ai" 字样。
+          原来的「Star us on GitHub」按钮指向的是这个已归档的上游仓库，名不副实；
+          现在把 star 按钮指向本仓库，署名单独放在这里。
+        */}
+        {isOpen && (
+          <div className="mt-2 text-center">
+            <a
+              href="https://github.com/Narratium/Narratium.ai"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[10px] text-[#7a6a52] hover:text-[#c0a480] transition-colors"
+            >
+              Powered by Narratium.ai
+            </a>
+          </div>
+        )}
 
         {/* Update notification */}
         {updateInfo && (

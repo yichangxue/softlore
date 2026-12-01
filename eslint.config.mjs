@@ -19,6 +19,10 @@ export default [
       "public/workbox-*.js",
       "public/plugins/**/main.js",
       "next-env.d.ts",
+      // Capacitor 生成的原生工程：里面既有 Java/Kotlin，也有 cap sync 复制进去的
+      // 压缩版静态产物（android/app/src/main/assets/public）。我们的 lint 规则管不到，
+      // 也不该管。
+      "android/**",
     ],
   },
   {

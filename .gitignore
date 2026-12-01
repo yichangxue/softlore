@@ -58,3 +58,9 @@ narratium.deb
 # 可选后端的本地数据（文件即数据库）
 server/data/
 .mobile-shots/
+# Capacitor / Android 构建产物（原生工程本身要提交，生成的不要）
+android/.gradle/
+android/build/
+android/app/build/
+android/app/src/main/assets/public/
+android/local.properties
