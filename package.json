@@ -4,6 +4,8 @@
   "private": true,
   "license": "AGPL-3.0",
   "scripts": {
+    "android:apk": "node scripts/build-android.mjs",
+    "android:sync": "node scripts/build-android.mjs --sync-only",
     "build": "next build",
     "build:pwa": "node scripts/build-pwa.js",
     "dev": "next dev --turbopack",
@@ -20,7 +22,9 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@langchain/core": "^0.3.61",
+    "@capacitor/android": "9.0.0",
+    "@capacitor/core": "9.0.0",
+    "@langchain/core": "^0.3.80",
     "@langchain/ollama": "^0.2.0",
     "@langchain/openai": "^0.5.5",
     "@langchain/tavily": "^0.1.4",
@@ -30,7 +34,7 @@
     "eslint-plugin-react-hooks": "^5.2.0",
     "framer-motion": "^12.6.3",
     "gsap": "^3.12.7",
-    "langchain": "^0.3.24",
+    "langchain": "^0.3.37",
     "lucide-react": "^0.514.0",
     "next": "15.5.29",
     "next-pwa": "^5.6.0",
@@ -47,6 +51,7 @@
     "zustand": "^5.0.5"
   },
   "devDependencies": {
+    "@capacitor/cli": "9.0.0",
     "@eslint/eslintrc": "^3",
     "@next/eslint-plugin-next": "^15.3.1",
     "@tailwindcss/postcss": "^4",

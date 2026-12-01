@@ -39,7 +39,7 @@ this browser's IndexedDB or in a directory on your own machine.
 | **Any model** | Any OpenAI-compatible endpoint, or a local Ollama. Configured in the app; nothing is proxied through us |
 | **Your choice of storage** | Local by default; run a zero-dependency backend if you want accounts and server-side storage |
 | **Take it with you** | Export every conversation as Markdown, or the whole library as JSON (avatars included); restoring is one file picker |
-| **Works on phones** | PWA ready — "add to home screen" gives you a full-screen app with no APK |
+| **Works on phones** | PWA ready — "add to home screen" gives you a full-screen app. An Android APK can also be built locally: `pnpm android:apk` (see [`docs/MOBILE-APK.md`](docs/MOBILE-APK.md)) |
 
 ## A look
 
@@ -110,6 +110,7 @@ that works in both directions.
 | **Vercel** | Connect the repository; `output: "export"` is served as a static site |
 | **Any static host** | Upload `out/`, mapping extensionless paths to their `.html` |
 | **Docker Compose** | `docker compose up -d` (optional `server` service plus a `softlore-data` volume) |
+| **Android APK** | `pnpm build && pnpm android:apk`, output under `android/app/build/outputs/apk/debug/`; see [`docs/MOBILE-APK.md`](docs/MOBILE-APK.md) |
 
 Full steps, nginx snippet and volume backup recipe: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 Before exposing it publicly, read [`SECURITY.md`](SECURITY.md) §3.5 — especially

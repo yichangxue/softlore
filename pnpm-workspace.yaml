@@ -19,3 +19,7 @@ allowBuilds:
   esbuild: false
   sharp: false
   unrs-resolver: false
+minimumReleaseAgeExclude:
+  - '@capacitor/android@9.0.0'
+  - '@capacitor/core@9.0.0'
+  - '@capacitor/cli@9.0.0'

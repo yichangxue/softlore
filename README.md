@@ -35,7 +35,7 @@ Softlore 是一个可以自己部署、自己用的 AI 角色聊天应用。它�
 | **接什么模型都行** | 任何 OpenAI 兼容接口，或者本地跑的 Ollama。地址和 Key 填在设置里，不经任何中转 |
 | **数据你说了算** | 默认存在浏览器（本地模式）；想要多设备同步，跑一个零依赖的小后端就有账号和服务器存储 |
 | **随时带走** | 一键导出全部聊天记录为 Markdown，或整库备份为 JSON（含头像）。恢复只需选中文件 |
-| **装到手机上** | 带 PWA 支持，手机浏览器里「添加到主屏幕」即可全屏使用，不需要装 APK |
+| **装到手机上** | 带 PWA 支持，手机浏览器里「添加到主屏幕」即可全屏使用；也可以打包成 Android APK（`pnpm android:apk`，见 [`docs/MOBILE-APK.md`](docs/MOBILE-APK.md)） |
 
 ## 看一眼
 
@@ -100,6 +100,7 @@ pnpm server                       # http://localhost:8787，数据落在 ./data
 | **Vercel** | 直接连仓库即可；`output: "export"` 会被识别为静态站点 |
 | **任意静态托管** | 把 `out/` 传上去，记得把无扩展名路径映射到对应 `.html` |
 | **Docker Compose** | `docker compose up -d`（可选后端：`server` 服务 + `softlore-data` 卷） |
+| **Android APK** | `pnpm build && pnpm android:apk`，产物在 `android/app/build/outputs/apk/debug/`，见 [`docs/MOBILE-APK.md`](docs/MOBILE-APK.md) |
 
 完整步骤、nginx 片段、卷备份命令见 [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)。
 放公网前请务必读 [`SECURITY.md`](SECURITY.md) 第 3.5 节——尤其是把 `ALLOWED_ORIGINS` 从默认的 `*` 收紧。
