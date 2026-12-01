@@ -129,7 +129,9 @@ example.com {
 | **pnpm 10 兼容**（推演 Vercel 可能用的版本） | `npx pnpm@10.17.0 install --frozen-lockfile` | ✅ exit 0 —— 「Ignored build scripts」只是**警告**，不是错误（pnpm 12 才会硬报错，但我们已声明 `allowBuilds`） |
 | 模块路径大小写（Linux 杀手） | 静态扫描 373 个 `@/` 导入 + 70 个相对导入 | ✅ 0 处大小写不匹配或无法解析 |
 | `public/` 资源引用 | 静态扫描 44 处 `"/xxx.ext"` | ✅ 全部存在（并补上了缺失的 `og-image.jpg`） |
-| Docker 镜像 | `docker compose build` | ⚠️ **未直接验证** —— 本机未安装 Docker；但 Dockerfile 的每一步（Linux 安装、构建、静态服务）都已单独在等价环境验证 |
+| **Docker 镜像（后端）** | WSL2 Ubuntu 26.04 + Docker Engine 29.1.3：`docker compose build server` + `docker compose up -d server` | ✅ 镜像 189 MB；`/healthz` 经端口发布返回 `{"ok":true,"dataDir":"/data"}`；`docker compose exec` 容器内也正常；`down -v` 清理干净 |
+| **Docker 容器内的 API** | 注册 → 写集合 → 读回 → blob 上传下载 | ✅ 集合写入落盘为 `u-<用户>/collections/characters_record.json`（带缩进的 JSON）；blob 8 KB 往返 `cmp` 字节一致；`users.json` 里只有 salt + hash，无明文口令 |
+| Docker 镜像（前端 `web`） | `docker compose build web` | ⚠️ **未在本机验证** —— 该镜像需要在构建时 `pnpm install`，而这台机器的 WSL2 容器**没有出网**（见 §10 的说明）。在有 NAT 的 Linux 主机/云服务器上可正常构建 |
 
 构建输出（供对照）：
 
@@ -303,3 +305,65 @@ location / { try_files $uri $uri.html $uri/ =404; }   # 静态导出必须这样
 > 把 `server/` 按 Dockerfile 的布局单独拷到空目录、用同样的 `CMD`（`node server/index.mjs`）
 > 与 `HEALTHCHECK` 命令跑起来，注册 / 写集合 / 读回 / 落盘全部正常，说明镜像里没有
 > 隐藏的路径依赖或未声明的依赖。`docker-compose.yml` 的 YAML 结构已解析校验。
+
+## 10. Docker 实测记录（2026-12-01）
+
+这一节记录**真的把容器跑起来**的结果，取代之前"未直接验证"的说法。
+
+### 10.1 后端镜像：已验证
+
+```bash
+docker compose build server          # → softlore-server:test, 189 MB
+docker compose up -d server
+curl http://localhost:8787/healthz   # → {"ok":true,"dataDir":"/data"}
+docker compose down -v
+```
+
+通过 `docker compose exec` 在容器内部访问 `/healthz` 同样正常，说明不是端口发布的巧合。
+
+### 10.2 容器内 API 行为：已验证
+
+| 操作 | 结果 |
+|---|---|
+| `POST /api/register` | 201，返回 token；`/data/users.json` 里只有 **salt + hash**，没有明文 |
+| `PUT /api/collections/characters_record` | 204；落盘到 `/data/u-dockertest/collections/characters_record.json`（缩进过的 JSON，方便人看） |
+| `GET /api/collections/characters_record` | 读回内容与写入一致 |
+| `PUT /api/blobs/avatar-abc123.png`（8 KB 随机字节） | 204；`GET` 回来 `cmp` **字节一致** |
+| 健康检查 | `HEALTHCHECK` 在 start-period 后转为 `healthy` |
+
+### 10.3 两个与容器有关、与项目无关的坑（本机环境）
+
+**① Docker Hub 直连超时**（国内链路）。需要配镜像加速：
+
+```json
+{ "registry-mirrors": ["https://docker.1panel.live", "https://dockerproxy.net"] }
+```
+
+**② WSL2 内核缺 `xt_addrtype`**，默认的 NAT 网桥起不来：
+
+```
+failed to add jump rules to ipv4 NAT table ... Extension addrtype revision 0 not supported
+```
+
+绕法是 `dockerd --iptables=false --ip6tables=false`（桥接仍在，但没有 NAT）。后果：
+
+- **可以**：`docker build`（Dockerfile 的 RUN 不需要外网）、`docker run`、端口发布、容器间通信；
+- **不能**：容器访问外网。所以 `web` 镜像（构建时要 `pnpm install`）在这台机器上造不出来，
+  但在云服务器上没问题。
+
+**这是一台 Windows 上 WSL2 的局限，不是 compose 文件的问题。** 云服务器上的标准 Linux
+内核没有这个限制，`docker compose up -d --build` 一次就能起两个服务。
+
+### 10.4 云服务器上的最短路径
+
+```bash
+git clone git@github.com:yichangxue/softlore.git && cd softlore
+export ALLOWED_ORIGINS=https://你的域名     # 别留默认的 *
+docker compose up -d --build
+```
+
+数据在 `softlore-data` 卷里，备份：
+
+```bash
+docker run --rm -v softlore-data:/data -v "$PWD":/backup busybox tar czf /backup/softlore-$(date +%F).tar.gz -C /data .
+```

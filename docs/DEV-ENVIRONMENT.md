@@ -90,3 +90,21 @@ java -version
 | CMake | ~0.14 GB |
 | Android SDK | ~1.5 GB（含两个 platform + 两个 build-tools） |
 | **合计** | **约 5.5 GB**，全部在 D 盘 |
+### 1.5 Docker（2026-12-01 安装，在 WSL2 里）
+
+| 项 | 值 |
+|---|---|
+| 位置 | **WSL2 Ubuntu 26.04**（不是 Windows 侧） |
+| 版本 | Docker Engine 29.1.3，compose v2 |
+| 启动 | `wsl -u root -- bash -lc "nohup dockerd --iptables=false --ip6tables=false >/var/log/dockerd.log 2>&1 &"` |
+| 镜像加速 | `/etc/docker/daemon.json` 配 `docker.1panel.live`、`dockerproxy.net`（直连 Docker Hub 超时） |
+
+**为什么带 `--iptables=false`**：WSL2 内核缺 `xt_addrtype` 模块，默认 NAT 网桥起不来
+（`Extension addrtype revision 0 not supported`）。关掉 iptables 后桥接可用、端口发布可用、
+容器**不能访问外网**。
+
+**后果**：`docker build` 能跑（RUN 不联网），`docker compose up server` 能跑；
+但 `web` 镜像（构建时要 `pnpm install`）在这台机器上造不出来，需在云服务器或有 NAT 的环境构建。
+
+**Ubuntu 源**：已换成 `https://mirrors.aliyun.com/ubuntu/`（原 `archive.ubuntu.com` 出现
+`Clearsigned file isn't valid` 的签名错误）。

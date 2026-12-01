@@ -66,7 +66,7 @@ node scripts/verify-remote-source.mjs  #  6 项：远程角色市场（需按 DE
 | M2 存储接缝 | ✅ | `lib/storage/{types,local-adapter,index}.ts`；`local-storage.ts` 变薄壳；7 条契约测试 |
 | M3 后端 + 连接 | ✅ | `server/`（零依赖 API）+ `lib/storage/server-adapter.ts` + 存储设置弹窗；端到端 9/9 |
 | M4 导出 + 迁移 | ✅ | Markdown 导出（7 条单测）+ 本地↔服务器双向迁移（5 条单测，端到端 8/8） |
-| M5 部署 | ⏳ | `server/Dockerfile` + `docker-compose.yml` 已就绪，容器布局已等价验证；**镜像构建待本机装 Docker** |
+| M5 部署 | ✅ | 后端镜像**已实测构建并运行**（189 MB，`/healthz` 200，集合/blob 读写通过）；前端 `web` 镜像需在有 NAT 的主机上构建（本机 WSL2 容器无出网）。见 [../DEPLOYMENT.md](../DEPLOYMENT.md) §10 |
 | M6 打磨 | 进行中 | 手机端布局审计 + 修掉齿轮压按钮；**APK 已能构建**（见 [../MOBILE-APK.md](../MOBILE-APK.md)） |
 | 依赖健康 | ✅ | [DEPENDENCY-HEALTH.md](./DEPENDENCY-HEALTH.md)：审计怎么读、修了什么、为什么不修 |
 | 本机环境 | ✅ | [../DEV-ENVIRONMENT.md](../DEV-ENVIRONMENT.md)：CMake/Ninja/MinGW/Clang/Android SDK 装在哪 |
@@ -76,7 +76,7 @@ node scripts/verify-remote-source.mjs  #  6 项：远程角色市场（需按 DE
 | 卡点 | 影响 | 怎么解 |
 |---|---|---|
 | ~~新仓库~~ | ✅ 已解决：<https://github.com/yichangxue/softlore>（`fork: false`） | — |
-| 本机没 Docker | 镜像构建未实测（布局/CMD/HEALTHCHECK 已等价验证） | WSL2 装 Engine（约 200 MB），或直接在云服务器上装 |
+| ~~本机没 Docker~~ | ✅ 已解决：WSL2 装了 Engine 29.1.3，后端镜像实测通过 | — |
 | 云服务器凭据 | 无法在真实目标环境验证部署 | 给 SSH 访问方式 |
 
 ## 4. 不要踩的坑（血泪版）
@@ -92,9 +92,9 @@ node scripts/verify-remote-source.mjs  #  6 项：远程角色市场（需按 DE
 
 ## 5. 下一步优先级
 
-1. **建新仓库** → `git remote set-url` → 推全量历史 → 旧仓库加只读 `upstream`（`REPO-STRATEGY.md` 路线 B）；
-2. **装 Docker** → 真跑 `docker compose up -d --build` 收尾 M5，并补一条 `verify-compose.mjs`；
-3. M6 继续：手机上把「建号 → 导入卡 → 聊天 → 导出」整条走通一遍；
+1. ~~建新仓库~~ → ✅ 已完成：<https://github.com/yichangxue/softlore>（`fork: false`），旧仓库留在 `legacy-origin`；
+2. ~~装 Docker~~ → ✅ 已完成：WSL2 Engine 29.1.3，`docker compose build/up server` 实测通过；**`web` 镜像待云服务器上验证**；
+3. M6 继续：APK 已能构建，但**没做真机实测**；下一步用 `adb install` 装到手机上看真实表现；
 4. 中期：`next-pwa` 5.x 已老旧，考虑换 `@ducanh2912/next-pwa`；
 5. 中期：给「角色市场」做一个开箱可用的自托管默认源（现在是可配置但默认空）。
 
