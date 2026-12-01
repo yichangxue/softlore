@@ -1,0 +1,16 @@
+# Vercel CLI 会把工作目录整个上传，不只看 .gitignore。
+# 桌面端产物单个就 123 MB，直接撞上 Vercel 的 100 MB 单文件上限，
+# 所以这里显式排除——它们本来就该走 GitHub Release 分发，不该进 Web 部署包。
+desktop/dist
+desktop/webroot
+desktop/node_modules
+desktop/artifacts*
+desktop/artifacts
+
+# 本站是静态导出，out/ 由 Vercel 自己构建产生，不必上传
+out
+
+# 其它与网站构建无关的目录
+android
+docs/handoff
+*.mph
