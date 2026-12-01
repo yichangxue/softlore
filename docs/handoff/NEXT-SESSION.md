@@ -24,7 +24,9 @@
 ## 网络限制（本机）
 
 - `api.vercel.com` 解析到不可达 IP → 用 `scripts/local-connect-proxy.mjs` 起本地代理再部署：
-  `$env:HTTPS_PROXY="http://127.0.0.1:8899"; npx vercel deploy --prod`
+  `$env:HTTPS_PROXY="http://127.0.0.1:8899"; npx vercel@68.0.0 deploy --prod`
+  **必须锁 `vercel@68.0.0`**：68.1.0 的启动器要再下一个本地二进制，这台机器下不动，
+  会报 `Couldn't install the Vercel CLI binary for win32-x64`。
 - `*.vercel.app` 被封锁（DNS 污染 + SNI），**用自定义域名访问**
 - GitHub releases 直连偶发超时，重试即可
 
