@@ -4,6 +4,7 @@ This project is an **independent fork** of **Narratium.ai**, which its authors
 stopped maintaining and archived.
 
 - Current name of this fork: **Softlore**（中文名「絮语」）
+- This project now lives at: <https://github.com/yichangxue/softlore> (a standalone repository, not a GitHub fork)
 - Upstream repository (archived): <https://github.com/Narratium/Narratium.ai>
 - Upstream's earlier name: [`HappyFox001/AI-Chat`](https://github.com/HappyFox001/AI-Chat) (same code line)
 - Fork point: commit `0558a2f` (2025-09-26), the last upstream commit

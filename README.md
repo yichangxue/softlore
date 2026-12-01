@@ -54,8 +54,8 @@
 
 <div align="center">
 
-![GitHub stars](https://img.shields.io/github/stars/yichangxue/Narratium.ai?style=social)
-![GitHub commits](https://img.shields.io/github/commit-activity/m/yichangxue/Narratium.ai)
+![GitHub stars](https://img.shields.io/github/stars/yichangxue/softlore?style=social)
+![GitHub commits](https://img.shields.io/github/commit-activity/m/yichangxue/softlore)
 ![License](https://img.shields.io/badge/license-AGPL--3.0-blue)
 
 </div>
@@ -216,7 +216,7 @@ This project consists of two distinct parts with independent licenses:
 | Code Contributer |
 | :--------------- |
 
-[![Contributors](https://contrib.rocks/image?repo=yichangxue/Narratium.ai)](https://github.com/yichangxue/Narratium.ai/graphs/contributors)
+[![Contributors](https://contrib.rocks/image?repo=yichangxue/softlore)](https://github.com/yichangxue/softlore/graphs/contributors)
 
 | Others |
 | :----- |
@@ -226,5 +226,5 @@ Thanks all Official Website Test API Sponsor
 | Star Growth |
 | :---------- |
 
-[![Stargazers over time](https://starchart.cc/yichangxue/Narratium.ai.svg?variant=adaptive)](https://starchart.cc/yichangxue/Narratium.ai)
+[![Stargazers over time](https://starchart.cc/yichangxue/softlore.svg?variant=adaptive)](https://starchart.cc/yichangxue/softlore)
 

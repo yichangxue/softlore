@@ -7,7 +7,7 @@
 ## 0. 三句话现状
 
 1. 项目现在叫 **Softlore（絮语）** —— `Narratium.ai`（上游 `HappyFox001/AI-Chat`，已 archived）的独立维护 fork。**品牌层已改名，GitHub 仓库名还没改**（等新仓库创建）。
-2. 前端仍是**纯静态站点**（`output: "export"`），数据默认在浏览器 IndexedDB；**另有一个可选的零依赖后端**（`server/`），提供账号与服务器存储，两者可互相迁移。
+2. 前端仍是**纯静态站点**（`output: "export"`），数据默认在浏览器 IndexedDB；**另有一个可选的零依赖后端**（`server/`），提供账号与服务器存储，两者可互相迁移。仓库已迁到 <https://github.com/yichangxue/softlore>（独立仓库，无 fork 标签）。
 3. 门禁与验证都齐了：`tsc` / `lint` / `vitest`（27 条）/ `node --test server/test`（17 条）/ `build` / **9 个浏览器验证脚本（82 项断言）**，全部无需外网、无需真实 API Key。
 
 ## 1. 快速开始
@@ -73,7 +73,7 @@ node scripts/verify-remote-source.mjs  #  6 项：远程角色市场（需按 DE
 
 | 卡点 | 影响 | 怎么解 |
 |---|---|---|
-| **新仓库还没建** | 仍带 `forked from` 标签；仓库名仍是 `Narratium.ai` | 网页建空仓库 `softlore`（别勾 Import/fork），或给一个 `repo` 权限的 classic PAT |
+| ~~新仓库~~ | ✅ 已解决：<https://github.com/yichangxue/softlore>（`fork: false`） | — |
 | 本机没 Docker | 镜像构建未实测（布局/CMD/HEALTHCHECK 已等价验证） | WSL2 装 Engine（约 200 MB），或直接在云服务器上装 |
 | 云服务器凭据 | 无法在真实目标环境验证部署 | 给 SSH 访问方式 |
 

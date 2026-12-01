@@ -1,5 +1,7 @@
 # 仓库策略：从 fork 转为独立项目 / Repo Strategy
 
+> **✅ 已执行（2026-12-01）**：新仓库 <https://github.com/yichangxue/softlore> 已创建（`fork: false`，无 fork 标签），完整历史与 tag 已推送，`origin` → softlore、`legacy-origin` → 旧 fork、`upstream` → 已归档上游。
+
 > 要求来源：原消息第 7 项「原项目已归档，更新的代码不可合并回原项目的分支，是否可新建仓库（当前 GitHub 仓库显示为 fork 状态），在表明 fork 来源的前提下，以新项目进行更新，如 SillyTavern 与 Tavern 的关系」。
 
 ## 1. 现状（实测）
@@ -7,7 +9,7 @@
 | 项 | 值 |
 |---|---|
 | 本地仓库 | `D:\000_蒲博伟_01_个人文件\GitHub\261130 Narratium.ai\Narratium`（外层目录只是壳，仓库在 `Narratium\`） |
-| 远端 | `origin` → `https://github.com/yichangxue/Narratium.ai` |
+| 远端 | `origin` → `https://github.com/yichangxue/softlore` |
 | 分支 | `main`，跟踪 `origin/main`，HEAD = `0558a2f`（上游最后一次提交，2025-09-26） |
 | fork 状态 | GitHub API `fork = true` |
 | 上游 parent | `HappyFox001/AI-Chat`（`archived = true`） |
@@ -121,7 +123,7 @@ ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOZZWCYv7udsfqec140yZLShsWYzio+Xzxik8vPk49Ly
 所以最短路径不是造 PAT，而是**把这行公钥加到 <https://github.com/settings/ssh/new>**（注意确认加到的账号是 `yichangxue`）。加完后：
 
 ```powershell
-git remote set-url origin git@github.com:yichangxue/Narratium.ai.git
+git remote set-url origin git@github.com:yichangxue/softlore.git
 ssh -T git@github.com            # Hi <user>! You've successfully authenticated...
 git push --dry-run origin main   # Everything up-to-date
 ```
