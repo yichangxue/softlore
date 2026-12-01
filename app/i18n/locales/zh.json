@@ -437,6 +437,7 @@
     "loadingDialogue": "加载对话中...",
     "requestFailed": "请求失败",
     "checkNetworkOrAPI": "请检查网络连接或API配置",
+    "emptyReply": "这条回复是空的，可以点重新生成试试。",
     "missingConfig": "还没有配置：{items}。点右上角齿轮 → 模型设置 填一下就能聊了。",
     "userNameSetting": "用户名称",
     "openUserNameSetting": "设置用户名称"

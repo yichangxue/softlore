@@ -1,6 +1,6 @@
 {
   "name": "softlore-desktop",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "private": true,
   "description": "Softlore Windows desktop shell (Electron) — loads the static web export and makes OpenCode Go reachable by patching request/response headers.",
   "main": "main.js",

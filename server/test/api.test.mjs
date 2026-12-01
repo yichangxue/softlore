@@ -76,6 +76,18 @@ describe("auth", () => {
     assert.deepEqual(await me.json(), { username: "alice" });
   });
 
+/*
+   * `.` 和 `..` 在文件系统里不是名字，是"当前目录/上级目录"，
+   * 而用户名会被拿去做目录名（data/users/<name>/）。旧规则 `[A-Za-z0-9_.-]{2,32}`
+   * 恰好放行了这两个值，等于留了个路径穿越的口子。
+   */
+  it("用户名不能是 . 或 ..", async () => {
+    for (const bad of [".", ".."]) {
+      const res = await json("POST", "/api/register", { username: bad, password: "hunter2" });
+      assert.ok(res.status >= 400 && res.status < 500, `${bad} 应被拒绝，实际 ${res.status}`);
+    }
+  });
+
   it("重复注册返回 409", async () => {
     const res = await json("POST", "/api/register", { username: "alice", password: "hunter2" });
     assert.equal(res.status, 409);

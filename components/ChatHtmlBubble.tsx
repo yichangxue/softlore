@@ -549,7 +549,7 @@ export default memo(function ChatHtmlBubble({
     isLoading || rawHtml.trim() === "",
   );
   const frameRef = useRef<HTMLIFrameElement>(null);
-  const { serifFontClass } = useLanguage();
+  const { serifFontClass, t } = useLanguage();
   // 消息正文渲染在 iframe 里（srcDoc），父页面的 CSS 变量进不去，所以这里按主题取色
   const { theme } = useTheme();
   const isLightTheme = theme === "light";
@@ -644,27 +644,6 @@ export default memo(function ChatHtmlBubble({
   }, [adjustHeightOptimized]);
   
   const isFullDoc = isCompleteHtmlDocument(rawHtml);
-  if (isFullDoc) {
-    return (
-      <iframe
-        ref={frameRef}
-        // No `allow-same-origin`: combined with `allow-scripts` it lets the
-        // generated document reach this page's origin (and its localStorage,
-        // which holds the user's API key). Sizing works through the
-        // `__chatBubbleHeight` postMessage protocol below.
-        sandbox="allow-scripts"
-        srcDoc={rawHtml}
-        onLoad={adjustHeightOnce}
-        style={{
-          width: "100%",
-          border: 0,
-          overflow: "auto",
-          height: "600px",
-          background: "transparent",
-        }}
-      />
-    );
-  }
 
   // Optimized streaming script with virtual queue integration
   const streamingScript = enableStreaming
@@ -1025,6 +1004,8 @@ window.addEventListener('message', function(e) {
   }, [onContentChange]);
 
   useEffect(() => {
+    // 完整 HTML 文档（模型直接吐了一整篇）自带 body，不能再被片段覆写
+    if (isFullDoc) return;
     if (frameRef.current) {
       const frame = frameRef.current;
       const doc = frame.contentDocument;
@@ -1038,7 +1019,7 @@ window.addEventListener('message', function(e) {
         });
       }
     }
-  }, [processedHtml, batchedUpdate]);
+  }, [processedHtml, batchedUpdate, isFullDoc]);
 
   // Cleanup virtual queue on unmount
   useEffect(() => {
@@ -1054,12 +1035,62 @@ window.addEventListener('message', function(e) {
   }, []);
 
   if (showLoader) {
+    /*
+     * 这里原先不管三七二十一显示
+     * "No response received. Please check your network connection or API configuration."
+     *
+     * 但 showLoader 的取值是 `isLoading || 内容为空` —— 也就是说**正在加载的时候**，
+     * 界面已经在喊"没收到回复，请检查网络或 API 配置"。用户看到的是错误，
+     * 实际只是还没生成完，白白吓人一跳。现在分两种：加载中就安静地显示省略号。
+     */
     return (
       <div className="flex flex-col items-center justify-center py-6 px-4">
-        <div className={`text-[15px] text-gray-400 font-medium leading-relaxed text-center ${serifFontClass}`}>
-          No response received. Please check your network connection or API configuration.
-        </div>
+        {isLoading ? (
+          <div className="flex items-center gap-1" aria-label={t("common.loading") || "加载中"}>
+            <span className="h-1.5 w-1.5 rounded-full bg-[var(--text-soft)] animate-pulse" />
+            <span
+              className="h-1.5 w-1.5 rounded-full bg-[var(--text-soft)] animate-pulse"
+              style={{ animationDelay: "150ms" }}
+            />
+            <span
+              className="h-1.5 w-1.5 rounded-full bg-[var(--text-soft)] animate-pulse"
+              style={{ animationDelay: "300ms" }}
+            />
+          </div>
+        ) : (
+          <div className={`text-[13px] text-[var(--text-muted)] leading-relaxed text-center ${serifFontClass}`}>
+            {t("characterChat.emptyReply") || "这条回复是空的，可以点重新生成试试。"}
+          </div>
+        )}
       </div>
+    );
+  }
+
+  /*
+   * 完整 HTML 文档走单独的 iframe（不注入片段、不跑流式脚本）。
+   *
+   * 这个分支**必须在所有 hook 之后**：它原来是写在四个 useEffect 前面的早退，
+   * 消息一旦从"片段"变成"完整文档"（或反过来），hook 数量就变了，React 会抛
+   * "Rendered more hooks than during the previous render"。功能上没变，只是位置挪对了。
+   */
+  if (isFullDoc) {
+    return (
+      <iframe
+        ref={frameRef}
+        // 不要加 allow-same-origin：它和 allow-scripts 一起会把这个文档送进本站 origin，
+        // 而那里面存着用户的 API Key。高度靠下面的 postMessage 协议调整。
+        sandbox="allow-scripts"
+        srcDoc={rawHtml}
+        onLoad={adjustHeightOnce}
+        style={{
+          width: "100%",
+          border: 0,
+          overflow: "auto",
+          height: "600px",
+          background: "transparent",
+          colorScheme: isLightTheme ? "light" : "dark",
+        }}
+      />
     );
   }
 

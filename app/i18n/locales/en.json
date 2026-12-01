@@ -435,6 +435,7 @@
     "loadingDialogue": "Loading dialogue...",
     "requestFailed": "Request Failed",
     "checkNetworkOrAPI": "Please check your network connection or API configuration",
+    "emptyReply": "This reply is empty - try regenerating it.",
     "missingConfig": "Not configured yet: {items}. Open the gear icon → Model settings to fill it in.",
     "userNameSetting": "Username",
     "openUserNameSetting": "Set Username"

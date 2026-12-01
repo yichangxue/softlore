@@ -18,6 +18,34 @@
 
 ---
 
+## v0.7.1 — 审查报告第二批修复
+
+接着 v0.7.0 的 P0，把报告里剩下的几类修掉了。
+
+### 崩溃风险
+
+- **`ChatHtmlBubble` 的条件 return 在 4 个 hook 之前**：消息一旦从"片段"变成"完整 HTML
+  文档"（或反过来），hook 数量就变，React 会抛 `Rendered more hooks than during the
+  previous render`。改成**所有 hook 先跑完、末尾再按 `isFullDoc` 分叉**，并给那个会覆写
+  iframe body 的 effect 加守卫（完整文档自带 body，不能再被片段覆盖）。
+  功能不变，只是位置挪对了——聊天/用户旅程/离线三套回归都重跑过。
+
+### 安全
+
+- **用户名 `.` / `..` 被放行**：用户名会被拿去做目录名（`data/users/<name>/`），
+  旧规则 `[A-Za-z0-9_.-]{2,32}` 恰好允许这两个值 —— 等于开了个路径穿越的口子。
+- **blob key `.` 被放行**：`/api/blobs/.` 能通，`.` 是"当前目录"本身，拼路径会落到意料之外。
+- 两者都补了后端测试（后端用例 17 → 18）。
+
+### 体验
+
+- **加载中不再喊"没收到回复"**：`showLoader` 的取值是 `isLoading || 内容为空`，
+  于是**还没生成完**的时候界面就在显示
+  "No response received. Please check your network connection or API configuration."
+  现在加载中是三个安静的脉冲点；真正空回复才提示"这条回复是空的，可以点重新生成"。
+
+---
+
 ## v0.7.0 — 五套主题 · 16 张角色卡 · 一轮严肃代码审查
 
 ### 主题：从 2 套变 5 套，深色整份重做

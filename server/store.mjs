@@ -127,8 +127,15 @@ export class FileStore {
   }
 
   static sanitizeBlobKey(key) {
-    // 只允许一层安全文件名，挡住 ../ 之类的路径穿越
-    if (typeof key !== "string" || !/^[A-Za-z0-9._-]{1,120}$/.test(key) || key.includes("..")) {
+    // 只允许一层安全文件名，挡住 ../ 之类的路径穿越。
+    // `.` 也要挡：它是"当前目录"本身，拿它拼路径等于指向 blobs 目录，
+    // 写/读都会落到意料之外的地方（旧的检查只排除了 `..`）。
+    if (
+      typeof key !== "string" ||
+      !/^[A-Za-z0-9._-]{1,120}$/.test(key) ||
+      key.includes("..") ||
+      key === "."
+    ) {
       const error = new Error("invalid blob key");
       error.statusCode = 400;
       throw error;

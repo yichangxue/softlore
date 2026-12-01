@@ -37,8 +37,18 @@ export function sessionExpiry() {
   return new Date(Date.now() + SESSION_TTL_MS).toISOString();
 }
 
+/**
+ * 用户名规则：2–32 位，只允许字母数字和 `_ . -`。
+ *
+ * 但要额外挡掉 `.` 和 `..`：它们在文件系统里是"当前目录/上级目录"，
+ * 而用户名会被拿去做目录名（`data/users/<name>/`）。放行 `..` 等于给了路径穿越的口子。
+ * 旧的字符类 `[A-Za-z0-9_.-]{2,32}` 恰好允许这两个值。
+ */
 export function isValidUsername(username) {
-  return typeof username === "string" && /^[A-Za-z0-9_.-]{2,32}$/.test(username);
+  if (typeof username !== "string") return false;
+  if (!/^[A-Za-z0-9_.-]{2,32}$/.test(username)) return false;
+  if (username === "." || username === "..") return false;
+  return true;
 }
 
 export function isValidPassword(password) {
