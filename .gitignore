@@ -64,3 +64,6 @@ android/build/
 android/app/build/
 android/app/src/main/assets/public/
 android/local.properties
+
+# Vercel 发布预算的本地台账（每台机器各自记）
+.vercel-budget.json

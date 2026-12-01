@@ -68,6 +68,7 @@ node scripts/verify-remote-source.mjs  #  6 项：远程角色市场（需按 DE
 | M4 导出 + 迁移 | ✅ | Markdown 导出（7 条单测）+ 本地↔服务器双向迁移（5 条单测，端到端 8/8） |
 | M5 部署 | ✅ | 后端镜像**已实测构建并运行**（189 MB，`/healthz` 200，集合/blob 读写通过）；前端 `web` 镜像需在有 NAT 的主机上构建（本机 WSL2 容器无出网）。见 [../DEPLOYMENT.md](../DEPLOYMENT.md) §10 |
 | M6 打磨 | 进行中 | 手机端布局审计 + 修掉齿轮压按钮；**APK 已能构建**（见 [../MOBILE-APK.md](../MOBILE-APK.md)） |
+| 发布 | ✅ | 自动部署**默认关闭**（ercel.json），重要更新手动发布；预算按滚动 24h 记（pnpm vercel:budget）。见 [../DEPLOYMENT.md](../DEPLOYMENT.md) §11 |
 | 依赖健康 | ✅ | [DEPENDENCY-HEALTH.md](./DEPENDENCY-HEALTH.md)：审计怎么读、修了什么、为什么不修 |
 | 本机环境 | ✅ | [../DEV-ENVIRONMENT.md](../DEV-ENVIRONMENT.md)：CMake/Ninja/MinGW/Clang/Android SDK 装在哪 |
 

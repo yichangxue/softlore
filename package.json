@@ -19,7 +19,8 @@
     "server": "node server/index.mjs",
     "server:test": "node --test server/test/",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "vercel:budget": "node scripts/vercel-budget.mjs"
   },
   "dependencies": {
     "@capacitor/android": "9.0.0",

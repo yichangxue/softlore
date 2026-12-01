@@ -194,9 +194,9 @@ $env:NODE_PATH="node_modules"; BASE=http://localhost:3126 node scripts/verify-re
 
 - 新仓库 <https://github.com/yichangxue/softlore> 已经建好并推完历史。
 - 旧仓库 `yichangxue/Narratium.ai` **已 archive（只读）**，不会再有推送，
-  所以之前用来"止血"的 `deploymentEnabled` 闸门已经没有必要，**`vercel.json` 已删除**。
-- 删除它很重要：`"deploymentEnabled": { "main": false }` 会**静默阻止部署**，
-  一旦把 Vercel 项目切到新仓库却忘了删，就会表现为"推了代码但什么都不发生"。
+  `vercel.json` 现在是有意保留的：按 §11 的策略，**自动部署默认关闭**，发布是手动动作。
+- 需要知道它的副作用：`"deploymentEnabled": { "main": false }` 会**静默阻止部署**，
+  表现为"推了代码但什么都不发生"。这是刻意的（见 §11），不是故障。
 
 ### 8.2 能不能把已有 Vercel 项目改成连新仓库？—— 可以
 
@@ -449,3 +449,77 @@ docker compose up -d --build
 docker run --rm -v softlore_softlore-data:/data -v "$PWD":/backup busybox \
   tar czf /backup/softlore-$(date +%F).tar.gz -C /data .
 ```
+
+
+## 11. 发布策略与预算（默认关闭自动部署）
+
+### 11.1 策略
+
+**开发期间 Vercel 自动部署默认关闭**，只在不重要的时候不用它；
+
+**重要更新才手动发布一次**。这样做有两个理由：
+
+1. 免费版（Hobby）是 **100 次部署 / 滚动 86400 秒**，见 §11.2；日常每次 push 都触发会很浪费；
+2. 开发中的中间状态不该出现在线上。
+
+实现方式：仓库根 `vercel.json`
+
+```json
+{ "git": { "deploymentEnabled": { "main": false } } }
+```
+
+推 main **不会**触发部署；要发布时**手动**来一下（二选一）：
+
+| 方式 | 操作 | 说明 |
+|---|---|---|
+| 面板 | Vercel → 项目 → Deployments → 目标提交 → **Redeploy** | 手动部署**不受** `deploymentEnabled` 限制 |
+| CLI | `vercel --prod` | 需要先 `vercel link` |
+
+> ⚠️ 注意：`deploymentEnabled` 只关掉 **main 分支**的自动部署。给其它分支开 PR 仍可能产生
+> **preview deployment**（未列出的分支默认是开启的），preview 也计入预算。
+> 本项目是 main-only 工作流，正常情况下不会碰到。
+
+### 11.2 预算到底怎么算（别按自然日算）
+
+Vercel 官方社区的说法：
+
+> "You are able to deploy 100 times every **86400 seconds** (1 day)...
+> It is every 86400 seconds window, so ideally should reset **1 day after the first
+> request in the previous window**."
+> —— <https://community.vercel.com/t/daily-build-limit-not-resetting-when-does-it-actually-reset/25659>
+
+所以它**不是"每天 0 点重置"，也不是 UTC 自然日**，而是**滚动 24 小时窗口**：
+如果你在一小时内把 100 次用光，就要再等 23 小时，不看你所在的时区。
+
+触发上限时的报错长这样：
+
+```
+Resource is limited - try again in 1 hour
+(more than 100, code: api-deployments-free-per-day)
+```
+
+### 11.3 记账脚本
+
+```bash
+pnpm vercel:budget           # 看最近 24 小时用了多少、下个名额什么时候释放
+node scripts/vercel-budget.mjs record   # 手动记一次发布
+node scripts/vercel-budget.mjs check    # 额度耗尽时退出码 1（可放进发布脚本前置检查）
+node scripts/vercel-budget.mjs reset    # 清空本地台账
+```
+
+两种数据来源：
+
+| 情况 | 数据来源 | 准确性 |
+|---|---|---|
+| 设了 `VERCEL_TOKEN` | 直接查 Vercel API（`/v6/deployments`） | **以线上为准**，含你在面板手动点的 Redeploy |
+| 没设 | 本地台账 `.vercel-budget.json`（已 gitignore） | 只记录"我们自己发起的"，面板手动部署**看不到** |
+
+建议：把 `VERCEL_TOKEN`（Vercel 账号 Settings → Tokens 生成）设成环境变量，
+这样 `pnpm vercel:budget` 反映的就是真实数字。
+
+### 11.4 和 §8 的关系
+
+- §8 讲**怎么换仓库 / 怎么临时暂停**；
+- 本节讲**长期策略**：闸门默认就关着，部署是"手动动作"而不是"推送副作用"。
+- 之前删除 `vercel.json` 是因为旧仓库要迁走；现在新仓库按这套策略把闸门**加回来了**，
+  并且是有意长期保留的——别再当成"忘了删的历史遗留"。
