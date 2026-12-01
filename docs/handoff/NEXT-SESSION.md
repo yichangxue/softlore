@@ -1,3 +1,41 @@
+# 接手入口（NEXT-SESSION）
+
+> 最近更新：v0.5.0 发布后。**先读这一节，再往下看历史。**
+
+## 当前状态速览
+
+| 项 | 值 |
+|---|---|
+| 版本 | **0.5.0**（`package.json` / `lib/version.ts` / android 三处一致） |
+| 线上 | <https://nai.pubowei.cn>（自定义域名；`*.vercel.app` 在本机网络被 SNI 层封锁） |
+| 仓库 | <https://github.com/yichangxue/softlore> |
+| APK | <https://github.com/yichangxue/softlore/releases/latest/download/softlore-debug.apk> |
+| Windows 桌面端 | <https://github.com/yichangxue/softlore/releases/latest/download/softlore-desktop.exe> |
+
+## 三条最容易踩的坑
+
+1. **`components/ModelSidebar.tsx` 有两个 `return`**（移动端 / 桌面端各一套 JSX）。
+   改任何 UI 前先 `grep -n "return (" `，否则只改到一半，桌面宽度下看不到效果。
+2. **`打开网站.cmd` 必须保持纯 ASCII**。它曾以 UTF-8 保存，而 cmd.exe 按 GBK 解析，
+   中文全变成乱码命令。启动器里不要写中文。
+3. **Vercel CLI 上传的是整个工作目录**，不只看 `.gitignore`。桌面端 exe 123 MB 会撞
+   100 MB 单文件上限，`.vercelignore` 必须排除 `desktop/dist` 等。
+
+## 网络限制（本机）
+
+- `api.vercel.com` 解析到不可达 IP → 用 `scripts/local-connect-proxy.mjs` 起本地代理再部署：
+  `$env:HTTPS_PROXY="http://127.0.0.1:8899"; npx vercel deploy --prod`
+- `*.vercel.app` 被封锁（DNS 污染 + SNI），**用自定义域名访问**
+- GitHub releases 直连偶发超时，重试即可
+
+## 下一步可做
+
+- 弹窗第三批（WorldBookEditor / PresetEditor / RegexScriptEditor / AccountModal）仍是"能用但未精修"
+- 桌面端无代码签名（SmartScreen 警告），要证书才能消
+- macOS / Linux 桌面端未打包（当前环境只能出 Windows 包）
+
+---
+
 # NEXT-SESSION · 接手入口
 
 > 跨工具/跨会话交接的**第一入口**。读完这一页就能开始干活；细节全在 `docs/handoff/` 与 `docs/` 下的专题文档里。
