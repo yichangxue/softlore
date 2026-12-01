@@ -8,7 +8,13 @@ FROM node:20.12-alpine AS builder
 
 # Pinned: the lockfile is resolved by this pnpm version, and pnpm >= 10 also
 # reads the dependency build-script policy from pnpm-workspace.yaml.
-RUN corepack enable && corepack prepare pnpm@12.14.0 --activate
+#
+# 不要换回 corepack：node:20.12-alpine 自带 corepack 0.25.2，
+# `corepack prepare pnpm@12.14.0 --activate` 会打印 "Preparing ... for immediate
+# activation..." 然后**什么也没装**，下一步 `pnpm install` 直接挂在
+# Cannot find module '/root/.cache/node/corepack/v1/pnpm/12.14.0/bin/pnpm.cjs'。
+# npm 全局安装是确定的，实测 pnpm 12.14.0 在 Node 20.12 上能跑。
+RUN npm install --global pnpm@12.14.0
 
 WORKDIR /app
 

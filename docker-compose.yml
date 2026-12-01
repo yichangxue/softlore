@@ -6,6 +6,10 @@
 # 静态站与后端同源部署时，反向代理可以把 /api 转给 server，前端把"服务器地址"
 # 填成 https://你的域名 即可（StorageSettingsModal 里填）。
 
+# 显式指定项目名，否则 compose 会用目录名（本仓库目录叫 Narratium），
+# 镜像和容器就会变成 narratium-web / narratium-server —— 项目已经改名 Softlore 了。
+name: softlore
+
 services:
   web:
     build:

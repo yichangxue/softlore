@@ -131,7 +131,7 @@ example.com {
 | `public/` 资源引用 | 静态扫描 44 处 `"/xxx.ext"` | ✅ 全部存在（并补上了缺失的 `og-image.jpg`） |
 | **Docker 镜像（后端）** | WSL2 Ubuntu 26.04 + Docker Engine 29.1.3：`docker compose build server` + `docker compose up -d server` | ✅ 镜像 189 MB；`/healthz` 经端口发布返回 `{"ok":true,"dataDir":"/data"}`；`docker compose exec` 容器内也正常；`down -v` 清理干净 |
 | **Docker 容器内的 API** | 注册 → 写集合 → 读回 → blob 上传下载 | ✅ 集合写入落盘为 `u-<用户>/collections/characters_record.json`（带缩进的 JSON）；blob 8 KB 往返 `cmp` 字节一致；`users.json` 里只有 salt + hash，无明文口令 |
-| Docker 镜像（前端 `web`） | `docker compose build web` | ⚠️ **未在本机验证** —— 该镜像需要在构建时 `pnpm install`，而这台机器的 WSL2 容器**没有出网**（见 §10 的说明）。在有 NAT 的 Linux 主机/云服务器上可正常构建 |
+| **Docker 镜像（前端）** | `docker compose build web`（WSL2 + Docker 29.1.3） | ✅ 257 MB，深链 `/character-cards`、`/character` 均 200。**首次构建暴露了一个真 bug**：`corepack prepare pnpm@12.14.0` 在 node:20.12-alpine 上静默失败，已改用 `npm i -g pnpm`（见 §10.2） |
 
 构建输出（供对照）：
 
@@ -308,53 +308,97 @@ location / { try_files $uri $uri.html $uri/ =404; }   # 静态导出必须这样
 
 ## 10. Docker 实测记录（2026-12-01）
 
-这一节记录**真的把容器跑起来**的结果，取代之前"未直接验证"的说法。
+这一节记录**真的把两个镜像都构建并跑起来**的结果。
 
-### 10.1 后端镜像：已验证
+### 10.1 结果总览
 
-```bash
-docker compose build server          # → softlore-server:test, 189 MB
-docker compose up -d server
-curl http://localhost:8787/healthz   # → {"ok":true,"dataDir":"/data"}
-docker compose down -v
+| 镜像 | 构建 | 体积 | 运行 |
+|---|---|---|---|
+| `softlore-server` | ✅ 39 秒 | 189 MB | ✅ `/healthz` → `{"ok":true,"dataDir":"/data"}` |
+| `softlore-web` | ✅ 8 分 23 秒（首次，含 `pnpm install` + `next build`） | 257 MB | ✅ `/`、`/character-cards`、`/character` 全部 HTTP 200 |
+
+`docker compose up -d` 同时起两个服务：web 的 3000 与 server 的 8787 都通，
+`docker compose down -v` 干净清理网络与卷。
+
+### 10.2 构建时抓到的真 bug：corepack 静默失败
+
+**这是验证的价值所在** —— 之前"未验证"的 Dockerfile，第一次真构建就挂了：
+
+```
+Error: Cannot find module '/root/.cache/node/corepack/v1/pnpm/12.14.0/bin/pnpm.cjs'
 ```
 
-通过 `docker compose exec` 在容器内部访问 `/healthz` 同样正常，说明不是端口发布的巧合。
+原因：`node:20.12-alpine` 自带 **corepack 0.25.2**，执行
+`corepack prepare pnpm@12.14.0 --activate` 时它打印 "Preparing ... for immediate
+activation..."，然后**什么也没装**——下一步 `pnpm install` 直接找不到模块。
 
-### 10.2 容器内 API 行为：已验证
+修法（已提交）：删掉 corepack，改成
+
+```dockerfile
+RUN npm install --global pnpm@12.14.0
+```
+
+实测 pnpm 12.14.0 在 Node 20.12 上完全能跑，且这条路径是确定的。
+
+**教训**：`corepack prepare` 的失败是**静默的**——它返回 0，只在下一步才炸。
+除非实际构建一次，否则永远发现不了。
+
+### 10.3 容器内 API 行为：已验证
 
 | 操作 | 结果 |
 |---|---|
 | `POST /api/register` | 201，返回 token；`/data/users.json` 里只有 **salt + hash**，没有明文 |
-| `PUT /api/collections/characters_record` | 204；落盘到 `/data/u-dockertest/collections/characters_record.json`（缩进过的 JSON，方便人看） |
+| `PUT /api/collections/characters_record` | 204；落盘到 `/data/u-dockertest/collections/characters_record.json`（缩进过的 JSON） |
 | `GET /api/collections/characters_record` | 读回内容与写入一致 |
 | `PUT /api/blobs/avatar-abc123.png`（8 KB 随机字节） | 204；`GET` 回来 `cmp` **字节一致** |
-| 健康检查 | `HEALTHCHECK` 在 start-period 后转为 `healthy` |
+| blob key 白名单 | 非 ASCII key（`avatar-测试.png`）返回 **404** —— 符合预期，路径白名单生效 |
+| `HEALTHCHECK` | start-period 之后转为 `healthy` |
 
-### 10.3 两个与容器有关、与项目无关的坑（本机环境）
+### 10.4 compose 项目名
 
-**① Docker Hub 直连超时**（国内链路）。需要配镜像加速：
+原 compose 没写 `name:`，项目名会取目录名（本仓库目录叫 `Narratium`），
+镜像就变成 `narratium-web` / `narratium-server`。已加：
+
+```yaml
+name: softlore
+```
+
+现在镜像与容器统一是 `softlore-*`。
+
+### 10.5 WSL2 里跑 Docker 的两个坑（与项目无关）
+
+**① Docker Hub 直连超时**（国内链路）。配镜像加速：
 
 ```json
 { "registry-mirrors": ["https://docker.1panel.live", "https://dockerproxy.net"] }
 ```
 
-**② WSL2 内核缺 `xt_addrtype`**，默认的 NAT 网桥起不来：
+**② 默认 NAT 网桥起不来，但用 legacy iptables 可以修好**
+
+现象：
 
 ```
-failed to add jump rules to ipv4 NAT table ... Extension addrtype revision 0 not supported
+failed to add jump rules to ipv4 NAT table
+iptables v1.8.11 (nf_tables): Extension addrtype revision 0 not supported, missing kernel module?
 ```
 
-绕法是 `dockerd --iptables=false --ip6tables=false`（桥接仍在，但没有 NAT）。后果：
+WSL2 内核（5.10.16.3-microsoft-standard-WSL2）里 **nft 后端用不了**，但 **legacy 后端可用**：
 
-- **可以**：`docker build`（Dockerfile 的 RUN 不需要外网）、`docker run`、端口发布、容器间通信；
-- **不能**：容器访问外网。所以 `web` 镜像（构建时要 `pnpm install`）在这台机器上造不出来，
-  但在云服务器上没问题。
+```bash
+update-alternatives --set iptables /usr/sbin/iptables-legacy
+update-alternatives --set ip6tables /usr/sbin/ip6tables-legacy
+sysctl -w net.ipv4.ip_forward=1
+# 然后正常启动 dockerd（不需要 --iptables=false）
+```
 
-**这是一台 Windows 上 WSL2 的局限，不是 compose 文件的问题。** 云服务器上的标准 Linux
-内核没有这个限制，`docker compose up -d --build` 一次就能起两个服务。
+切过去之后 `dockerd` 用默认参数就能起，**容器可以访问外网**
+（实测容器里 `fetch('https://registry.npmjs.org/next')` 返回 200），
+这也正是能构建 `web` 镜像的前提。
 
-### 10.4 云服务器上的最短路径
+> 上一版文档写的"容器不能出网、web 镜像造不出来"是因为当时用了
+> `--iptables=false` 的绕法。legacy 后端解决了这个问题，结论已更正。
+
+### 10.6 云服务器上的最短路径
 
 ```bash
 git clone git@github.com:yichangxue/softlore.git && cd softlore
@@ -362,8 +406,9 @@ export ALLOWED_ORIGINS=https://你的域名     # 别留默认的 *
 docker compose up -d --build
 ```
 
-数据在 `softlore-data` 卷里，备份：
+数据在 `softlore_softlore-data` 卷里，备份：
 
 ```bash
-docker run --rm -v softlore-data:/data -v "$PWD":/backup busybox tar czf /backup/softlore-$(date +%F).tar.gz -C /data .
+docker run --rm -v softlore_softlore-data:/data -v "$PWD":/backup busybox \
+  tar czf /backup/softlore-$(date +%F).tar.gz -C /data .
 ```
