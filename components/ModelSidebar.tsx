@@ -694,6 +694,17 @@ export default function ModelSidebar({ isOpen, toggleSidebar }: ModelSidebarProp
   if (isMobile && isOpen) {
     return (
       <div className="fixed inset-0 z-[9999] sl-scrim">
+
+        {/* 模型候选清单：全局唯一一份，所有模型输入框通过 list= 引用；
+            数据是内置的，不联网、不受 CORS 影响 */}
+        <datalist id="softlore-model-suggestions">
+          {catalogFor(baseUrl).map((entry) => (
+            <option key={entry.id} value={entry.id}>
+              {entry.label}
+            </option>
+          ))}
+        </datalist>
+
         <div className="relative w-full h-full bg-[var(--surface-2)] breathing-bg text-[var(--text)] flex flex-col">
           {/* Header with close button */}
           <div className="flex-shrink-0 flex justify-between items-center p-4 border-b border-[var(--border)] bg-gradient-to-r from-[var(--surface)] to-[var(--surface-2)]">
@@ -898,7 +909,27 @@ export default function ModelSidebar({ isOpen, toggleSidebar }: ModelSidebarProp
                       value={baseUrl}
                       onChange={(e) => setBaseUrl(e.target.value)}
                     />
-                    {/* baseUrl-hint */}'
+                    {/* 服务商快选：一键填好地址与默认模型 */}
+                    {llmType === "openai" && (
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {PROVIDER_PRESETS.map((preset) => (
+                          <button
+                            key={preset.key}
+                            type="button"
+                            onClick={() => {
+                              setBaseUrl(preset.baseUrl);
+                              if (!model || !model.trim()) setModel(preset.defaultModel);
+                            }}
+                            className="text-[10px] px-2 py-1 rounded-full border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--accent-strong)] transition-colors"
+                            title={preset.requiresProxy ? "需要勾选「通过自建服务器转发」" : preset.baseUrl}
+                          >
+                            {preset.label}
+                            {preset.requiresProxy ? " *" : ""}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    {/* baseUrl-hint */}
                     {llmType === "openai" && (
                       <div className="mt-2 space-y-2">
                         <p className={`text-[11px] leading-relaxed text-[var(--text-muted)] ${fontClass}`}>
@@ -924,7 +955,6 @@ export default function ModelSidebar({ isOpen, toggleSidebar }: ModelSidebarProp
                         </label>
                       </div>
                     )}
-'
                   </div>
 
                   {llmType === "openai" && (
@@ -1144,6 +1174,16 @@ export default function ModelSidebar({ isOpen, toggleSidebar }: ModelSidebarProp
       className={`h-full magic-border border-l border-[var(--border)] breathing-bg text-[var(--text)] transition-all duration-300 overflow-hidden ${isOpen ? "w-64" : "w-0"
       }`}
     >
+
+      {/* 模型候选清单：全局唯一一份，所有模型输入框通过 list= 引用；
+            数据是内置的，不联网、不受 CORS 影响 */}
+      <datalist id="softlore-model-suggestions">
+        {catalogFor(baseUrl).map((entry) => (
+          <option key={entry.id} value={entry.id}>
+            {entry.label}
+          </option>
+        ))}
+      </datalist>
       <div className={`w-64 h-full ${isOpen ? "opacity-100" : "opacity-0"} transition-opacity duration-300 overflow-y-auto fantasy-scrollbar`}>
         <div className="flex justify-between items-center p-3 border-b border-[var(--border)] bg-gradient-to-r from-[var(--surface)] to-[var(--surface-2)]">
           <h1 className={`text-base font-semibold text-[var(--text)] ${serifFontClass}`}>{t("modelSettings.title")}</h1>
@@ -1346,6 +1386,26 @@ export default function ModelSidebar({ isOpen, toggleSidebar }: ModelSidebarProp
                   value={baseUrl}
                   onChange={(e) => setBaseUrl(e.target.value)}
                 />
+                {/* 服务商快选 */}
+                {llmType === "openai" && (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {PROVIDER_PRESETS.map((preset) => (
+                      <button
+                        key={preset.key}
+                        type="button"
+                        onClick={() => {
+                          setBaseUrl(preset.baseUrl);
+                          if (!model || !model.trim()) setModel(preset.defaultModel);
+                        }}
+                        className="text-[10px] px-2 py-1 rounded-full border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--accent-strong)] transition-colors"
+                        title={preset.requiresProxy ? "需要勾选「通过自建服务器转发」" : preset.baseUrl}
+                      >
+                        {preset.label}
+                        {preset.requiresProxy ? " *" : ""}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 {llmType === "openai" && (
                   <label className={`mt-2 flex items-start gap-2 text-[10px] text-[var(--text-secondary)] cursor-pointer ${fontClass}`}>
                     <input
@@ -1378,10 +1438,15 @@ export default function ModelSidebar({ isOpen, toggleSidebar }: ModelSidebarProp
               <div className="mb-4 sm:mb-4 mb-3">
                 <div className="relative">
                   {llmType === "openai" && (
-                    <button 
-                      className={`bg-[#3e3a3a] hover:bg-[#534741] text-[#f4e8c1] font-normal py-1.5 px-2 sm:py-1.5 sm:px-2 py-1 px-1.5 text-xs sm:text-xs text-[10px] rounded-md border border-[#d1a35c] w-full transition-colors magical-text ${fontClass}`} 
-                      onClick={() => handleGetModelList(baseUrl, apiKey)}
-                    >{t("modelSettings.getModelList") || "Get Model List"}</button>
+                    <>
+                      <button 
+                        className={`bg-[#3e3a3a] hover:bg-[#534741] text-[#f4e8c1] font-normal py-1.5 px-2 sm:py-1.5 sm:px-2 py-1 px-1.5 text-xs sm:text-xs text-[10px] rounded-md border border-[#d1a35c] w-full transition-colors magical-text ${fontClass}`} 
+                        onClick={() => handleGetModelList(baseUrl, apiKey)}
+                      >{t("modelSettings.getModelList") || "Get Model List"}</button>
+                      {modelListErrorMsg && (
+                        <p className="mt-2 text-[11px] leading-relaxed text-[var(--danger)]">{modelListErrorMsg}</p>
+                      )}
+                    </>
                   )}
                   
                   {getModelListSuccess && (

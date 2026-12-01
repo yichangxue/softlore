@@ -1,0 +1,58 @@
+{
+  "name": "softlore-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Softlore Windows desktop shell (Electron) — loads the static web export and makes OpenCode Go reachable by patching request/response headers.",
+  "main": "main.js",
+  "author": "Softlore",
+  "license": "MIT",
+  "scripts": {
+    "prepare:webroot": "node scripts/prepare-webroot.mjs",
+    "start": "electron .",
+    "selftest": "electron . --self-test",
+    "dist": "node scripts/prepare-webroot.mjs && electron-builder --win portable nsis",
+    "dist:portable": "node scripts/prepare-webroot.mjs && electron-builder --win portable"
+  },
+  "devDependencies": {
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "ai.softlore.desktop",
+    "productName": "Softlore",
+    "asar": true,
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "lib/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "webroot",
+        "to": "webroot"
+      }
+    ],
+    "win": {
+      "target": [
+        "portable",
+        "nsis"
+      ],
+      "icon": "../out/icon.ico"
+    },
+    "portable": {
+      "artifactName": "Softlore-${version}-portable.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "Softlore-${version}-setup.exe",
+      "shortcutName": "Softlore"
+    }
+  }
+}

@@ -69,3 +69,10 @@ android/local.properties
 .vercel-budget.json
 
 .env*
+
+# Electron 桌面端（desktop/）：依赖、打包产物、构建前拷贝的网页导出、自测截图都不提交
+/desktop/node_modules/
+/desktop/dist/
+/desktop/webroot/
+/desktop/artifacts/
+/desktop/npm-debug.log*
