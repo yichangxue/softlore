@@ -514,8 +514,46 @@ node scripts/vercel-budget.mjs reset    # 清空本地台账
 | 设了 `VERCEL_TOKEN` | 直接查 Vercel API（`/v6/deployments`） | **以线上为准**，含你在面板手动点的 Redeploy |
 | 没设 | 本地台账 `.vercel-budget.json`（已 gitignore） | 只记录"我们自己发起的"，面板手动部署**看不到** |
 
-建议：把 `VERCEL_TOKEN`（Vercel 账号 Settings → Tokens 生成）设成环境变量，
-这样 `pnpm vercel:budget` 反映的就是真实数字。
+### 11.4 配置 Vercel token（一次即可）
+
+不想看文档也行，脚本自带说明：
+
+```bash
+pnpm vercel:budget setup
+```
+
+**① 创建 token**
+
+1. 打开 <https://vercel.com/account/tokens>（头像 → Settings → Tokens）
+2. **Create**，名字随意，例如 `softlore-budget`
+3. **Scope** 三选一：
+
+   | Scope | 范围 | 建议 |
+   |---|---|---|
+   | Full Account | 整个个人账号 | 本项目够用、最省事 |
+   | Team / All Projects | 团队下所有项目 | 有多团队时 |
+   | 某个 Project | 只限 softlore | 最安全（2026-07 起支持） |
+
+4. **Expiration** 选个期限（如 90 天），到期前记得换
+5. Create 后**立刻复制**——关掉页面就看不到明文了
+
+**② 存起来（脚本按这个顺序找）**
+
+| 顺序 | 位置 | 说明 |
+|---|---|---|
+| 1 | 环境变量 `VERCEL_TOKEN` | 临时 / CI 用 |
+| 2 | 文件 `~/.dsh/vercel-token.txt` | **推荐**，与 GitHub token 同一套习惯；文件里就一行 token |
+
+**③ 验证**
+
+```bash
+pnpm vercel:budget
+```
+
+看到 `数据来源 : Vercel API（线上真实数据）` 就说明接通了。
+如果看到 `403：token 无权访问该项目`，就是 scope 没覆盖到 softlore。
+
+> token 只在本地用，**不要提交进仓库**；`.vercel-token.txt` 不在仓库里，不会被误推。
 
 ### 11.4 和 §8 的关系
 
