@@ -573,3 +573,62 @@ pnpm vercel:budget
 - 本节讲**长期策略**：闸门默认就关着，部署是"手动动作"而不是"推送副作用"。
 - 之前删除 `vercel.json` 是因为旧仓库要迁走；现在新仓库按这套策略把闸门**加回来了**，
   并且是有意长期保留的——别再当成"忘了删的历史遗留"。
+
+## 12. 本地打开网站（最省事的方式）
+
+```powershell
+pnpm local          # 起静态服务并自动打开浏览器 → http://localhost:4173
+```
+
+或者**双击仓库根目录的 `打开网站.cmd`**（桌面上也有一个「Softlore 本地预览」快捷方式）。
+
+它做三件事：
+
+1. `out/` 不存在就自动 `pnpm build`；
+2. 起一个零依赖静态服务器（`scripts/serve-local.mjs`）；
+3. 打开默认浏览器。
+
+不用 `npx serve` 的原因：静态导出每个路由是独立 HTML，`serve -s` 会把深链全打回首页
+（这个坑踩过），而且 `npx` 需要联网拉包。
+
+## 13. 线上部署记录
+
+2026-12-01 用 Vercel CLI 部署成功（项目 `softlore`，已关联 GitHub 仓库）：
+
+| 项 | 值 |
+|---|---|
+| 生产地址 | <https://softlore.vercel.app> |
+| 部署专属 | `https://softlore-2w9yawykp-yichangxueya.vercel.app` |
+| 状态 | `READY`（Vercel API 确认） |
+| 构建 | 2 分钟，`✓ Generating static pages (6/6)` |
+
+### ⚠️ 这台机器访问不了 `*.vercel.app`
+
+实测结论（三条独立证据）：
+
+- 系统 DNS 返回 `174.36.196.242`，而 DoH（doh.pub）返回真实 IP `216.198.79.131` / `64.29.17.131`
+  → **DNS 污染**
+- 用真实 IP `--resolve` 直连：**000**（超时）
+- 试 Vercel 自有 CDN 边缘 IP（`64.239.123.x`、`76.76.21.x`）：**全部 000**
+
+同时 `vercel.com` 本身是 **200**。所以是**针对 `*.vercel.app` 主机名的封锁**（SNI 层）。
+
+**能用的做法**：挂代理/VPN、用手机流量试、或绑自己的域名（换掉 `*.vercel.app` 这个 SNI）。
+**不能用**：改 hosts（封的是主机名不是 IP，而且 hosts 也需要管理员权限）。
+
+日常自用建议直接用 §12 的本地预览——数据本来就在浏览器本地，功能完全一样。
+
+### 部署命令（本机网络需要代理）
+
+这台机器 `api.vercel.com` 也不通（解析到 76.76.21.21，不可达）。可用仓库自带的小代理绕过：
+
+```powershell
+# 终端 1：起代理（把 api.vercel.com 转到可达的 CDN IP）
+node scripts/local-connect-proxy.mjs --port 8899
+
+# 终端 2：部署
+$env:HTTPS_PROXY="http://127.0.0.1:8899"
+npx vercel deploy --prod --yes --token $env:VERCEL_TOKEN
+```
+
+> 这个代理只监听 127.0.0.1、不做鉴权、只在当前会话用，**不要设成系统代理**。

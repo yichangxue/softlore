@@ -11,6 +11,7 @@
     "dev": "next dev --turbopack",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
+    "local": "node scripts/serve-local.mjs",
     "pake-linux": "pake out/index.html --name softlore --use-local-file --icon ./public/icon.png",
     "pake-mac": "pake out/index.html --name Softlore --use-local-file --icon ./public/icon.icns --multi-arch",
     "pake-win": "pake out/index.html --name Softlore --use-local-file --icon ./public/icon.ico",
