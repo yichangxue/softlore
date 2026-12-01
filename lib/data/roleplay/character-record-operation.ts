@@ -1,4 +1,4 @@
-import { readData, writeData, CHARACTERS_RECORD_FILE } from "@/lib/data/local-storage";
+import { readData, writeData, CHARACTERS_RECORD_FILE, deleteBlob } from "@/lib/data/local-storage";
 import { RawCharacterData } from "@/lib/models/rawdata-model";
 import { LocalCharacterDialogueOperations } from "@/lib/data/roleplay/character-dialogue-operation";
 
@@ -70,6 +70,19 @@ export class LocalCharacterRecordOperations {
     await writeData(CHARACTERS_RECORD_FILE, filteredCharacterRecords);
     
     await LocalCharacterDialogueOperations.deleteDialogueTree(characterId);
+
+    /*
+     * 顺手把头像也删掉。
+     *
+     * 头像存成 `${characterId}.png` 的 blob，以前只删记录和对话树，图片一直留着——
+     * 删得越多，孤儿图片越多，备份文件也跟着变大，而用户完全看不到这些残留。
+     * 删 blob 失败不该让整个删除失败（记录已经删了），所以包一层 try。
+     */
+    try {
+      await deleteBlob(`${characterId}.png`);
+    } catch (error) {
+      console.warn("删除角色头像失败（不影响角色删除）:", error);
+    }
     
     return true;
   }

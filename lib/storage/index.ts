@@ -15,6 +15,26 @@ import type { StorageAdapter, StorageMode } from "@/lib/storage/types";
 const MODE_KEY = "storageMode";
 
 let cached: StorageAdapter | null = null;
+/** 缓存的是"哪一套配置"构造出来的适配器——配置一变就重建。 */
+let cachedKey: string | null = null;
+
+/**
+ * 当前配置的身份串。
+ *
+ * 为什么需要它：适配器里带着**服务器地址和登录令牌**。原来只缓存实例、不看配置，
+ * 于是「登出后换一个账号登录」或「换一台服务器」时，拿到的还是旧适配器、
+ * 旧令牌——读写都会落到上一个人的数据上。这类问题不报错，只会让人觉得"数据乱了"。
+ *
+ * 把地址和令牌一起做进 key，配置一变自然重建，调用点一行都不用改。
+ */
+function storageKey(): string {
+  const mode = getStorageMode();
+  if (mode === "server") {
+    const config = getServerConfig();
+    return `server|${config.baseUrl}|${config.token}`;
+  }
+  return "local";
+}
 
 export function getStorageMode(): StorageMode {
   if (typeof window === "undefined") return "local";
@@ -26,10 +46,22 @@ export function setStorageMode(mode: StorageMode): void {
   if (typeof window === "undefined") return;
   localStorage.setItem(MODE_KEY, mode);
   cached = null;
+  cachedKey = null;
+}
+
+/** 手动失效缓存：登录/登出/换服务器之后调用（配置本身变化时也会自动失效）。 */
+export function invalidateStorageCache(): void {
+  cached = null;
+  cachedKey = null;
 }
 
 export function getStorage(): StorageAdapter {
-  if (cached) return cached;
+  const key = storageKey();
+  if (cached && cachedKey === key) return cached;
+
+  // 配置变了（换账号、换服务器、换后端）→ 丢掉旧实例重新构造
+  cached = null;
+  cachedKey = null;
 
   const mode = getStorageMode();
   if (mode === "server") {
@@ -39,10 +71,12 @@ export function getStorage(): StorageAdapter {
       throw new Error("已选择服务器存储，但还没有连接服务器（缺地址或登录令牌）。");
     }
     cached = new ServerStorageAdapter(config);
+    cachedKey = key;
     return cached;
   }
 
   cached = new LocalStorageAdapter();
+  cachedKey = key;
   return cached;
 }
 
