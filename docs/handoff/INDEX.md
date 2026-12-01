@@ -21,6 +21,7 @@
 
 | 文档 | 内容 |
 |---|---|
+| [DEPENDENCY-HEALTH.md](./DEPENDENCY-HEALTH.md) | **依赖体检**：pnpm audit 结果怎么读、哪些是真风险、哪些是构建期噪音、为什么不修 |
 | [../DEPLOYMENT.md](../DEPLOYMENT.md) | **部署总纲**：Vercel / Docker / 静态托管三条路 + 实测记录 + 已知风险 |
 | [../VERCEL_DEPLOYMENT.md](../VERCEL_DEPLOYMENT.md) | 原 Vercel 指南（已就地修正输出目录写法） |
 | [../GETTING_STARTED.md](../GETTING_STARTED.md) | 原快速开始（仍是上游口径，待按新项目名重写） |
