@@ -96,7 +96,7 @@ export default function RegexScriptEntryEditor({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+    <div className="fixed inset-0 sl-scrim flex items-center justify-center z-50 p-4">
       <div 
         ref={modalRef}
         className="bg-gradient-to-br from-[#1a1816] via-[#252220] to-[#1a1816] rounded-xl p-5 w-full max-w-2xl border border-[#534741]/60 shadow-2xl shadow-black/30 relative overflow-hidden"

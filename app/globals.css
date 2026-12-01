@@ -30,6 +30,16 @@
   --surface-hover: #fdf2f8;
   --overlay: rgba(61, 52, 80, 0.32);
 
+  /* ---- 语义层：弹窗遮罩 ----
+   * 浅色下遮罩要「亮而不糊」：把透明度压到 0.18 左右 + 一点点模糊，
+   * 背后的樱花/卡片还看得见，正文也压得住。原来那层 rgba(0,0,0,.7) 太黑。
+   * 深色主题沿用原来的深遮罩（见下方 [data-theme="dark"]）。 */
+  --overlay-scrim: rgba(80, 60, 90, 0.18);
+  --overlay-scrim-strong: rgba(80, 60, 90, 0.3);
+  /* 新手引导那圈径向高亮里的实心部分：再淡一档，洞口外也不要糊死 */
+  --overlay-scrim-solid: rgba(80, 60, 90, 0.22);
+  --overlay-scrim-blur: 4px;
+
   /* ---- 语义层：描边 ---- */
   --border: #f1e5f2;
   --border-strong: #e4d4ec;
@@ -104,6 +114,12 @@
   --surface-3: #272132;
   --surface-hover: #2c2539;
   --overlay: rgba(8, 6, 12, 0.68);
+
+  /* 深色主题保留原来的深遮罩，只把色相往紫调挪一点，和暗金面板不打架 */
+  --overlay-scrim: rgba(8, 6, 12, 0.68);
+  --overlay-scrim-strong: rgba(8, 6, 12, 0.82);
+  --overlay-scrim-solid: rgba(0, 0, 0, 0.8);
+  --overlay-scrim-blur: 6px;
 
   --border: #362f46;
   --border-strong: #453b58;
@@ -317,6 +333,51 @@ input[type="text"]:-webkit-autofill {
     border: 1px solid var(--border);
     border-radius: 1.5rem;
     box-shadow: var(--shadow-lg);
+  }
+
+  /* ---- 弹窗三件套：遮罩 / 主体 / 标题 ----
+   * 弹窗上这批类只做「外观」，不碰布局（定位、层级仍由组件里的 Tailwind 管），
+   * 免得改主题把弹窗的居中、动画搞坏。 */
+
+  /* 遮罩：浅色=明亮柔和（看得见背景樱花），深色=深压暗 */
+  .sl-scrim {
+    background-color: var(--overlay-scrim);
+    -webkit-backdrop-filter: blur(var(--overlay-scrim-blur)) saturate(115%);
+    backdrop-filter: blur(var(--overlay-scrim-blur)) saturate(115%);
+  }
+
+  .sl-scrim-strong {
+    background-color: var(--overlay-scrim-strong);
+    -webkit-backdrop-filter: blur(calc(var(--overlay-scrim-blur) + 2px)) saturate(115%);
+    backdrop-filter: blur(calc(var(--overlay-scrim-blur) + 2px)) saturate(115%);
+  }
+
+  /* 只要模糊、不要底色：给「自己画背景」的遮罩用（新手引导的径向高亮） */
+  .sl-backdrop-blur {
+    -webkit-backdrop-filter: blur(var(--overlay-scrim-blur)) saturate(115%);
+    backdrop-filter: blur(var(--overlay-scrim-blur)) saturate(115%);
+  }
+
+  /* 弹窗主体：白底 + 大圆角 + 柔和阴影 */
+  .sl-modal {
+    background-color: var(--surface);
+    background-image: var(--grad-surface);
+    border: 1px solid var(--border);
+    border-radius: 1.5rem;
+    box-shadow: var(--shadow-lg);
+    color: var(--text);
+  }
+
+  /* 弹窗里的分区小卡片：沿用已有的 .sl-surface-2，不重复造一个类 */
+
+  .sl-modal-title {
+    color: var(--text);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .sl-modal-muted {
+    color: var(--text-muted);
   }
 
   .sl-surface-2 {

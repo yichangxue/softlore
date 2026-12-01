@@ -95,7 +95,7 @@ export default function UserNameSettingModal({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="absolute inset-0 backdrop-blur-sm"
+            className="absolute inset-0 sl-scrim"
             onClick={onClose}
           />
           <motion.div
@@ -104,7 +104,7 @@ export default function UserNameSettingModal({
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.9 }}
             transition={{ type: "spring", damping: 20, stiffness: 300 }}
-            className="fantasy-bg bg-opacity-75 border border-[#534741] rounded-lg shadow-lg p-4 sm:p-8 w-full max-w-sm sm:max-w-md relative z-10 backdrop-filter backdrop-blur-sm mx-4"
+            className="sl-modal p-5 sm:p-8 w-full max-w-sm sm:max-w-md relative z-10 mx-4"
           >
             <button 
               onClick={onClose}

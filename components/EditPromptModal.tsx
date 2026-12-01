@@ -108,7 +108,7 @@ const EditPromptModal = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center animate-fadeIn">
-      <div className="absolute inset-0 bg-opacity-70 backdrop-blur-md"></div>
+      <div className="absolute inset-0 sl-scrim"></div>
       <div className={`bg-[#1e1c1b] bg-opacity-85 border border-[#534741] rounded-lg shadow-xl p-6 w-full max-w-lg transform transition-all duration-300 animate-slideUp relative z-10 ${serifFontClass}`}>
         <h3 className="text-xl font-medium text-[#e9c08d] mb-4">
           {t("preset.editPrompt")} - {prompt.name}

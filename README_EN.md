@@ -9,6 +9,8 @@
 A local-first AI roleplay and companionship app.
 Your data can stay on this device, or live on a server you own.
 
+**Try it online**: <https://nai.pubowei.cn>
+
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 [![Next.js 15](https://img.shields.io/badge/Next.js-15-000)](https://nextjs.org)
 [![PWA](https://img.shields.io/badge/PWA-ready-5a0fc8)](#install-on-your-phone)

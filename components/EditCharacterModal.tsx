@@ -138,12 +138,12 @@ const EditCharacterModal: React.FC<EditCharacterModalProps> = ({
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 backdrop-blur-sm"
+            className="fixed inset-0 sl-scrim"
             onClick={onClose}
           />
           <motion.div
@@ -151,16 +151,17 @@ const EditCharacterModal: React.FC<EditCharacterModalProps> = ({
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0.9, opacity: 0 }}
             transition={{ type: "spring", damping: 20, stiffness: 300 }}
-            className="relative w-full max-w-4xl bg-[#1a1816] border border-[#534741] rounded-lg shadow-xl z-10 overflow-hidden"
+            className="sl-modal relative w-full max-w-4xl z-10 overflow-hidden"
           >
-            <div className="absolute top-2 right-2 z-20">
+            <div className="absolute top-3 right-3 z-20">
               <button
                 onClick={(e) => {trackButtonClick("EditCharacterModal", "关闭编辑角色");onClose();}}
-                className="text-[#a18d6f] hover:text-[#eae6db] transition-colors bg-[#1a1816] rounded-full p-1"
+                aria-label={t("editCharacterModal.cancel")}
+                className="text-[var(--text-soft)] hover:text-[var(--accent-strong)] transition-colors bg-[var(--surface)] hover:bg-[var(--surface-hover)] rounded-full p-1.5 shadow-[var(--shadow-sm)]"
               >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
-                  className="h-6 w-6"
+                  className="h-5 w-5"
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
@@ -181,20 +182,20 @@ const EditCharacterModal: React.FC<EditCharacterModalProps> = ({
                   {characterData.avatar_path ? (
                     <CharacterAvatarBackground avatarPath={characterData.avatar_path} />
                   ) : (
-                    <div className="w-full h-full min-h-[500px] flex items-center justify-center bg-[#252220]">
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-32 w-32 text-[#534741]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <div className="w-full h-full min-h-[500px] flex items-center justify-center bg-[var(--surface-2)]">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-32 w-32 text-[var(--border-strong)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                       </svg>
                     </div>
                   )}
-                  <div className={`absolute bottom-4 w-full text-center text-[#eae6db] ${serifFontClass} text-xl magical-text`}>
+                  <div className={`absolute bottom-4 w-full text-center text-[var(--text)] ${serifFontClass} text-xl magical-text drop-shadow-sm`}>
                     {name || characterData.name}
                   </div>
                 </div>
               </div>
               
-              <div className="md:w-3/5 lg:w-2/3 bg-[#1a1816] p-6">
-                <h2 className={`text-xl font-semibold text-[#eae6db] magical-text mb-6 ${serifFontClass}`}>
+              <div className="md:w-3/5 lg:w-2/3 bg-[var(--surface)] p-6">
+                <h2 className={`sl-modal-title text-xl mb-6 ${serifFontClass}`}>
                   {t("editCharacterModal.title")}
                 </h2>
                 
@@ -202,7 +203,7 @@ const EditCharacterModal: React.FC<EditCharacterModalProps> = ({
                   <div>
                     <label
                       htmlFor="character-name"
-                      className={`block text-sm font-medium text-[#c0a480] mb-2 ${fontClass}`}
+                      className={`block text-sm font-medium text-[var(--text-muted)] mb-2 ${fontClass}`}
                     >
                       {t("editCharacterModal.name")}
                     </label>
@@ -211,7 +212,7 @@ const EditCharacterModal: React.FC<EditCharacterModalProps> = ({
                       id="character-name"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      className={`w-full bg-[#252220] border border-[#534741] rounded p-3 text-[#eae6db] focus:outline-none focus:ring-1 focus:ring-[#c0a480] ${fontClass}`}
+                      className={`sl-input ${fontClass}`}
                       required
                     />
                   </div>
@@ -219,7 +220,7 @@ const EditCharacterModal: React.FC<EditCharacterModalProps> = ({
                   <div>
                     <label
                       htmlFor="character-personality"
-                      className={`block text-sm font-medium text-[#c0a480] mb-2 ${fontClass}`}
+                      className={`block text-sm font-medium text-[var(--text-muted)] mb-2 ${fontClass}`}
                     >
                       {t("editCharacterModal.personality")}
                     </label>
@@ -228,14 +229,14 @@ const EditCharacterModal: React.FC<EditCharacterModalProps> = ({
                       value={personality}
                       onChange={(e) => setPersonality(e.target.value)}
                       rows={3}
-                      className={`w-full bg-[#252220] border border-[#534741] rounded p-3 text-[#eae6db] focus:outline-none focus:ring-1 focus:ring-[#c0a480] ${fontClass}`}
+                      className={`sl-input resize-y ${fontClass}`}
                     />
                   </div>
               
                   <div>
                     <label
                       htmlFor="character-scenario"
-                      className={`block text-sm font-medium text-[#c0a480] mb-2 ${fontClass}`}
+                      className={`block text-sm font-medium text-[var(--text-muted)] mb-2 ${fontClass}`}
                     >
                       {t("editCharacterModal.scenario")}
                     </label>
@@ -244,14 +245,14 @@ const EditCharacterModal: React.FC<EditCharacterModalProps> = ({
                       value={scenario}
                       onChange={(e) => setScenario(e.target.value)}
                       rows={3}
-                      className={`w-full bg-[#252220] border border-[#534741] rounded p-3 text-[#eae6db] focus:outline-none focus:ring-1 focus:ring-[#c0a480] ${fontClass}`}
+                      className={`sl-input resize-y ${fontClass}`}
                     />
                   </div>
               
                   <div>
                     <label
                       htmlFor="character-first-message"
-                      className={`block text-sm font-medium text-[#c0a480] mb-2 ${fontClass}`}
+                      className={`block text-sm font-medium text-[var(--text-muted)] mb-2 ${fontClass}`}
                     >
                       {t("editCharacterModal.firstMessage")}
                     </label>
@@ -260,14 +261,14 @@ const EditCharacterModal: React.FC<EditCharacterModalProps> = ({
                       value={firstMessage}
                       onChange={(e) => setFirstMessage(e.target.value)}
                       rows={3}
-                      className={`w-full bg-[#252220] border border-[#534741] rounded p-3 text-[#eae6db] focus:outline-none focus:ring-1 focus:ring-[#c0a480] ${fontClass}`}
+                      className={`sl-input resize-y ${fontClass}`}
                     />
                   </div>
               
                   <div>
                     <label
                       htmlFor="character-creator-comment"
-                      className={`block text-sm font-medium text-[#c0a480] mb-2 ${fontClass}`}
+                      className={`block text-sm font-medium text-[var(--text-muted)] mb-2 ${fontClass}`}
                     >
                       {t("editCharacterModal.creatorComment")}
                     </label>
@@ -276,15 +277,15 @@ const EditCharacterModal: React.FC<EditCharacterModalProps> = ({
                       value={creatorComment}
                       onChange={(e) => setCreatorComment(e.target.value)}
                       rows={3}
-                      className={`w-full bg-[#252220] border border-[#534741] rounded p-3 text-[#eae6db] focus:outline-none focus:ring-1 focus:ring-[#c0a480] ${fontClass}`}
+                      className={`sl-input resize-y ${fontClass}`}
                     />
                   </div>
 
-                  <div className="flex justify-end space-x-4 pt-4">
+                  <div className="flex justify-end items-center gap-3 pt-4">
                     <button
                       type="button"
                       onClick={(e) => {trackButtonClick("EditCharacterModal", "关闭编辑角色");onClose();}}
-                      className={`text-[#8a8a8a] hover:text-[#f4e8c1] transition-colors duration-300 ${serifFontClass}`}
+                      className={`sl-btn px-4 py-2 ${serifFontClass}`}
                     >
                       {t("editCharacterModal.cancel")}
                     </button>
@@ -292,10 +293,10 @@ const EditCharacterModal: React.FC<EditCharacterModalProps> = ({
                       type="submit"
                       disabled={isLoading}
                       onClick={(e) => {trackButtonClick("EditCharacterModal", "保存编辑角色");onClose();}}
-                      className={`text-amber-400 hover:text-amber-300 transition-colors duration-300 ${serifFontClass}`}
+                      className={`sl-btn sl-btn-accent px-4 py-2 disabled:opacity-50 ${serifFontClass}`}
                     >
                       {isLoading ? (
-                        <div className="h-5 w-5 border-2 border-[#1a1816] border-t-transparent rounded-full animate-spin"></div>
+                        <div className="h-4 w-4 border-2 border-current border-t-transparent rounded-full animate-spin"></div>
                       ) : (
                         t("editCharacterModal.save")
                       )}

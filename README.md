@@ -9,6 +9,8 @@
 一个本地优先的 AI 角色扮演 / 情感陪伴应用。
 数据可以只留在这台设备，也可以放回你自己的服务器。
 
+**在线体验**：<https://nai.pubowei.cn>（也可以下载 Android 版，见下方「装到手机上」）
+
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 [![Next.js 15](https://img.shields.io/badge/Next.js-15-000)](https://nextjs.org)
 [![PWA](https://img.shields.io/badge/PWA-ready-5a0fc8)](#装到手机上)

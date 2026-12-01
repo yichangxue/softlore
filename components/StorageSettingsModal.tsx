@@ -151,7 +151,7 @@ export default function StorageSettingsModal({ isOpen, onClose }: StorageSetting
 
   return (
     <div className="fixed inset-0 z-[9998] flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-[var(--overlay)] backdrop-blur-sm" onClick={onClose} />
+      <div className="absolute inset-0 sl-scrim" onClick={onClose} />
 
       <div className="sl-panel relative z-10 w-full max-w-lg rounded-3xl border border-[var(--border)] p-5 shadow-[var(--shadow-lg)]">
         <div className="mb-4 flex items-center justify-between">

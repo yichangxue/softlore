@@ -162,7 +162,7 @@ export default function PresetInfoModal({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+            className="absolute inset-0 sl-scrim"
             onClick={onClose}
           />
           <motion.div
@@ -171,7 +171,7 @@ export default function PresetInfoModal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.9, y: 20 }}
             transition={{ type: "spring", damping: 20, stiffness: 300 }}
-            className="fantasy-bg bg-opacity-75 border border-[#534741] rounded-xl shadow-2xl p-4 sm:p-6 w-full max-w-lg relative z-10 backdrop-filter backdrop-blur-sm mx-4 max-h-[85vh] overflow-hidden"
+            className="sl-modal p-4 sm:p-6 w-full max-w-lg relative z-10 mx-4 max-h-[85vh] overflow-hidden"
           >
             {/* Close button */}
             <button 

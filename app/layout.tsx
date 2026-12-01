@@ -9,6 +9,28 @@ import { ThemeProvider } from "@/contexts/ThemeContext";
 import { SoundProvider } from "@/contexts/SoundContext";
 import GoogleAnalytics from "@/components/GoogleAnalytics";
 import { Analytics } from "@vercel/analytics/react";
+import { Toaster } from "react-hot-toast";
+
+/**
+ * react-hot-toast 的全局外观：跟着主题变量走。
+ * 这个 Toaster 之前一直没挂载过，编辑器里的 toast.success/error 其实都不显示，
+ * 这里补上一个，顺便把配色接进 --surface / --text / --border。
+ */
+const TOAST_OPTIONS = {
+  duration: 3500,
+  style: {
+    background: "var(--surface)",
+    color: "var(--text)",
+    border: "1px solid var(--border)",
+    borderRadius: "1rem",
+    boxShadow: "var(--shadow-lg)",
+    fontSize: "0.875rem",
+    padding: "0.75rem 1rem",
+  },
+  success: { iconTheme: { primary: "var(--success)", secondary: "var(--surface)" } },
+  error: { iconTheme: { primary: "var(--danger)", secondary: "var(--surface)" } },
+  loading: { iconTheme: { primary: "var(--accent-2-strong)", secondary: "var(--surface)" } },
+};
 
 /**
  * 首屏防闪烁：在 <body> 最开始同步跑一遍，把 data-theme 定下来。
@@ -123,6 +145,7 @@ export default function RootLayout({
             </LanguageProvider>
           </SoundProvider>
         </ThemeProvider>
+        <Toaster position="top-center" toastOptions={TOAST_OPTIONS} />
         {/* Vercel Analytics only works when deployed on Vercel; enable it
             explicitly so self-hosted deployments do not emit 404s. */}
         {process.env.NEXT_PUBLIC_VERCEL_ANALYTICS === "enabled" && <Analytics />}

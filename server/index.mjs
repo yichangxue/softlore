@@ -26,6 +26,7 @@ import {
   sessionExpiry,
   verifyPassword,
 } from "./auth.mjs";
+import { handleProxy, upstreamBase } from "./proxy.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8787);
@@ -48,7 +49,7 @@ function corsHeaders(request) {
   return {
     "Access-Control-Allow-Origin": allowAll ? "*" : allowed ? origin : "null",
     "Access-Control-Allow-Methods": "GET,POST,PUT,DELETE,OPTIONS",
-    "Access-Control-Allow-Headers": "Authorization,Content-Type",
+    "Access-Control-Allow-Headers": "Authorization,Content-Type, x-softlore-session, x-upstream-key",
     "Access-Control-Max-Age": "86400",
     Vary: "Origin",
   };
@@ -101,6 +102,15 @@ async function readJsonBody(request) {
   }
 }
 
+/** 从任意请求头取 Bearer 令牌并校验会话，返回用户名。 */
+function authenticateFrom(request, headerName) {
+  const header = request.headers[headerName.toLowerCase()] || "";
+  const match = /^Bearer\s+(.+)$/i.exec(header);
+  if (!match) return null;
+  const session = store.findSession(hashToken(match[1]));
+  return session ? session.username : null;
+}
+
 /** 从 Authorization: Bearer 取出并校验会话，返回用户名。 */
 function authenticate(request) {
   const header = request.headers.authorization || "";
@@ -127,7 +137,30 @@ async function handle(request, response) {
   }
 
   if (pathname === "/healthz") {
-    sendJson(response, 200, { ok: true, dataDir: DATA_DIR });
+    sendJson(response, 200, { ok: true, dataDir: DATA_DIR, proxyUpstream: upstreamBase() });
+    return;
+  }
+
+  // ---------- 模型请求代理 ----------
+  //
+  // 浏览器直连 OpenCode Go 是不可能的：它要求 x-opencode-session 与 opencode/* 的
+  // User-Agent（浏览器禁止设置 UA），而且不带任何 CORS 头。这个端点替前端补齐，
+  // 详见 server/proxy.mjs 顶部的说明。**只有登录用户能用**，上游地址服务端固定。
+  if (pathname.startsWith("/api/proxy/")) {
+    // 会话令牌走**专用头**，把 Authorization 让给上游 API Key —— OpenAI 客户端
+    // 固定用 Authorization 传 key，两者不能抢同一个头。
+    const username = authenticateFrom(request, "x-softlore-session") || authenticate(request);
+    if (!username) {
+      sendJson(
+        response,
+        401,
+        { error: "请先用账号登录（代理需要会话），或改用本地模式直连其他服务商" },
+        corsHeaders(request),
+      );
+      return;
+    }
+    const subPath = pathname.slice("/api/proxy".length);
+    await handleProxy(request, response, subPath, username, readBody, MAX_JSON_BYTES);
     return;
   }
 

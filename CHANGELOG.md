@@ -18,6 +18,46 @@
 
 ---
 
+## v0.4.0 — OpenCode Go 支持 · 模型清单 · 弹窗精修
+
+### 新增
+
+- **模型请求代理（`server/proxy.mjs`）**：让浏览器能用上原本用不了的服务商。
+  - 起因：OpenCode Go 要求每个请求带 `x-opencode-session`（`ses_<12hex><14alnum>`，用于
+    路由与提示词缓存亲和），且 `User-Agent` 必须以 `opencode/` 开头；而**浏览器禁止页面设置
+    User-Agent**，它又不返回任何 CORS 头（实测预检 404）。所以浏览器直连在物理上不可能。
+  - 代理替浏览器补上这两个头，把响应（含 SSE 流）原样回传；**只有登录用户能用**，
+    上游地址由服务端 `PROXY_UPSTREAM` 固定（默认 OpenCode Go），因此它不是开放代理。
+  - 会话用专用头 `x-softlore-session`，把 `Authorization` 留给上游 API Key。
+  - 实测：`GET /api/proxy/models` 返回 **35 个模型**；无上游 Key 时聊天请求被上游以
+    `401 OpenCode Go requires an API key` 拒绝（说明路由头已生效，不再报 `MissingSessionID`）。
+- **内置模型清单（`lib/config/model-catalog.ts`）**：收录 OpenCode Go 的 35 个模型
+  （2026-12-01 实地拉取）以及 DeepSeek / OpenAI / 硅基流动的常用模型，作为输入联想
+  （`<datalist>`）——**不联网也有候选**，不受 CORS 影响。
+- **服务商快选**：设置里一排小按钮（OpenCode Go / DeepSeek / OpenAI / 硅基流动），
+  点一下自动填好地址与默认模型。
+- **「获取模型列表」重写**：原来地址为空时会请求 `/models` 相对路径、失败只闪一下不报原因。
+  现在会处理结尾斜杠、支持走代理、20 秒超时，并把失败原因**明确显示**出来
+  （空地址 / 401 / CORS / 空列表各有不同提示）。
+
+### 修复
+
+- **默认 API 地址改为空**：之前默认指向 OpenCode Go，但它浏览器直连不了，
+  开箱即用的人会看到一个连不上的地址。现在留空并给示例占位符，配合内置清单使用。
+- **`打开网站.cmd` 编码错误**：文件被存成 UTF-8，而 cmd.exe 按系统 ANSI（GBK）解析，
+  中文注释被拆成乱码命令（`'o.' 不是内部或外部命令`）。已改为**纯 ASCII** 并在注释里写明原因。
+- **弹窗与遮罩统一**（上一轮遗留）：30 个文件，浅色下遮罩从黑压压一层改成
+  `rgba(80,60,90,0.18)` + 模糊，30 个弹窗/浮层统一到 `.sl-modal` / `.sl-scrim`。
+- **`<Toaster>` 从未挂载**：导致所有 `toast.success/error` 静默失效，已补上并接主题配色。
+
+### 测试
+
+- 新增 `lib/config/__tests__/llm-endpoint.test.ts`（7 条）：直连/代理的 baseURL 与请求头换算、
+  缺服务器/缺登录时的报错、`needsProxy` 识别。
+- 前端 50 条测试全过，后端 17 条全过。
+
+---
+
 ## v0.3.0 — 浅色主题 · 二次元视觉 · AI 生成美术
 
 > 这一版把界面从"暗金游戏风"改成了**浅色为主、粉紫调、圆润轻盈**的二次元风格，

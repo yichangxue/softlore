@@ -18,8 +18,14 @@ export const OPENCODE_GO_BASE_URL = "https://opencode.ai/zen/go/v1";
 /** Ollama 本地服务的默认地址。 */
 export const DEFAULT_OLLAMA_BASE_URL = "http://localhost:11434";
 
-/** 当用户没有填任何地址时，OpenAI 兼容渠道使用这个。 */
-export const DEFAULT_OPENAI_BASE_URL = OPENCODE_GO_BASE_URL;
+/**
+ * 默认的 OpenAI 兼容地址。
+ *
+ * **故意留空**：OpenCode Go 需要服务端代理（浏览器不能自定义 User-Agent，且它没有 CORS），
+ * 直接把它当默认值会导致开箱即用的用户看到一个连不上的地址。留空时 UI 会显示示例占位符，
+ * 用户填自己的地址（DeepSeek / OpenAI / 自建中转）即可。
+ */
+export const DEFAULT_OPENAI_BASE_URL = "";
 
 /** 给 UI 用的默认值，按渠道区分。 */
 export function defaultBaseUrlFor(type: "openai" | "ollama"): string {

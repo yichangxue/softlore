@@ -29,6 +29,7 @@
 
 import { useState, useEffect } from "react";
 import { DEFAULT_OLLAMA_BASE_URL, DEFAULT_OPENAI_BASE_URL } from "@/lib/config/defaults";
+import { PROVIDER_PRESETS, catalogFor, providerRequiresProxy } from "@/lib/config/model-catalog";
 import "@/app/styles/fantasy-ui.css";
 import { useLanguage } from "@/app/i18n";
 import { trackButtonClick } from "@/utils/google-analytics";
@@ -99,6 +100,8 @@ export default function ModelSidebar({ isOpen, toggleSidebar }: ModelSidebarProp
   const [isTesting, setIsTesting] = useState(false);
 
   const [modelListEmpty, setModelListEmpty] = useState(false);
+  /** 拉模型列表失败时的可读原因（比"闪一下红"有用得多） */
+  const [modelListErrorMsg, setModelListErrorMsg] = useState<string | null>(null);
   const [isMobile, setIsMobile] = useState(false);
 
   // Mobile detection
@@ -451,27 +454,94 @@ export default function ModelSidebar({ isOpen, toggleSidebar }: ModelSidebarProp
    * @param {string} baseUrl - The base URL for the API
    * @param {string} apiKey - The API key for authentication
    */
-  const handleGetModelList = async (baseUrl: string, apiKey: string) => {
-    if (llmType === "ollama") return; // Skip for Ollama
-    
+  /**
+   * 实时拉取模型列表（`GET {baseUrl}/models`，OpenAI 兼容）。
+   *
+   * 这里踩过几个坑，都写进注释了：
+   * 1. **地址为空**时 `${""}/models` 会变成相对路径，打到本站 404 —— 必须提前拦住并提示；
+   * 2. 用户常带结尾斜杠，拼出来是 `//models`，有的服务端会 404 —— 统一去掉；
+   * 3. **CORS**：不少服务商不给 `Access-Control-Allow-Origin`，浏览器会直接失败，
+   *    这不是 Key 的问题，得明确告诉用户；OpenCode Go 就属于这类，只能走代理；
+   * 4. 走代理时地址换成 `${server}/api/proxy/models`，并带 `x-softlore-session`
+   *    （Authorization 留给上游 API Key）。
+   */
+  const handleGetModelList = async (rawBaseUrl: string, apiKey: string) => {
+    if (llmType === "ollama") return;
+
+    const base = (rawBaseUrl || "").trim().replace(/\/+$/, "");
+    setModelListErrorMsg(null);
+
+    if (!base) {
+      setGetModelListError(true);
+      setModelListEmpty(true);
+      setModelListErrorMsg("请先填写 API 地址（例如 https://api.deepseek.com/v1）");
+      setTimeout(() => setGetModelListError(false), 3000);
+      return;
+    }
+
+    const useProxy = localStorage.getItem("llmUseProxy") === "true";
+    let url = `${base}/models`;
+    const headers: Record<string, string> = {};
+
+    if (useProxy) {
+      const server = (localStorage.getItem("serverBaseUrl") || "").replace(/\/+$/, "");
+      const token = localStorage.getItem("serverToken") || "";
+      if (!server || !token) {
+        setGetModelListError(true);
+        setModelListEmpty(true);
+        setModelListErrorMsg("已开启「通过自建服务器转发」，但还没在「存储位置」里连上服务器");
+        setTimeout(() => setGetModelListError(false), 3000);
+        return;
+      }
+      url = `${server}/api/proxy/models`;
+      headers["x-softlore-session"] = `Bearer ${token}`;
+    }
+
+    if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
+
     try {
-      const response = await fetch(`${baseUrl}/models`, {
-        headers: {
-          "Authorization": `Bearer ${apiKey}`,
-        },
-      });
+      const response = await fetch(url, { headers, signal: AbortSignal.timeout(20_000) });
+
+      if (!response.ok) {
+        let detail = "";
+        try {
+          const body = await response.json();
+          detail = body?.error?.message || body?.message || "";
+        } catch {
+          // 不是 JSON 就算了
+        }
+        throw new Error(`${response.status}${detail ? `：${detail}` : ""}`);
+      }
+
       const data = await response.json();
-      const modelList = data.data?.map((item: any) => item.id) || [];
-  
+      const modelList: string[] = (data.data || [])
+        .map((item: { id?: string }) => item?.id)
+        .filter((id: unknown): id is string => typeof id === "string" && id.length > 0);
+
       setOpenaiModelList(modelList);
       setModelListEmpty(modelList.length === 0);
-  
+      if (modelList.length === 0) {
+        setModelListErrorMsg("服务端返回了空列表，可直接手填模型名");
+      }
+
       setGetModelListSuccess(true);
       setTimeout(() => setGetModelListSuccess(false), 2000);
     } catch (error) {
       setGetModelListError(true);
       setModelListEmpty(true);
-      setTimeout(() => setGetModelListError(false), 2000);
+      setTimeout(() => setGetModelListError(false), 3000);
+
+      const message = error instanceof Error ? error.message : String(error);
+      // 浏览器对 CORS 失败的报错统一是 "Failed to fetch"，只能靠这句话提示方向
+      if (/Failed to fetch|NetworkError|Load failed/i.test(message)) {
+        setModelListErrorMsg(
+          providerRequiresProxy(base)
+            ? "该服务商没有开放跨域（OpenCode Go 属于此类），请勾选「通过自建服务器转发」后再试"
+            : "请求被浏览器拦下（多半是 CORS 或网络不通）。可以检查地址，或让它走自建服务器转发",
+        );
+      } else {
+        setModelListErrorMsg(`获取失败：${message}`);
+      }
     }
   };
 
@@ -623,7 +693,7 @@ export default function ModelSidebar({ isOpen, toggleSidebar }: ModelSidebarProp
   // Mobile full-screen modal
   if (isMobile && isOpen) {
     return (
-      <div className="fixed inset-0 z-[9999] bg-[var(--overlay)] backdrop-blur-sm">
+      <div className="fixed inset-0 z-[9999] sl-scrim">
         <div className="relative w-full h-full bg-[var(--surface-2)] breathing-bg text-[var(--text)] flex flex-col">
           {/* Header with close button */}
           <div className="flex-shrink-0 flex justify-between items-center p-4 border-b border-[var(--border)] bg-gradient-to-r from-[var(--surface)] to-[var(--surface-2)]">
@@ -790,6 +860,7 @@ export default function ModelSidebar({ isOpen, toggleSidebar }: ModelSidebarProp
                           setTimeout(() => setSaveSuccess(false), 2000);
                         }}
                         className="bg-[#292929] border border-[#534741] rounded py-2 px-3 text-[#f4e8c1] text-sm w-full focus:border-[#d1a35c] focus:outline-none transition-colors"
+                        list="softlore-model-suggestions"
                         placeholder={llmType === "openai" ? "gpt-4-turbo, claude-3-opus-20240229..." : "llama3, mistral, mixtral..."}
                       />
                     )}
@@ -823,10 +894,37 @@ export default function ModelSidebar({ isOpen, toggleSidebar }: ModelSidebarProp
                       type="text"
                       id="baseUrl"
                       className="bg-[#292929] border border-[#534741] rounded w-full py-3 px-3 text-sm text-[#d0d0d0] leading-tight focus:outline-none focus:border-[#d1a35c] transition-colors"
-                      placeholder={llmType === "openai" ? DEFAULT_OPENAI_BASE_URL : DEFAULT_OLLAMA_BASE_URL}
+                      placeholder={llmType === "openai" ? "https://api.deepseek.com/v1" : DEFAULT_OLLAMA_BASE_URL}
                       value={baseUrl}
                       onChange={(e) => setBaseUrl(e.target.value)}
                     />
+                    {/* baseUrl-hint */}'
+                    {llmType === "openai" && (
+                      <div className="mt-2 space-y-2">
+                        <p className={`text-[11px] leading-relaxed text-[var(--text-muted)] ${fontClass}`}>
+                          填 OpenAI 兼容地址即可（DeepSeek / OpenAI / 自建中转）。
+                          <br />
+                          <span className="text-[var(--accent-strong)]">OpenCode Go（opencode.ai）无法被浏览器直连</span>
+                          ：它要求自定义 User-Agent 而且没有 CORS，必须勾选下面的转发开关。
+                        </p>
+                        <label className={`flex items-start gap-2 text-[11px] text-[var(--text-secondary)] cursor-pointer ${fontClass}`}>
+                          <input
+                            type="checkbox"
+                            className="mt-0.5"
+                            defaultChecked={localStorage.getItem("llmUseProxy") === "true"}
+                            onChange={(e) => {
+                              localStorage.setItem("llmUseProxy", e.target.checked ? "true" : "false");
+                              setSaveSuccess(true);
+                              setTimeout(() => setSaveSuccess(false), 1500);
+                            }}
+                          />
+                          <span>
+                            通过自建服务器转发（连 OpenCode Go 必需；需先在「存储位置」里连上服务器）
+                          </span>
+                        </label>
+                      </div>
+                    )}
+'
                   </div>
 
                   {llmType === "openai" && (
@@ -848,10 +946,15 @@ export default function ModelSidebar({ isOpen, toggleSidebar }: ModelSidebarProp
                   <div className="mb-4">
                     <div className="relative">
                       {llmType === "openai" && (
-                        <button 
-                          className={`bg-[#3e3a3a] hover:bg-[#534741] text-[#f4e8c1] font-normal py-3 px-4 text-sm rounded-md border border-[#d1a35c] w-full transition-colors magical-text ${fontClass}`} 
-                          onClick={() => handleGetModelList(baseUrl, apiKey)}
-                        >{t("modelSettings.getModelList") || "Get Model List"}</button>
+                        <>
+                          <button 
+                            className={`bg-[#3e3a3a] hover:bg-[#534741] text-[#f4e8c1] font-normal py-3 px-4 text-sm rounded-md border border-[#d1a35c] w-full transition-colors magical-text ${fontClass}`} 
+                            onClick={() => handleGetModelList(baseUrl, apiKey)}
+                          >{t("modelSettings.getModelList") || "Get Model List"}</button>
+                          {modelListErrorMsg && (
+                            <p className="mt-2 text-[11px] leading-relaxed text-[var(--danger)]">{modelListErrorMsg}</p>
+                          )}
+                        </>
                       )}
                       
                       {getModelListSuccess && (
@@ -890,6 +993,7 @@ export default function ModelSidebar({ isOpen, toggleSidebar }: ModelSidebarProp
                       type="text"
                       id="model"
                       className="bg-[#292929] border border-[#534741] rounded w-full py-3 px-3 text-sm text-[#d0d0d0] leading-tight focus:outline-none focus:border-[#d1a35c] transition-colors"
+                      list="softlore-model-suggestions"
                       placeholder={llmType === "openai" ? "gpt-4-turbo, claude-3-opus-20240229..." : "llama3, mistral, mixtral..."}
                       value={model}
                       onChange={(e) => setModel(e.target.value)}
@@ -1204,6 +1308,7 @@ export default function ModelSidebar({ isOpen, toggleSidebar }: ModelSidebarProp
                       setTimeout(() => setSaveSuccess(false), 2000);
                     }}
                     className="bg-[#292929] border border-[#534741] rounded py-0.5 px-1.5 sm:py-0.5 sm:px-1.5 py-0 px-1 text-[#f4e8c1] text-xs sm:text-xs text-[10px] max-w-[200px] sm:max-w-[200px] max-w-[150px] focus:border-[#d1a35c] focus:outline-none transition-colors"
+                    list="softlore-model-suggestions"
                     placeholder={llmType === "openai" ? "gpt-4-turbo, claude-3-opus-20240229..." : "llama3, mistral, mixtral..."}
                   />
                 )}
@@ -1237,10 +1342,21 @@ export default function ModelSidebar({ isOpen, toggleSidebar }: ModelSidebarProp
                   type="text"
                   id="baseUrl"
                   className="bg-[#292929] border border-[#534741] rounded w-full py-1.5 px-2 sm:py-1.5 sm:px-2 py-1 px-1.5 text-xs sm:text-xs text-[10px] text-[#d0d0d0] leading-tight focus:outline-none focus:border-[#d1a35c] transition-colors"
-                  placeholder={llmType === "openai" ? DEFAULT_OPENAI_BASE_URL : DEFAULT_OLLAMA_BASE_URL}
+                  placeholder={llmType === "openai" ? "https://api.deepseek.com/v1" : DEFAULT_OLLAMA_BASE_URL}
                   value={baseUrl}
                   onChange={(e) => setBaseUrl(e.target.value)}
                 />
+                {llmType === "openai" && (
+                  <label className={`mt-2 flex items-start gap-2 text-[10px] text-[var(--text-secondary)] cursor-pointer ${fontClass}`}>
+                    <input
+                      type="checkbox"
+                      className="mt-0.5"
+                      defaultChecked={localStorage.getItem("llmUseProxy") === "true"}
+                      onChange={(e) => localStorage.setItem("llmUseProxy", e.target.checked ? "true" : "false")}
+                    />
+                    <span>通过自建服务器转发（连 OpenCode Go 必需）</span>
+                  </label>
+                )}
               </div>
 
               {llmType === "openai" && (
@@ -1304,6 +1420,7 @@ export default function ModelSidebar({ isOpen, toggleSidebar }: ModelSidebarProp
                   type="text"
                   id="model"
                   className="bg-[#292929] border border-[#534741] rounded w-full py-1.5 px-2 sm:py-1.5 sm:px-2 py-1 px-1.5 text-xs sm:text-xs text-[10px] text-[#d0d0d0] leading-tight focus:outline-none focus:border-[#d1a35c] transition-colors"
+                  list="softlore-model-suggestions"
                   placeholder={llmType === "openai" ? "gpt-4-turbo, claude-3-opus-20240229..." : "llama3, mistral, mixtral..."}
                   value={model}
                   onChange={(e) => setModel(e.target.value)}

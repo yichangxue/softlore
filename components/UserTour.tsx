@@ -226,17 +226,19 @@ export default function UserTour({ steps, isVisible, onComplete, onSkip }: UserT
 
   return (
     <div className="fixed inset-0 z-[9999] pointer-events-auto">
-      <div 
+      {/* 遮罩：浅色主题走 --overlay-scrim（明亮柔和，背后樱花/卡片看得见），
+          深色主题仍是原来的深遮罩。两种主题都由变量控制，这里不写死颜色。 */}
+      <div
         ref={overlayRef}
-        className="absolute inset-0 bg-opacity-75 pointer-events-none"
+        className="absolute inset-0 pointer-events-none sl-backdrop-blur"
         style={{
-          background: currentStepData.target === "body" 
-            ? "rgba(0, 0, 0, 0.75)"
+          background: currentStepData.target === "body"
+            ? "var(--overlay-scrim)"
             : `
               radial-gradient(
                 circle at ${targetRect.left + targetRect.width / 2}px ${targetRect.top + targetRect.height / 2}px,
                 transparent ${Math.max(targetRect.width, targetRect.height) / 2 + 10}px,
-                rgba(0, 0, 0, 0.8) ${Math.max(targetRect.width, targetRect.height) / 2 + 20}px
+                var(--overlay-scrim-solid) ${Math.max(targetRect.width, targetRect.height) / 2 + 20}px
               )
             `,
         }}
@@ -244,33 +246,32 @@ export default function UserTour({ steps, isVisible, onComplete, onSkip }: UserT
 
       {currentStepData.target !== "body" && (
         <div
-          className="absolute border-2 border-[#f9c86d] rounded-lg shadow-lg pointer-events-none"
+          className="absolute border-2 border-[var(--accent)] rounded-2xl pointer-events-none"
           style={{
             top: targetRect.top - 4,
             left: targetRect.left - 4,
             width: targetRect.width + 8,
             height: targetRect.height + 8,
-            boxShadow: "0 0 20px rgba(249, 200, 109, 0.6)",
+            boxShadow: "var(--glow)",
           }}
         />
       )}
 
       <div
-        className="absolute bg-[#2a261f] border border-[#534741] rounded-lg shadow-2xl p-6 max-w-sm pointer-events-auto transition-all duration-300 opacity-100"
+        className="sl-modal absolute p-5 max-w-sm pointer-events-auto transition-all duration-300 opacity-100"
         style={{
           top: tooltipPosition.top,
           left: tooltipPosition.left,
-          boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.3), 0 10px 10px -5px rgba(0, 0, 0, 0.1)",
           // 增加渐变效果属性
           transform: "scale(1)",
           opacity: targetRect ? 1 : 0,
         }}
       >
         <div className="mb-4">
-          <h3 className={`text-lg font-semibold text-[#f4e8c1] mb-2 ${serifFontClass}`}>
+          <h3 className={`sl-modal-title text-lg mb-2 ${serifFontClass}`}>
             {currentStepData.title}
           </h3>
-          <p className={`text-[#c0a480] text-sm leading-relaxed ${serifFontClass}`}>
+          <p className={`sl-modal-muted text-sm leading-relaxed ${serifFontClass}`}>
             {currentStepData.content}
           </p>
         </div>
@@ -280,24 +281,28 @@ export default function UserTour({ steps, isVisible, onComplete, onSkip }: UserT
             {steps.map((_, index) => (
               <div
                 key={index}
-                className={`w-2 h-2 rounded-full ${
-                  index === currentStep ? "bg-[#f9c86d]" : 
-                    index < currentStep ? "bg-[#c0a480]" : "bg-[#534741]"
-                }`}
+                className="w-2 h-2 rounded-full transition-colors duration-300"
+                style={{
+                  backgroundColor: index === currentStep
+                    ? "var(--accent-strong)"
+                    : index < currentStep
+                      ? "var(--accent)"
+                      : "var(--border-strong)",
+                }}
               />
             ))}
           </div>
-          <span className={`text-xs text-[#a18d6f] ${serifFontClass}`}>
+          <span className={`text-xs text-[var(--text-soft)] ${serifFontClass}`}>
             {currentStep + 1} / {steps.length}
           </span>
         </div>
 
-        <div className="flex justify-between">
-          <div className="flex space-x-2">
+        <div className="flex justify-between items-center gap-2">
+          <div className="flex items-center gap-2">
             {currentStep > 0 && (
               <button
                 onClick={prevStep}
-                className={`px-3 py-1.5 text-sm bg-[#1a1816] text-[#c0a480] border border-[#534741] rounded hover:bg-[#252220] hover:text-[#f4e8c1] transition-colors ${serifFontClass}`}
+                className={`sl-btn px-3 py-1.5 text-sm ${serifFontClass}`}
               >
                 {t("tour.previous") || "上一步"}
               </button>
@@ -305,7 +310,7 @@ export default function UserTour({ steps, isVisible, onComplete, onSkip }: UserT
             {currentStepData.allowSkip !== false && (
               <button
                 onClick={skipTour}
-                className={`px-3 py-1.5 text-sm text-[#a18d6f] hover:text-[#c0a480] transition-colors ${serifFontClass}`}
+                className={`px-2 py-1.5 text-sm text-[var(--text-soft)] hover:text-[var(--text)] transition-colors ${serifFontClass}`}
               >
                 {t("tour.skip") || "跳过"}
               </button>
@@ -322,7 +327,7 @@ export default function UserTour({ steps, isVisible, onComplete, onSkip }: UserT
                   localStorage.setItem("language", "zh");
                   nextStep();
                 }}
-                className={`px-4 py-1.5 text-sm bg-[#f9c86d] text-[#1a1816] rounded hover:bg-[#c0a480] transition-colors font-medium ${serifFontClass}`}
+                className={`sl-btn sl-btn-accent px-4 py-1.5 text-sm ${serifFontClass}`}
               >
                 中文
               </button>
@@ -333,7 +338,7 @@ export default function UserTour({ steps, isVisible, onComplete, onSkip }: UserT
                   localStorage.setItem("language", "en");
                   nextStep();
                 }}
-                className={`px-4 py-1.5 text-sm bg-[#f9c86d] text-[#1a1816] rounded hover:bg-[#c0a480] transition-colors font-medium ${serifFontClass}`}
+                className={`sl-btn sl-btn-accent px-4 py-1.5 text-sm ${serifFontClass}`}
               >
                 English
               </button>
@@ -341,7 +346,7 @@ export default function UserTour({ steps, isVisible, onComplete, onSkip }: UserT
           ) : (
             <button
               onClick={nextStep}
-              className={`px-4 py-1.5 text-sm bg-[#f9c86d] text-[#1a1816] rounded hover:bg-[#c0a480] transition-colors font-medium ${serifFontClass}`}
+              className={`sl-btn sl-btn-accent px-4 py-1.5 text-sm ${serifFontClass}`}
             >
               {currentStep === steps.length - 1 
                 ? (t("tour.finish") || "完成") 

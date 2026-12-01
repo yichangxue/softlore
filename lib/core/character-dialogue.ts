@@ -1,5 +1,6 @@
 import { Character } from "@/lib/core/character";
 import { ChatOpenAI } from "@langchain/openai";
+import { resolveEndpoint } from "@/lib/config/llm-endpoint";
 import { ChatOllama } from "@langchain/ollama";
 import { ChatPromptTemplate } from "@langchain/core/prompts";
 import { StringOutputParser } from "@langchain/core/output_parsers";
@@ -111,9 +112,15 @@ export class CharacterDialogue {
       this.llm = new ChatOpenAI({
         modelName: safeModel,
         openAIApiKey: apiKey,
-        configuration: {
-          baseURL: baseUrl && baseUrl.trim() ? baseUrl.trim() : undefined,
-        },
+        configuration: (() => {
+          // 走代理时 baseURL 会被换成 ${serverBaseUrl}/api/proxy，并附带会话头；
+          // 详见 lib/config/llm-endpoint.ts 的说明。
+          const endpoint = resolveEndpoint(baseUrl, localStorage.getItem("llmUseProxy") === "true");
+          return {
+            baseURL: endpoint.baseURL,
+            defaultHeaders: Object.keys(endpoint.defaultHeaders).length > 0 ? endpoint.defaultHeaders : undefined,
+          };
+        })(),
         temperature: llmSettings.temperature,
         maxTokens: llmSettings.maxTokens,
         timeout: llmSettings.timeout,

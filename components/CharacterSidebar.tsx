@@ -188,7 +188,7 @@ const CharacterSidebar: React.FC<CharacterSidebarProps> = ({
     <>
       {/* Mobile background overlay */}
       {isMobile && !isCollapsed && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-40" />
+        <div className="fixed inset-0 sl-scrim z-40" />
       )}
       
       <div
@@ -200,7 +200,7 @@ const CharacterSidebar: React.FC<CharacterSidebarProps> = ({
               : "w-[18rem] text-[14px] leading-normal breathing-bg"
         }
           relative overflow-hidden
-          border-r border-[#42382f]
+          border-r border-[var(--border)]
           h-full flex flex-col
           magic-border transition-all duration-300 ease-in-out`}
       >

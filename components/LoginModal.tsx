@@ -73,31 +73,16 @@ export default function LoginModal({ isOpen, onClose }: LoginModalProps) {
     placeholder: string,
   ) => {
     return (
-      <div className="relative w-full group">
-        <div className="relative magical-input min-h-[60px] flex items-center justify-center">
-          <input
-            type={type}
-            className={`bg-transparent border-0 outline-none w-full text-center text-base text-[#eae6db] placeholder-[#a18d6f] shadow-none focus:ring-0 focus:border-0 ${serifFontClass}`}
-            placeholder={placeholder}
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-            disabled={isLoading}
-            autoComplete="off"
-            style={{
-              caretColor: "#f9c86d",
-              caretShape: "bar",
-              background: "transparent",
-              boxShadow: "none",
-              border: "none",
-              borderWidth: "0",
-              borderColor: "transparent",
-              letterSpacing: "0.05em",
-            }}
-          />
-          <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-32 h-0.5 opacity-100 transition-opacity duration-300">
-            <div className="w-full h-full bg-gradient-to-r from-transparent via-[#c0a480] to-transparent"></div>
-          </div>
-        </div>
+      <div className="relative w-full">
+        <input
+          type={type}
+          className={`sl-input text-center text-base ${serifFontClass}`}
+          placeholder={placeholder}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          disabled={isLoading}
+          autoComplete="off"
+        />
       </div>
     );
   };
@@ -150,7 +135,7 @@ export default function LoginModal({ isOpen, onClose }: LoginModalProps) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="absolute inset-0 backdrop-blur-sm"
+            className="absolute inset-0 sl-scrim"
             onClick={onClose}
           />
           <motion.div
@@ -160,11 +145,12 @@ export default function LoginModal({ isOpen, onClose }: LoginModalProps) {
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.9 }}
             transition={{ type: "spring", damping: 20, stiffness: 300 }}
-            className="fantasy-bg bg-opacity-75 border border-[#534741] rounded-lg shadow-lg p-4 sm:p-8 w-full max-w-sm sm:max-w-md relative z-10 backdrop-filter backdrop-blur-sm mx-4"
+            className="sl-modal p-5 sm:p-8 w-full max-w-sm sm:max-w-md relative z-10 mx-4"
           >
             <button 
               onClick={onClose}
-              className="absolute top-2 right-2 sm:top-4 sm:right-4 text-[#a18d6f] hover:text-[#f9c86d] transition-colors"
+              aria-label={t("common.cancel")}
+              className="absolute top-3 right-3 sm:top-4 sm:right-4 rounded-full p-1 text-[var(--text-soft)] hover:text-[var(--accent-strong)] hover:bg-[var(--surface-hover)] transition-colors"
             >
               <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" className="sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <line x1="18" y1="6" x2="6" y2="18"></line>
@@ -173,9 +159,13 @@ export default function LoginModal({ isOpen, onClose }: LoginModalProps) {
             </button>
             
             <div className="text-center mb-6">
-              <h1 className="text-2xl sm:text-3xl font-bold text-[#f9c86d] mb-2 font-cinzel">
+              <h1 className={`sl-grad-text text-2xl sm:text-3xl font-bold mb-2 ${serifFontClass}`}>
                 {getTitle()}
               </h1>
+              <div
+                className="mx-auto h-1 w-16 rounded-full"
+                style={{ backgroundImage: "var(--grad-accent)" }}
+              />
             </div>
 
             {/* Error Toast */}
@@ -200,46 +190,34 @@ export default function LoginModal({ isOpen, onClose }: LoginModalProps) {
               </>
 
               {/* Submit Button */}
-              <div className="text-center mt-8">
-                <div className="flex items-center justify-center gap-3">
-                  <button
-                    type="submit"
-                    disabled={isLoading}
-                    className={`group relative px-6 py-2.5 bg-transparent border border-[#c0a480] text-[#c0a480] rounded-full text-sm font-medium transition-all duration-500 hover:border-[#f9c86d] hover:text-[#f9c86d] hover:shadow-lg hover:shadow-[#c0a480]/20 disabled:opacity-50 disabled:cursor-not-allowed overflow-hidden ${serifFontClass}`}
-                  >
-                    {/* Animated background */}
-                    <div className="absolute inset-0 bg-gradient-to-r from-[#c0a480]/0 via-[#c0a480]/10 to-[#c0a480]/0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700"></div>
-                  
-                    {/* Subtle inner glow */}
-                    <div className="absolute inset-0 rounded-full bg-gradient-to-r from-transparent via-[#f9c86d]/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-                  
-                    {/* Button content */}
-                    <div className="relative z-10 flex items-center justify-center gap-2">
-                      {isLoading ? (
-                        <>
-                          <div className="animate-spin w-3.5 h-3.5 border border-[#c0a480] border-t-transparent rounded-full"></div>
-                          <span className="tracking-wide">{getSubmitButtonText()}</span>
-                        </>
-                      ) : (
-                        <>
-                          <span className="tracking-wide">{getSubmitButtonText()}</span>
-                          {/* Elegant arrow icon */}
-                          <svg 
-                            className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5" 
-                            fill="none" 
-                            stroke="currentColor" 
-                            viewBox="0 0 24 24"
-                          >
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
-                          </svg>
-                        </>
-                      )}
-                    </div>
-                  
-                    {/* Subtle border animation */}
-                    <div className="absolute inset-0 rounded-full border border-[#f9c86d]/20 scale-105 opacity-0 group-hover:opacity-100 transition-all duration-300"></div>
-                  </button>
-                </div>
+              <div className="text-center mt-7">
+                <button
+                  type="submit"
+                  disabled={isLoading}
+                  className={`sl-btn sl-btn-accent w-full px-6 py-2.5 text-sm disabled:opacity-50 disabled:cursor-not-allowed ${serifFontClass}`}
+                >
+                  <span className="relative z-10 flex items-center justify-center gap-2">
+                    {isLoading ? (
+                      <>
+                        <div className="animate-spin w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full"></div>
+                        <span className="tracking-wide">{getSubmitButtonText()}</span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="tracking-wide">{getSubmitButtonText()}</span>
+                        {/* Elegant arrow icon */}
+                        <svg 
+                          className="w-3.5 h-3.5" 
+                          fill="none" 
+                          stroke="currentColor" 
+                          viewBox="0 0 24 24"
+                        >
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                        </svg>
+                      </>
+                    )}
+                  </span>
+                </button>
               </div>
             </form>
           </motion.div>

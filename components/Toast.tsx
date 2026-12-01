@@ -47,10 +47,10 @@ export function Toast({
     switch (type) {
     case "success":
       return {
-        borderColor: "border-green-600",
-        iconColor: "text-green-400",
-        titleColor: "text-green-100",
-        messageColor: "text-green-200",
+        borderColor: "border-[var(--success)]",
+        iconColor: "text-[var(--success)]",
+        titleColor: "text-[var(--text)]",
+        messageColor: "text-[var(--text-muted)]",
         defaultTitle: t("toast.success") || "Success",
         icon: (
           <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
@@ -60,10 +60,10 @@ export function Toast({
       };
     case "warning":
       return {
-        borderColor: "border-yellow-600",
-        iconColor: "text-yellow-400",
-        titleColor: "text-yellow-100",
-        messageColor: "text-yellow-200",
+        borderColor: "border-[var(--gold)]",
+        iconColor: "text-[var(--gold)]",
+        titleColor: "text-[var(--text)]",
+        messageColor: "text-[var(--text-muted)]",
         defaultTitle: t("toast.warning") || "Warning",
         icon: (
           <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
@@ -74,10 +74,10 @@ export function Toast({
     case "error":
     default:
       return {
-        borderColor: "border-[#a18d6f]",
-        iconColor: "text-[#c0a480]",
-        titleColor: "text-[#f4e8c1]",
-        messageColor: "text-[#c0a480]",
+        borderColor: "border-[var(--danger)]",
+        iconColor: "text-[var(--danger)]",
+        titleColor: "text-[var(--text)]",
+        messageColor: "text-[var(--text-muted)]",
         defaultTitle: t("characterChat.requestFailed") || "Error",
         icon: (
           <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
@@ -91,8 +91,9 @@ export function Toast({
   const config = getToastConfig(type);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className={`bg-[#252220] ${config.borderColor} border rounded-lg shadow-lg p-4 max-w-sm mx-4`}>
+    // 外层只负责居中：pointer-events-none 让它不再挡住底下弹窗的输入框/按钮
+    <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 pointer-events-none">
+      <div className={`sl-modal pointer-events-auto ${config.borderColor} border p-4 max-w-sm w-full`}>
         <div className="flex items-start">
           <div className="flex-shrink-0">
             <div className={config.iconColor}>
@@ -110,7 +111,7 @@ export function Toast({
           <div className="ml-4 flex-shrink-0 flex">
             <button
               onClick={onClose}
-              className="inline-flex text-[#a18d6f] hover:text-[#c0a480] focus:outline-none"
+              className="inline-flex text-[var(--text-soft)] hover:text-[var(--accent-strong)] transition-colors focus:outline-none"
             >
               <svg className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
                 <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />

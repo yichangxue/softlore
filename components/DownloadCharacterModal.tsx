@@ -511,16 +511,16 @@ export default function DownloadCharacterModal({ isOpen, onClose, onImport, onRe
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="absolute inset-0 backdrop-blur-sm bg-black/50"
+        className="absolute inset-0 sl-scrim"
         onClick={onClose}
       />
       <motion.div 
         initial={{ scale: 0.95, opacity: 0 }} 
         animate={{ scale: 1, opacity: 1 }} 
-        className={`bg-[#1a1714] rounded-lg shadow-2xl w-full border border-[#534741] relative z-10 ${
+        className={`sl-modal w-full relative z-10 ${
           isMobile 
             ? "h-full max-h-[calc(100vh-12rem)] p-3 rounded-none pb-28" 
-            : "p-6 max-w-6xl max-h-[90vh] rounded-lg"
+            : "p-6 max-w-6xl max-h-[90vh] rounded-3xl"
         }`}
       >
         {/* Header */}
@@ -820,13 +820,13 @@ export default function DownloadCharacterModal({ isOpen, onClose, onImport, onRe
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="absolute inset-0 backdrop-blur-sm bg-black/70"
+              className="absolute inset-0 sl-scrim-strong"
             />
             <motion.div
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-[#1a1714] rounded-lg shadow-2xl border border-[#534741] relative z-10 max-w-md w-full mx-4 p-6"
+              className="sl-modal relative z-10 max-w-md w-full mx-4 p-6"
             >
               <div className="text-center">
                 <div className="mb-4">

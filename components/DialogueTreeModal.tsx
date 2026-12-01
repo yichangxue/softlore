@@ -1462,7 +1462,7 @@ export default function DialogueTreeModal({ isOpen, onClose, characterId, onDial
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <DialogueFlowStyles />
-      <div className="absolute inset-0 backdrop-blur-sm"></div>
+      <div className="absolute inset-0 sl-scrim"></div>
       <div ref={modalRef} className="bg-[#1e1c1b] bg-opacity-75 border border-[#534741] rounded-lg shadow-lg p-4 w-[90%] h-[80%] max-w-5xl mx-4 fantasy-bg relative z-10 backdrop-filter backdrop-blur-sm">
         <div className="flex justify-between items-center mb-4">
           <h3 className={`text-[#f4e8c1] text-lg ${serifFontClass}`}>{t("dialogue.treeVisualization")}</h3>
@@ -1596,7 +1596,7 @@ export default function DialogueTreeModal({ isOpen, onClose, characterId, onDial
         )}
                 
         {isEditModalOpen && selectedNode && (
-          <div className="absolute inset-0 flex items-center justify-center backdrop-blur-md z-20">
+          <div className="absolute inset-0 flex items-center justify-center sl-scrim-strong z-20">
             <div ref={editModalRef} className="bg-[#1e1c1b] bg-opacity-85 border border-[#534741] rounded-lg p-6 w-[80%] max-w-2xl backdrop-filter backdrop-blur-sm shadow-lg">
               <div className="flex justify-between items-center mb-4">
                 <h4 className={`text-[#f4e8c1] text-lg ${serifFontClass}`}>{t("dialogue.editNode") || "编辑对话节点"}</h4>

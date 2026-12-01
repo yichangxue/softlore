@@ -88,17 +88,17 @@ export default function MobileBottomNav({ openLoginModal, openAccountModal }: Mo
   return (
     <div className="fixed bottom-0 left-0 right-0 z-50 md:hidden">
       {/* Background with blur effect */}
-      <div className="absolute inset-0 bg-[#1a1714]/95 backdrop-blur-md border-t border-[#534741]/50"></div>
+      <div className="absolute inset-0 bg-[var(--surface)] backdrop-blur-md border-t border-[var(--border)]"></div>
       
       {/* Navigation items */}
       <div className="relative flex items-center justify-around px-2 py-3">
         {/* Home */}
         <Link
           href="/"
-          className={`flex flex-col items-center justify-center p-2 rounded-lg transition-all duration-300 ${
+          className={`flex flex-col items-center justify-center p-2 rounded-xl transition-all duration-300 ${
             isActive("/") 
-              ? "text-[#f8d36a] bg-[#2a231c]/50" 
-              : "text-[#a18d6f] hover:text-[#f8d36a] hover:bg-[#2a231c]/30"
+              ? "text-[var(--accent-strong)] bg-[var(--accent-soft)]" 
+              : "text-[var(--text-soft)] hover:text-[var(--accent-strong)] hover:bg-[var(--surface-hover)]"
           }`}
         >
           <div className="w-6 h-6 flex items-center justify-center mb-1">
@@ -113,10 +113,10 @@ export default function MobileBottomNav({ openLoginModal, openAccountModal }: Mo
         {/* Character Cards */}
         <Link
           href="/character-cards"
-          className={`flex flex-col items-center justify-center p-2 rounded-lg transition-all duration-300 ${
+          className={`flex flex-col items-center justify-center p-2 rounded-xl transition-all duration-300 ${
             isActive("/character-cards") 
-              ? "text-[#f8d36a] bg-[#2a231c]/50" 
-              : "text-[#a18d6f] hover:text-[#f8d36a] hover:bg-[#2a231c]/30"
+              ? "text-[var(--accent-strong)] bg-[var(--accent-soft)]" 
+              : "text-[var(--text-soft)] hover:text-[var(--accent-strong)] hover:bg-[var(--surface-hover)]"
           }`}
         >
           <div className="w-6 h-6 flex items-center justify-center mb-1">
@@ -131,10 +131,10 @@ export default function MobileBottomNav({ openLoginModal, openAccountModal }: Mo
         {/* Creator */}
         <Link
           href="/creator-input"
-          className={`flex flex-col items-center justify-center p-2 rounded-lg transition-all duration-300 ${
+          className={`flex flex-col items-center justify-center p-2 rounded-xl transition-all duration-300 ${
             isActive("/creator-input") 
-              ? "text-[#f8d36a] bg-[#2a231c]/50" 
-              : "text-[#a18d6f] hover:text-[#f8d36a] hover:bg-[#2a231c]/30"
+              ? "text-[var(--accent-strong)] bg-[var(--accent-soft)]" 
+              : "text-[var(--text-soft)] hover:text-[var(--accent-strong)] hover:bg-[var(--surface-hover)]"
           }`}
         >
           <div className="w-6 h-6 flex items-center justify-center mb-1">
@@ -153,10 +153,10 @@ export default function MobileBottomNav({ openLoginModal, openAccountModal }: Mo
         {/* Login/User */}
         <button
           onClick={isAuthenticated ? handleOpenAccount : openLoginModal}
-          className={`flex flex-col items-center justify-center p-2 rounded-lg transition-all duration-300 ${
+          className={`flex flex-col items-center justify-center p-2 rounded-xl transition-all duration-300 ${
             isAuthenticated 
-              ? "text-[#f8d36a] hover:bg-[#2a231c]/30" 
-              : "text-[#a18d6f] hover:text-[#f8d36a] hover:bg-[#2a231c]/30"
+              ? "text-[var(--accent-strong)] hover:bg-[var(--surface-hover)]" 
+              : "text-[var(--text-soft)] hover:text-[var(--accent-strong)] hover:bg-[var(--surface-hover)]"
           }`}
         >
           <div className="w-6 h-6 flex items-center justify-center mb-1">
@@ -180,7 +180,7 @@ export default function MobileBottomNav({ openLoginModal, openAccountModal }: Mo
       </div>
 
       {/* Bottom safe area for devices with home indicator */}
-      <div className="h-safe-area-inset-bottom bg-[#1a1714]/95 mobile-bottom-nav"></div>
+      <div className="h-safe-area-inset-bottom bg-[var(--surface)] mobile-bottom-nav"></div>
     </div>
   );
 } 

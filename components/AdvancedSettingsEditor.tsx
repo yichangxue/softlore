@@ -73,7 +73,7 @@ const AdvancedSettingsEditor: React.FC<AdvancedSettingsEditorProps> = ({ isOpen,
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden p-2 sm:p-4">
-      <div className="absolute inset-0 backdrop-blur-md"></div>
+      <div className="absolute inset-0 sl-scrim"></div>
       <div 
         ref={modalRef} 
         className="relative bg-gradient-to-br from-[#232323] to-[#1a1a1a] rounded-xl shadow-2xl w-full max-w-3xl h-[85vh] sm:h-[calc(100vh-4rem)] max-h-[500px] sm:max-h-[700px] flex flex-col overflow-hidden border border-neutral-700/50 transform transition-all duration-300 ease-in-out scale-95 opacity-0 animate-fadeInScaleUp"
