@@ -26,20 +26,31 @@ const DEFAULT_UPSTREAM = "https://opencode.ai/zen/go/v1";
 const OPENCODE_USER_AGENT = "opencode/1.0.0 softlore-proxy";
 
 /**
- * 由「用户名 + 会话」推导一个稳定的 session id。
+ * 由「用户名」推导一个稳定的 session id。
  *
  * OpenCode 用它做**粘性路由**和提示词缓存亲和：同一个人反复调用应该打到同一个上游，
  * 所以不能每次随机。这里用用户名做种子，保证同一个用户始终落到同一路由。
+ *
+ * 格式要与 `desktop/lib/web-request.js` 的参照实现一致：`ses_` + 12 位 hex + 14 位字母数字。
+ * 早先这里只生成了 8 位 hex（注释写着 12 位），与桌面端不一致，已修正。
  */
 export function sessionIdFor(username) {
-  // 12 位 hex（稳定哈希）+ 14 位字母数字（固定盐），格式对齐 ses_<hex><alnum>
   let h = 0;
   for (let i = 0; i < username.length; i += 1) {
     h = (h * 31 + username.charCodeAt(i)) >>> 0;
   }
-  const hex = h.toString(16).padStart(8, "0");
-  const salt = Buffer.from(`softlore:${username}`).toString("base64url").replace(/[^A-Za-z0-9]/g, "").slice(0, 14).padEnd(14, "0");
-  return `ses_${hex}${salt.slice(0, 4)}${salt.slice(4, 14)}`.slice(0, 4 + 12 + 14);
+  // 32 位哈希 → 补满 12 位 hex（两个哈希拼接再截断，避免高位全 0 时位数不足）
+  let h2 = 0x811c9dc5;
+  for (let i = 0; i < username.length; i += 1) {
+    h2 = ((h2 ^ username.charCodeAt(i)) * 0x01000193) >>> 0;
+  }
+  const hex = (h.toString(16).padStart(8, "0") + h2.toString(16).padStart(8, "0")).slice(0, 12);
+  const salt = Buffer.from(`softlore:${username}`)
+    .toString("base64url")
+    .replace(/[^A-Za-z0-9]/g, "")
+    .slice(0, 14)
+    .padEnd(14, "0");
+  return `ses_${hex}${salt}`;
 }
 
 export function upstreamBase() {

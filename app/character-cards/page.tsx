@@ -141,12 +141,18 @@ export default function CharacterCards() {
     try {
       let response = await getAllCharacters(language as "zh" | "en", username);
 
-      // 角色库为空时播种内置角色（只在首次运行发生一次，见 lib/builtin-characters.ts）
-      if (!response || response.length === 0) {
-        const seeded = await ensureBuiltinCharacters();
-        if (seeded > 0) {
-          response = await getAllCharacters(language as "zh" | "en", username);
-        }
+      // 内置角色增量补卡：清单里有、本地没有的才导入，幂等（见 lib/builtin-characters.ts）。
+      // 每次进来都调，但已经播齐时在函数内部先比 id 集合就返回 0，不读 IndexedDB。
+      // 单独兜一层：播种失败不该把已经读到的列表拖下水，更不该让整页白屏。
+      let seeded = 0;
+      try {
+        seeded = await ensureBuiltinCharacters();
+      } catch (seedError) {
+        console.warn("内置角色播种失败:", seedError);
+      }
+      if (seeded > 0 || !response || response.length === 0) {
+        const refreshed = await getAllCharacters(language as "zh" | "en", username);
+        if (refreshed) response = refreshed;
       }
 
       if (!response) {

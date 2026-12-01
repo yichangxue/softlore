@@ -3,14 +3,21 @@
 /* =============================================================================
  * Softlore theme system
  * -----------------------------------------------------------------------------
- * 主题由 <html data-theme="light|dark"> 驱动，全部颜色都走 CSS 变量。
- * 默认浅色（二次元少女向：奶油白 / 樱粉 / 淡紫），深色保留原来的暗金气质
- * 但往紫粉调偏了一点，两个主题切换时不突兀。
+ * 主题由 <html data-theme="..."> 驱动，全部颜色都走 CSS 变量。一共五套配色：
+ *   light    默认浅色（老用户的既有外观，保留不动）
+ *   sakura   樱：light 的进化版，粉紫最浓
+ *   neutral  清：低饱和雾青 / 淡紫 / 暖沙，男女都舒服的中性二次元浅色
+ *   mint     薄荷：绿青强调的清爽浅色
+ *   dark     深色（重做版）：带紫调的深底 + 分层明度，去掉原来的暗金游戏风
+ * `system` 不是配色，只是"跟随系统"，解析后会落到 light / dark 其中之一。
  *
  * 变量分两层：
  *   1. 语义层（--page-bg / --surface / --text / --accent ...）—— 新代码只用这一层
  *   2. 兼容层（--main-bg / --sidebar-bg / --text-primary ...）—— 老 CSS 还在用，
  *      这里映射到语义层，避免一次性重写全站。
+ *
+ * 新增主题时**必须把语义层 + 兼容层的全部变量补齐**：`:root` 里是 light 的默认值，
+ * 少写一个变量不会报错，只会静悄悄沿用浅色值（深色主题下最典型的"白底白字"）。
  * ========================================================================== */
 
 :root,
@@ -101,72 +108,327 @@
   --sidebar-width: 0px;
 }
 
-:root[data-theme="dark"] {
-  color-scheme: dark;
+/* =============================================================================
+ * sakura（樱）—— light 的进化版：粉紫最浓、最"甜"
+ * -----------------------------------------------------------------------------
+ * 和 light 的区别不是"加一点粉"，而是整体色相往樱粉 / 薰衣草再推一档，
+ * 第三强调色从薄荷换成蜜桃（accent-3），三色凑成"甜"的三角。
+ * 但正文对比度不打折：text 对 page-bg 12.26:1，text-muted 7.83:1。
+ * ========================================================================== */
+:root[data-theme="sakura"] {
+  color-scheme: light;
 
-  --page-bg: #16131c;
-  --page-bg-2: #1a1622;
-  --page-glow-1: rgba(196, 130, 170, 0.16);
-  --page-glow-2: rgba(150, 124, 200, 0.18);
+  --page-bg: #fdf1f7;
+  --page-bg-2: #f7eefc;
+  --page-glow-1: rgba(247, 138, 181, 0.32);
+  --page-glow-2: rgba(178, 148, 240, 0.26);
 
-  --surface: #211c2b;
-  --surface-2: #1b1724;
-  --surface-3: #272132;
-  --surface-hover: #2c2539;
-  --overlay: rgba(8, 6, 12, 0.68);
+  --surface: #fffdfe;
+  --surface-2: #faeef7;
+  --surface-3: #fef6fb;
+  --surface-hover: #fbe2ef;
+  --overlay: rgba(74, 44, 66, 0.34);
 
-  /* 深色主题保留原来的深遮罩，只把色相往紫调挪一点，和暗金面板不打架 */
-  --overlay-scrim: rgba(8, 6, 12, 0.68);
-  --overlay-scrim-strong: rgba(8, 6, 12, 0.82);
-  --overlay-scrim-solid: rgba(0, 0, 0, 0.8);
-  --overlay-scrim-blur: 6px;
+  --overlay-scrim: rgba(96, 58, 82, 0.2);
+  --overlay-scrim-strong: rgba(96, 58, 82, 0.32);
+  --overlay-scrim-solid: rgba(96, 58, 82, 0.24);
+  --overlay-scrim-blur: 4px;
 
-  --border: #362f46;
-  --border-strong: #453b58;
-  --border-accent: rgba(240, 183, 205, 0.45);
+  --border: #f4dbeb;
+  --border-strong: #e9c9dd;
+  --border-accent: rgba(240, 138, 181, 0.55);
 
-  --text: #ece7f5;
-  --text-muted: #b3a8c9;
-  --text-soft: #9b90b4;
-  --text-secondary: #a99ec2;
-  --text-inverse: #1a1720;
+  /* 正文 #3a2840 对 #fdf1f7 是 12.3:1；次要 #64405f 是 7.8:1（比 light 更沉一档） */
+  --text: #3a2840;
+  --text-muted: #64405f;
+  --text-soft: #7c5a7a;
+  --text-secondary: #8f7190;
+  --text-inverse: #ffffff;
 
-  --accent: #f0b7cd;
-  --accent-strong: #f8d36a;
-  --accent-2: #b8a4e3;
-  --accent-2-strong: #cbb6f2;
-  --accent-3: #a8e0d0;
-  --accent-soft: rgba(240, 183, 205, 0.14);
-  --accent-2-soft: rgba(184, 164, 227, 0.14);
-  --accent-contrast: #1a1720;
-  --gold: #f8d36a;
-  --success: #8de9c0;
-  --danger: #f4a4a4;
+  --accent: #f78ab5;
+  --accent-strong: #b64070;
+  --accent-2: #b294f0;
+  --accent-2-strong: #7455d1;
+  --accent-3: #f7c8a8;
+  --accent-soft: rgba(247, 138, 181, 0.18);
+  --accent-2-soft: rgba(178, 148, 240, 0.2);
+  --accent-contrast: #48223c;
+  --gold: #e9b95c;
+  --success: #3b7a63;
+  --danger: #b84563;
 
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
-  --shadow: 0 12px 28px -16px rgba(0, 0, 0, 0.65), 0 2px 8px rgba(0, 0, 0, 0.28);
-  --shadow-lg: 0 26px 54px -24px rgba(0, 0, 0, 0.7), 0 4px 14px rgba(0, 0, 0, 0.32);
-  --shadow-inset: inset 0 1px 2px rgba(0, 0, 0, 0.4);
-  --glow: 0 0 0 1px rgba(240, 183, 205, 0.35), 0 10px 26px -12px rgba(184, 164, 227, 0.5);
+  --shadow-sm: 0 1px 2px rgba(150, 96, 126, 0.07);
+  --shadow: 0 10px 26px -16px rgba(150, 96, 126, 0.38), 0 2px 6px rgba(150, 96, 126, 0.07);
+  --shadow-lg: 0 22px 48px -22px rgba(150, 96, 126, 0.44), 0 4px 12px rgba(150, 96, 126, 0.09);
+  --shadow-inset: inset 0 1px 2px rgba(150, 96, 126, 0.07);
+  --glow: 0 0 0 1px rgba(247, 138, 181, 0.42), 0 10px 26px -12px rgba(178, 148, 240, 0.68);
 
-  --grad-accent: linear-gradient(135deg, #f0b7cd 0%, #d6a7d6 48%, #b8a4e3 100%);
-  --grad-accent-text: linear-gradient(100deg, #f8d36a 0%, #f0b7cd 48%, #cbb6f2 100%);
-  --grad-surface: linear-gradient(160deg, #241e2e 0%, #201b29 60%, #1c1825 100%);
-  --grad-page: radial-gradient(1000px 560px at 8% -12%, rgba(240, 183, 205, 0.12) 0%, rgba(240, 183, 205, 0) 62%),
-    radial-gradient(860px 500px at 100% -8%, rgba(184, 164, 227, 0.14) 0%, rgba(184, 164, 227, 0) 58%),
-    radial-gradient(720px 400px at 50% 108%, rgba(168, 224, 208, 0.08) 0%, rgba(168, 224, 208, 0) 62%),
-    linear-gradient(180deg, #16131c 0%, #1a1622 55%, #16131c 100%);
+  --grad-accent: linear-gradient(135deg, #ffd9e8 0%, #f78ab5 45%, #c9a6f2 100%);
+  --grad-accent-text: linear-gradient(100deg, #e56a9f 0%, #c67fd0 50%, #7455d1 100%);
+  --grad-surface: linear-gradient(160deg, #fffdfe 0%, #fef6fb 60%, #f7eefc 100%);
+  --grad-page: radial-gradient(1100px 620px at 8% -12%, rgba(255, 214, 232, 0.92) 0%, rgba(255, 214, 232, 0) 62%),
+    radial-gradient(900px 520px at 102% -6%, rgba(226, 206, 255, 0.85) 0%, rgba(226, 206, 255, 0) 58%),
+    radial-gradient(760px 420px at 50% 108%, rgba(255, 226, 208, 0.6) 0%, rgba(255, 226, 208, 0) 62%),
+    linear-gradient(180deg, #fdf1f7 0%, #f9f0fe 55%, #fdf1f7 100%);
 
-  --sidebar-bg: #1b1724;
+  --sidebar-bg: #fbeef7;
   --main-bg: var(--page-bg);
   --text-primary: var(--text);
   --text-secondary: var(--text-muted);
   --accent-color: var(--accent-2-strong);
   --border-color: var(--border);
-  --input-bg: var(--surface-2);
+  --input-bg: var(--surface);
   --button-hover: var(--surface-hover);
   --card-bg: var(--surface);
-  --story-text-color: #ded6ea;
+  --story-text-color: #45324a;
+  --user-input-color: var(--text-muted);
+
+  --sidebar-width: 0px;
+}
+
+/* =============================================================================
+ * neutral（清）—— 男生女生都觉得舒服的二次元浅色
+ * -----------------------------------------------------------------------------
+ * 刻意避开"粉 = 二次元"的刻板印象：
+ * - 底色是极浅的冷白（#f7f8fb），只带一丝蓝，不发灰也不发黄；
+ * - 主色走低饱和的雾青（#9cc3e0）+ 淡紫（#a9a1d9），第三色是雾松绿（#8cc6bb），
+ *   三个色都在低饱和区，谁都不抢戏；
+ * - 强调色落到青蓝（accent-strong #28638a）/ 靛紫（accent-2-strong #5a4f96）时
+ *   是"能当正文用"的深色，配白底 6.5:1 / 7.0:1 —— 需要强调的地方才亮一下；
+ * - 金色的位置降成低饱和沙色（#c9a86a），保留暖调出口，不回到"暗金游戏风"。
+ * 二次元感靠形状而不是靠粉：大圆角、柔和双层阴影、留白，颜色只负责"干净"。
+ * 实测：正文 14.2:1，次要 7.8:1，弱化文字 6.1:1（远高于 7 / 4.5 的门槛）。
+ * ========================================================================== */
+:root[data-theme="neutral"] {
+  color-scheme: light;
+
+  --page-bg: #f7f8fb;
+  --page-bg-2: #f3f5fa;
+  --page-glow-1: rgba(150, 180, 215, 0.26);
+  --page-glow-2: rgba(166, 160, 210, 0.22);
+
+  --surface: #ffffff;
+  --surface-2: #f3f6fa;
+  --surface-3: #fafbfd;
+  --surface-hover: #edf1f8;
+  --overlay: rgba(38, 46, 60, 0.32);
+
+  --overlay-scrim: rgba(38, 52, 72, 0.18);
+  --overlay-scrim-strong: rgba(38, 52, 72, 0.3);
+  --overlay-scrim-solid: rgba(38, 52, 72, 0.22);
+  --overlay-scrim-blur: 4px;
+
+  --border: #e2e7ef;
+  --border-strong: #cfd7e3;
+  --border-accent: rgba(94, 140, 180, 0.45);
+
+  --text: #1f2733;
+  --text-muted: #454f5d;
+  --text-soft: #586373;
+  --text-secondary: #66717f;
+  --text-inverse: #ffffff;
+
+  --accent: #9cc3e0;
+  --accent-strong: #28638a;
+  --accent-2: #a9a1d9;
+  --accent-2-strong: #5a4f96;
+  --accent-3: #8cc6bb;
+  --accent-soft: rgba(156, 195, 224, 0.2);
+  --accent-2-soft: rgba(169, 161, 217, 0.2);
+  --accent-contrast: #17303f;
+  --gold: #c9a86a;
+  --success: #2e7862;
+  --danger: #ad5460;
+
+  --shadow-sm: 0 1px 2px rgba(56, 74, 96, 0.06);
+  --shadow: 0 10px 26px -16px rgba(56, 74, 96, 0.32), 0 2px 6px rgba(56, 74, 96, 0.06);
+  --shadow-lg: 0 22px 48px -22px rgba(56, 74, 96, 0.38), 0 4px 12px rgba(56, 74, 96, 0.08);
+  --shadow-inset: inset 0 1px 2px rgba(56, 74, 96, 0.06);
+  --glow: 0 0 0 1px rgba(156, 195, 224, 0.5), 0 10px 26px -12px rgba(169, 161, 217, 0.55);
+
+  --grad-accent: linear-gradient(135deg, #dbe9f5 0%, #9cc3e0 45%, #b3aade 100%);
+  --grad-accent-text: linear-gradient(100deg, #28638a 0%, #4b6f9c 50%, #5a4f96 100%);
+  --grad-surface: linear-gradient(160deg, #ffffff 0%, #fafbfd 60%, #f3f5fa 100%);
+  --grad-page: radial-gradient(1100px 620px at 8% -12%, rgba(214, 230, 245, 0.9) 0%, rgba(214, 230, 245, 0) 62%),
+    radial-gradient(900px 520px at 102% -6%, rgba(226, 222, 246, 0.8) 0%, rgba(226, 222, 246, 0) 58%),
+    radial-gradient(760px 420px at 50% 108%, rgba(212, 240, 235, 0.5) 0%, rgba(212, 240, 235, 0) 62%),
+    linear-gradient(180deg, #f7f8fb 0%, #f4f6fa 55%, #f7f8fb 100%);
+
+  --sidebar-bg: #f4f6fa;
+  --main-bg: var(--page-bg);
+  --text-primary: var(--text);
+  --text-secondary: var(--text-muted);
+  --accent-color: var(--accent-2-strong);
+  --border-color: var(--border);
+  --input-bg: var(--surface);
+  --button-hover: var(--surface-hover);
+  --card-bg: var(--surface);
+  --story-text-color: #232b36;
+  --user-input-color: var(--text-muted);
+
+  --sidebar-width: 0px;
+}
+
+/* =============================================================================
+ * mint（薄荷）—— 清爽系：绿 / 青做强调，底色是带绿的白
+ * -----------------------------------------------------------------------------
+ * 给"看腻了粉紫、又不想用深色"的人。强调色是薄荷绿 + 水青，
+ * 第三色是嫩芽黄绿；正文 13.2:1，次要 7.7:1。
+ * ========================================================================== */
+:root[data-theme="mint"] {
+  color-scheme: light;
+
+  --page-bg: #f4fbf9;
+  --page-bg-2: #eef8f6;
+  --page-glow-1: rgba(126, 214, 184, 0.26);
+  --page-glow-2: rgba(144, 202, 226, 0.22);
+
+  --surface: #ffffff;
+  --surface-2: #eff9f6;
+  --surface-3: #f8fdfb;
+  --surface-hover: #e6f6f0;
+  --overlay: rgba(30, 56, 48, 0.32);
+
+  --overlay-scrim: rgba(28, 62, 52, 0.18);
+  --overlay-scrim-strong: rgba(28, 62, 52, 0.3);
+  --overlay-scrim-solid: rgba(28, 62, 52, 0.22);
+  --overlay-scrim-blur: 4px;
+
+  --border: #d9efe7;
+  --border-strong: #c2e6d9;
+  --border-accent: rgba(52, 158, 128, 0.45);
+
+  --text: #1e302b;
+  --text-muted: #3f554c;
+  --text-soft: #536b61;
+  --text-secondary: #61796e;
+  --text-inverse: #ffffff;
+
+  --accent: #7fd6b4;
+  --accent-strong: #15795d;
+  --accent-2: #8fd0e8;
+  --accent-2-strong: #1f7492;
+  --accent-3: #b7e3a8;
+  --accent-soft: rgba(127, 214, 180, 0.2);
+  --accent-2-soft: rgba(143, 208, 232, 0.2);
+  --accent-contrast: #10302a;
+  --gold: #d8bd78;
+  --success: #26765a;
+  --danger: #b25661;
+
+  --shadow-sm: 0 1px 2px rgba(38, 90, 74, 0.06);
+  --shadow: 0 10px 26px -16px rgba(38, 90, 74, 0.3), 0 2px 6px rgba(38, 90, 74, 0.06);
+  --shadow-lg: 0 22px 48px -22px rgba(38, 90, 74, 0.36), 0 4px 12px rgba(38, 90, 74, 0.08);
+  --shadow-inset: inset 0 1px 2px rgba(38, 90, 74, 0.06);
+  --glow: 0 0 0 1px rgba(127, 214, 180, 0.5), 0 10px 26px -12px rgba(143, 208, 232, 0.55);
+
+  --grad-accent: linear-gradient(135deg, #d3f5e6 0%, #7fd6b4 45%, #96d5ea 100%);
+  --grad-accent-text: linear-gradient(100deg, #15795d 0%, #2b8a76 50%, #1f7492 100%);
+  --grad-surface: linear-gradient(160deg, #ffffff 0%, #f8fdfb 60%, #eef8f6 100%);
+  --grad-page: radial-gradient(1100px 620px at 8% -12%, rgba(206, 244, 230, 0.9) 0%, rgba(206, 244, 230, 0) 62%),
+    radial-gradient(900px 520px at 102% -6%, rgba(206, 238, 248, 0.8) 0%, rgba(206, 238, 248, 0) 58%),
+    radial-gradient(760px 420px at 50% 108%, rgba(226, 246, 206, 0.5) 0%, rgba(226, 246, 206, 0) 62%),
+    linear-gradient(180deg, #f4fbf9 0%, #f0f9f6 55%, #f4fbf9 100%);
+
+  --sidebar-bg: #f0f9f6;
+  --main-bg: var(--page-bg);
+  --text-primary: var(--text);
+  --text-secondary: var(--text-muted);
+  --accent-color: var(--accent-2-strong);
+  --border-color: var(--border);
+  --input-bg: var(--surface);
+  --button-hover: var(--surface-hover);
+  --card-bg: var(--surface);
+  --story-text-color: #21332d;
+  --user-input-color: var(--text-muted);
+
+  --sidebar-width: 0px;
+}
+
+/* =============================================================================
+ * dark（深色，重做版）
+ * -----------------------------------------------------------------------------
+ * 原来是"暗金游戏风"（褐黑底 + 金色强调），和现在的粉紫体系不搭。重做的原则：
+ * 1. 底色带紫调：page-bg #171423 / page-bg-2 #1a1728，不是纯黑、也不再是褐色。
+ * 2. 三层明度做层次：surface(#211d31) < surface-3(#2a2440) < surface-hover(#2e2844)，
+ *    surface-2(#1b1829) 是最底衬（和浅色主题里 surface-2 的"更靠后"语义保持一致）。
+ * 3. 强调色沿用 --accent 系（樱粉 / 薰衣草），但整体降饱和：粉 #d9a6c2、
+ *    紫 #a99ae0，不刺眼。
+ * 4. 正文不用纯白：text #e9e4f3 对 surface 13.1:1，次要 #b7aecf 7.8:1，
+ *    弱化 #9c93b7 5.7:1 —— 都过线且不过曝。
+ * 5. 强调色降饱和后不再靠"金色"撑场，--gold 只留低饱和沙色做出兼容出口。
+ * ========================================================================== */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* 底色：带紫调的深色，不纯黑、也不再是褐黑 */
+  --page-bg: #171423;
+  --page-bg-2: #1a1728;
+  --page-glow-1: rgba(214, 150, 185, 0.14);
+  --page-glow-2: rgba(160, 140, 220, 0.18);
+
+  /* 分层明度：surface-2（最靠后）→ surface（卡片）→ surface-3（卡片内分区）→ surface-hover（悬浮） */
+  --surface: #211d31;
+  --surface-2: #1b1829;
+  --surface-3: #2a2440;
+  --surface-hover: #2e2844;
+  --overlay: rgba(9, 7, 15, 0.7);
+
+  --overlay-scrim: rgba(9, 7, 15, 0.66);
+  --overlay-scrim-strong: rgba(9, 7, 15, 0.82);
+  --overlay-scrim-solid: rgba(0, 0, 0, 0.8);
+  --overlay-scrim-blur: 6px;
+
+  --border: #362f4c;
+  --border-strong: #473e60;
+  --border-accent: rgba(220, 170, 200, 0.42);
+
+  /* 不用纯白：text #e9e4f3 对 surface 13.1:1；次要 7.8:1；弱化 5.7:1 */
+  --text: #e9e4f3;
+  --text-muted: #b7aecf;
+  --text-soft: #9c93b7;
+  --text-secondary: #ada3c6;
+  --text-inverse: #171423;
+
+  /* 强调色沿用樱粉 / 薰衣草，但整体降饱和，避免夜间刺眼 */
+  --accent: #d9a6c2;
+  --accent-strong: #eec2d6;
+  --accent-2: #a99ae0;
+  --accent-2-strong: #c8bcf5;
+  --accent-3: #8fd3bf;
+  --accent-soft: rgba(217, 166, 194, 0.16);
+  --accent-2-soft: rgba(169, 154, 224, 0.16);
+  --accent-contrast: #1a1428;
+  /* 原「暗金」的残留位：降成低饱和沙色，只做兼容出口，不再是设计主角 */
+  --gold: #d3b389;
+  --success: #7ed0a8;
+  --danger: #e79aa0;
+
+  --shadow-sm: 0 1px 2px rgba(6, 4, 12, 0.4);
+  --shadow: 0 12px 28px -16px rgba(6, 4, 12, 0.72), 0 2px 8px rgba(6, 4, 12, 0.32);
+  --shadow-lg: 0 26px 54px -24px rgba(6, 4, 12, 0.78), 0 4px 14px rgba(6, 4, 12, 0.36);
+  --shadow-inset: inset 0 1px 2px rgba(6, 4, 12, 0.45);
+  --glow: 0 0 0 1px rgba(217, 166, 194, 0.32), 0 10px 26px -12px rgba(169, 154, 224, 0.45);
+
+  --grad-accent: linear-gradient(135deg, #c9a0bb 0%, #b9a2e0 55%, #8f86c9 100%);
+  --grad-accent-text: linear-gradient(100deg, #e6bcd2 0%, #c8bcf5 55%, #a99ae0 100%);
+  --grad-surface: linear-gradient(160deg, #262136 0%, #211d31 60%, #1d1a2b 100%);
+  --grad-page: radial-gradient(1000px 560px at 8% -12%, rgba(214, 150, 185, 0.14) 0%, rgba(214, 150, 185, 0) 62%),
+    radial-gradient(860px 500px at 100% -8%, rgba(160, 140, 220, 0.18) 0%, rgba(160, 140, 220, 0) 58%),
+    radial-gradient(720px 400px at 50% 108%, rgba(143, 211, 191, 0.08) 0%, rgba(143, 211, 191, 0) 62%),
+    linear-gradient(180deg, #171423 0%, #1a1728 55%, #171423 100%);
+
+  --sidebar-bg: #1b1829;
+  --main-bg: var(--page-bg);
+  --text-primary: var(--text);
+  --text-secondary: var(--text-muted);
+  --accent-color: var(--accent-2-strong);
+  --border-color: var(--border);
+  /* 深色下输入框要比卡片亮一档，边界才看得出来 */
+  --input-bg: var(--surface-3);
+  --button-hover: var(--surface-hover);
+  --card-bg: var(--surface);
+  --story-text-color: #e2dcf0;
   --user-input-color: var(--text-muted);
 
   --sidebar-width: 0px;
@@ -526,9 +788,60 @@ input[type="text"]:-webkit-autofill {
   animation: gradient-x 8s ease infinite;
 }
 
-/* 首屏 loading 的暖色纹理图：深色主题下留着，浅色主题会显脏，直接藏掉 */
-:root[data-theme="light"] .loading-splash-layer {
+/* 首屏 loading 的暖色纹理图：深色主题下留着，浅色主题会显脏，直接藏掉。
+ * 这里用 :not() 而不是逐个列主题名，新增浅色主题时不用再回来补一行。 */
+:root:not([data-theme="dark"]) .loading-splash-layer {
   display: none;
+}
+
+/* ---------------------------------------------------------------------------
+ * 主题色卡（主题胶囊 / 设置面板用）
+ * ------------------------------------------------------------------------
+ * 色卡必须显示"那套主题自己的颜色"，不能走 var(--accent)（那会跟着当前主题变），
+ * 所以这里按主题名写死三元色，再用 .sl-theme-swatch 画成渐变。
+ * 颜色值就是 app/globals.css 里各主题 block 的 accent / accent-2 / accent-3。
+ * ------------------------------------------------------------------------ */
+@layer components {
+  [data-tone="light"] {
+    --tone-a: #f7a8c4;
+    --tone-b: #b8a4e3;
+    --tone-c: #a8e0d0;
+  }
+
+  [data-tone="sakura"] {
+    --tone-a: #f78ab5;
+    --tone-b: #b294f0;
+    --tone-c: #f7c8a8;
+  }
+
+  [data-tone="neutral"] {
+    --tone-a: #9cc3e0;
+    --tone-b: #a9a1d9;
+    --tone-c: #8cc6bb;
+  }
+
+  [data-tone="mint"] {
+    --tone-a: #7fd6b4;
+    --tone-b: #8fd0e8;
+    --tone-c: #b7e3a8;
+  }
+
+  [data-tone="dark"] {
+    --tone-a: #d9a6c2;
+    --tone-b: #a99ae0;
+    --tone-c: #59506f;
+  }
+
+  [data-tone="system"] {
+    --tone-a: #f7a8c4;
+    --tone-b: #9cc3e0;
+    --tone-c: #b7e3a8;
+  }
+
+  .sl-theme-swatch {
+    background-image: linear-gradient(135deg, var(--tone-a) 0%, var(--tone-b) 55%, var(--tone-c) 100%);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+  }
 }
 
 /* Safe area support for mobile devices */

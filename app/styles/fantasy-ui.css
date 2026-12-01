@@ -2,7 +2,8 @@
  * fantasy-ui.css —— Softlore 的「皮肤」类
  * -----------------------------------------------------------------------------
  * 这里只放跨组件复用的装饰类。颜色全部走 app/globals.css 里的主题变量，
- * 因此同一套类在 data-theme="light" / "dark" 下都成立，不要再写死颜色。
+ * 因此同一套类在 light / sakura / neutral / mint / dark 下都成立，不要再写死颜色。
+ * 少数需要逐主题微调的地方用 [data-theme="..."] 覆盖（如深色的柔光）。
  * ========================================================================== */
 
 /* ---- 页面背景 ---------------------------------------------------------- */
@@ -206,7 +207,8 @@
 }
 
 [data-theme="dark"] .magical-text {
-  text-shadow: 0 0 2px rgba(209, 163, 92, 0.28);
+  /* 深色重做后不再用金色描边：改用低饱和樱粉的柔光，和新的紫调底色同族 */
+  text-shadow: 0 0 2px rgba(217, 166, 194, 0.3);
 }
 
 .magical-login-text {
@@ -222,12 +224,12 @@
 }
 
 [data-theme="dark"] .magical-login-text {
-  text-shadow: 0 0 3px rgba(209, 163, 92, 0.35);
+  text-shadow: 0 0 3px rgba(217, 166, 194, 0.34);
 }
 
 [data-theme="dark"] .magical-login-text span {
-  color: var(--gold);
-  text-shadow: 0 0 4px rgba(249, 200, 109, 0.45);
+  color: var(--accent-strong);
+  text-shadow: 0 0 4px rgba(238, 194, 214, 0.42);
 }
 
 /* ---- 背景板 ------------------------------------------------------------ */

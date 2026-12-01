@@ -159,9 +159,9 @@ export default function SettingsDropdown({ toggleModelSidebar }: SettingsDropdow
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-56 rounded-2xl shadow-[var(--shadow-lg)] bg-[var(--surface)] border border-[var(--border)] z-50 overflow-hidden">
+        <div className="absolute right-0 mt-2 w-64 rounded-2xl shadow-[var(--shadow-lg)] bg-[var(--surface)] border border-[var(--border)] z-50 overflow-hidden">
           <div className="py-1">
-            {/* 主题：浅色 / 深色 / 跟随系统 */}
+            {/* 主题：五套配色 + 跟随系统，胶囊列表可横向滚动 */}
             <div className="px-3 pt-2 pb-1">
               <div className="mb-1.5 flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-[var(--text-soft)]">
                 <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

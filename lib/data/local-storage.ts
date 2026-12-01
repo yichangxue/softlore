@@ -60,6 +60,9 @@ const BACKUP_COLLECTIONS: CollectionName[] = [
   "agent_conversations",
   "memory_entries",
   "memory_embeddings",
+  // preset_data 曾经漏在这里：用户辛苦调好的预设不在备份里，换机恢复后就没了，
+  // 而且不会有任何提示。它和世界书、正则一样是用户资产，必须一起备份。
+  "preset_data",
 ];
 
 export async function exportAllData(): Promise<Record<string, any>> {

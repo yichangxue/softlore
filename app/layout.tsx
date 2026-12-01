@@ -34,21 +34,25 @@ const TOAST_OPTIONS = {
 
 /**
  * 首屏防闪烁：在 <body> 最开始同步跑一遍，把 data-theme 定下来。
- * 默认浅色（二次元少女向的主推外观），只有用户显式选过 system 才跟随系统。
+ * 默认浅色（二次元浅色是主推外观），只有用户显式选过 system 才跟随系统。
  * 这段脚本必须内联、必须早于任何绘制，所以不用 useEffect。
+ *
+ * ⚠ 这里的主题名列表是 contexts/ThemeContext.tsx 里 THEME_MODES 的副本：
+ *   内联脚本不能 import，新增主题时两处都要改，否则新主题在首屏会被打回 light。
  */
 const THEME_BOOT_SCRIPT = `
 (function(){try{
   var key="softlore_theme";
+  var names=["light","sakura","neutral","mint","dark"];
   var mode=localStorage.getItem(key);
-  if(mode!=="light"&&mode!=="dark"&&mode!=="system"){mode="light";}
+  if(names.indexOf(mode)<0&&mode!=="system"){mode="light";}
   var theme=mode;
   if(mode==="system"){
     theme=(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";
   }
   var root=document.documentElement;
   root.setAttribute("data-theme",theme);
-  root.style.colorScheme=theme;
+  root.style.colorScheme=(theme==="dark")?"dark":"light";
 }catch(e){
   document.documentElement.setAttribute("data-theme","light");
 }})();
@@ -61,7 +65,7 @@ export const viewport: Viewport = {
   maximumScale: 1,
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#fdf8fb" },
-    { media: "(prefers-color-scheme: dark)", color: "#16131c" },
+    { media: "(prefers-color-scheme: dark)", color: "#171423" },
   ],
 };
 

@@ -709,6 +709,7 @@ export default memo(function ChatHtmlBubble({
   // iframe 内的调色板：深色沿用原来的暗金奶油色，浅色换成深灰紫 + 樱粉/薰衣草
   const bubblePalette = isLightTheme
     ? {
+      bg: "#ffffff", // iframe 画布底色（浅色）
       text: "#3d3450",
       codeBg: "rgba(184,164,227,0.14)",
       codeBorder: "rgba(184,164,227,0.35)",
@@ -721,6 +722,7 @@ export default memo(function ChatHtmlBubble({
       link: "#7a5fbd",
     }
     : {
+      bg: "#211d31", // 与重做后的深色 --surface 一致
       text: "#f4e8c1",
       codeBg: "rgba(40,40,40,0.8)",
       codeBorder: "rgba(255,255,255,0.1)",
@@ -733,7 +735,7 @@ export default memo(function ChatHtmlBubble({
       link: "#93c5fd",
     };
 
-  const srcDoc = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>*,*::before,*::after{box-sizing:border-box;max-width:100%}html,body{margin:0;padding:0;color:${bubblePalette.text};font:16px/${1.5} serif;background:transparent;word-wrap:break-word;overflow-wrap:break-word;hyphens:auto;white-space:pre-wrap;overflow:hidden;}img,video,iframe{max-width:100%;height:auto;display:block;margin:0 auto}table{width:100%;border-collapse:collapse;overflow-x:auto;display:block}code,pre{font-family:monospace;font-size:0.9rem;white-space:pre-wrap;background:${bubblePalette.codeBg};padding:4px 8px;border-radius:4px;border:1px solid ${bubblePalette.codeBorder};}pre{background:${bubblePalette.codeBg};padding:12px;border-radius:6px;border:1px solid ${bubblePalette.codeBorder};margin:8px 0;}blockquote{margin:8px 0;padding:8px 12px;border-left:4px solid ${bubblePalette.quoteBorder};background:${bubblePalette.quoteBg};border-radius:0 4px 4px 0;font-style:italic;color:${bubblePalette.quote};}strong{color:${bubblePalette.strong};font-weight:bold;}em{color:${bubblePalette.em};font-style:italic;}.dialogue{color:${bubblePalette.dialogue};}a{color:${bubblePalette.link}}.tag-styled{white-space:inherit;}</style></head><body><div id="content-wrapper">${initialContent}</div><script>
+  const srcDoc = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>*,*::before,*::after{box-sizing:border-box;max-width:100%}html,body{margin:0;padding:0;color:${bubblePalette.text};font:16px/${1.5} serif;background:${bubblePalette.bg};color-scheme:${isLightTheme ? "light" : "dark"};word-wrap:break-word;overflow-wrap:break-word;hyphens:auto;white-space:pre-wrap;overflow:hidden;}img,video,iframe{max-width:100%;height:auto;display:block;margin:0 auto}table{width:100%;border-collapse:collapse;overflow-x:auto;display:block}code,pre{font-family:monospace;font-size:0.9rem;white-space:pre-wrap;background:${bubblePalette.codeBg};padding:4px 8px;border-radius:4px;border:1px solid ${bubblePalette.codeBorder};}pre{background:${bubblePalette.codeBg};padding:12px;border-radius:6px;border:1px solid ${bubblePalette.codeBorder};margin:8px 0;}blockquote{margin:8px 0;padding:8px 12px;border-left:4px solid ${bubblePalette.quoteBorder};background:${bubblePalette.quoteBg};border-radius:0 4px 4px 0;font-style:italic;color:${bubblePalette.quote};}strong{color:${bubblePalette.strong};font-weight:bold;}em{color:${bubblePalette.em};font-style:italic;}.dialogue{color:${bubblePalette.dialogue};}a{color:${bubblePalette.link}}.tag-styled{white-space:inherit;}</style></head><body><div id="content-wrapper">${initialContent}</div><script>
 // Virtual queue integration for performance optimization
 const virtualQueue = {
   tasks: [],

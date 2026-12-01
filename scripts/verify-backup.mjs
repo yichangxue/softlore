@@ -84,7 +84,12 @@ const readLibrary = (page) => page.evaluate(async () => {
 
 const browser = await chromium.launch({ executablePath, headless: true });
 const context = await browser.newContext({ acceptDownloads: true });
-await context.addInitScript(() => {
+// 内置角色卡首次访问会自动补齐（按 id 增量播种），把角色数从 1 变成 N，会让下面的断言失真。
+// 所以这里把清单里所有 id 标成"已播"来跳过它——`lib/builtin-characters.ts` 认这个键。
+const builtinIds = JSON.parse(
+  fs.readFileSync(path.join(ROOT, "public", "builtin-characters", "manifest.json"), "utf8"),
+).characters.map((c) => c.id);
+await context.addInitScript((ids) => {
   try {
     localStorage.setItem("language", "zh");
     localStorage.setItem("username", "备份测试员");
@@ -94,13 +99,11 @@ await context.addInitScript(() => {
     localStorage.setItem("narratium_character_tour_completed", "true");
     localStorage.setItem("narratium_regulatory_warning_shown", "true");
     // 本脚本验证的是「备份 → 删库 → 恢复」这条链路，不是内置角色卡。
-    // 内置卡首次访问会自动播 5 张，把角色数从 1 变成 6，会让下面的断言失真，
-    // 所以这里直接打上播种标记，跳过它（lib/builtin-characters.ts 认这个键）。
-    localStorage.setItem("narratium_builtin_characters_seeded", "verify-backup-skip");
+    localStorage.setItem("narratium_builtin_characters_seeded_ids", JSON.stringify(ids));
   } catch {
     // 沙箱 iframe 里没有 localStorage
   }
-});
+}, builtinIds);
 
 const page = await context.newPage();
 const pageErrors = [];

@@ -103,4 +103,42 @@ describe("copyStorage", () => {
     expect(seen).toContain("collections");
     expect(seen).toContain("blobs");
   });
+
+  /*
+   * 这条不是"锦上添花"，它守的是数据安全。
+   *
+   * 原实现是 target.writeCollection(rows)，整段覆盖 —— 电脑 B 上传一次，
+   * 电脑 A 在服务器上的数据就没了，而界面当时还写着"只复制，不删除"。
+   * 现在按 id 求并集：同 id 用源端版本，目标端独有的保留。
+   */
+  it("合并时保留目标端独有数据，同 id 用源端覆盖", async () => {
+    const source = new MemoryAdapter();
+    const target = new MemoryAdapter();
+    source.collections.set("characters_record", [{ id: "a", name: "A-new" }]);
+    target.collections.set("characters_record", [
+      { id: "a", name: "A-old" },
+      { id: "b", name: "B-only-on-target" },
+    ]);
+
+    const result = await copyStorage(source, target);
+
+    const rows = target.collections.get("characters_record") as { id: string; name: string }[];
+    expect(rows).toHaveLength(2);
+    expect(rows.find((row) => row.id === "b")?.name).toBe("B-only-on-target");
+    expect(rows.find((row) => row.id === "a")?.name).toBe("A-new");
+    expect(result.updated).toBe(1);
+    expect(result.kept).toBe(1);
+  });
+
+  it("没有 id 的行只追加，不覆盖目标端", async () => {
+    const source = new MemoryAdapter();
+    const target = new MemoryAdapter();
+    source.collections.set("world_book", [{ characterId: "from-source" }]);
+    target.collections.set("world_book", [{ characterId: "kept" }]);
+
+    await copyStorage(source, target);
+
+    const rows = target.collections.get("world_book") as { characterId: string }[];
+    expect(rows.map((row) => row.characterId).sort()).toEqual(["from-source", "kept"]);
+  });
 });

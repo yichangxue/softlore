@@ -50,6 +50,126 @@
         "奇幻",
         "占卜"
       ]
+    },
+    {
+      "id": "divorcee-neighbor",
+      "file": "divorcee-neighbor.png",
+      "name": "温瑜",
+      "tags": [
+        "成人向",
+        "都市",
+        "旧情"
+      ],
+      "rating": "mature",
+      "age": 35
+    },
+    {
+      "id": "bar-owner",
+      "file": "bar-owner.png",
+      "name": "姜雪",
+      "tags": [
+        "成人向",
+        "深夜",
+        "烟火气"
+      ],
+      "rating": "mature",
+      "age": 33
+    },
+    {
+      "id": "late-shift-senior",
+      "file": "late-shift-senior.png",
+      "name": "傅清",
+      "tags": [
+        "成人向",
+        "职场",
+        "年上"
+      ],
+      "rating": "mature",
+      "age": 37
+    },
+    {
+      "id": "onsen-okami",
+      "file": "onsen-okami.png",
+      "name": "柳岸",
+      "tags": [
+        "成人向",
+        "温泉",
+        "温柔"
+      ],
+      "rating": "mature",
+      "age": 40
+    },
+    {
+      "id": "frost-senior",
+      "file": "frost-senior.png",
+      "name": "韩霁",
+      "tags": [
+        "校园",
+        "清冷",
+        "反差"
+      ]
+    },
+    {
+      "id": "childhood-tsundere",
+      "file": "childhood-tsundere.png",
+      "name": "程小满",
+      "tags": [
+        "都市",
+        "青梅",
+        "傲娇"
+      ]
+    },
+    {
+      "id": "esports-teammate",
+      "file": "esports-teammate.png",
+      "name": "沈鲤",
+      "tags": [
+        "竞技",
+        "队友",
+        "反差"
+      ]
+    },
+    {
+      "id": "midnight-dj",
+      "file": "midnight-dj.png",
+      "name": "闻野",
+      "tags": [
+        "都市",
+        "深夜",
+        "声音"
+      ]
+    },
+    {
+      "id": "snow-guide",
+      "file": "snow-guide.png",
+      "name": "鄂温",
+      "tags": [
+        "治愈",
+        "雪原",
+        "沉默"
+      ]
+    },
+    {
+      "id": "cyber-detective",
+      "file": "cyber-detective.png",
+      "name": "迟屿",
+      "tags": [
+        "科幻",
+        "赛博",
+        "推理"
+      ]
+    },
+    {
+      "id": "midnight-jazz-singer",
+      "file": "midnight-jazz-singer.png",
+      "name": "江照",
+      "tags": [
+        "成人向",
+        "夜场",
+        "暧昧"
+      ],
+      "rating": "mature",
+      "age": 32
     }
   ]
 }

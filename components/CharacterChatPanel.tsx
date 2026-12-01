@@ -105,6 +105,35 @@ export default function CharacterChatPanel({
 }: Props) {
   const [streamingTarget, setStreamingTarget] = useState<number>(-1);
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  /**
+   * 模型还没配齐时提前说清楚。
+   *
+   * 之前没有这个提示：用户直接打字发出去，请求会带着空的地址和模型去撞默认端点，
+   * 被拦下来再重试，界面就一直停在「正在输入…」。与其让人对着转圈猜，不如在输入框上方
+   * 直接写缺什么。
+   */
+  const [configMissing, setConfigMissing] = useState<string[]>([]);
+  useEffect(() => {
+    try {
+      const llmType = localStorage.getItem("llmType") || "openai";
+      const model = localStorage.getItem(llmType === "openai" ? "openaiModel" : "ollamaModel") || "";
+      const baseUrl = localStorage.getItem(llmType === "openai" ? "openaiBaseUrl" : "ollamaBaseUrl") || "";
+      const key = llmType === "openai" ? localStorage.getItem("openaiApiKey") || "" : "";
+      // 走自建服务器转发时地址与 Key 由服务器负责
+      const useProxy = localStorage.getItem("llmUseProxy") === "true";
+
+      const missing: string[] = [];
+      if (!model.trim()) missing.push(t("modelSettings.model") || "模型名");
+      if (llmType === "openai" && !useProxy) {
+        if (!baseUrl.trim()) missing.push(t("modelSettings.baseUrl") || "API 地址");
+        if (!key.trim()) missing.push("API Key");
+      }
+      setConfigMissing(missing);
+    } catch {
+      setConfigMissing([]);
+    }
+  }, [t]);
   
   // Username setting states
   const [showUserNameModal, setShowUserNameModal] = useState(false);
@@ -692,19 +721,27 @@ export default function CharacterChatPanel({
                 return message.role === "user" ? (
                   <div key={index} className="flex justify-end mb-4">
                     <div className="max-w-md lg:max-w-2xl break-words whitespace-pre-line story-text leading-relaxed rounded-2xl rounded-br-md border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 shadow-[var(--shadow-sm)] text-[var(--text)]">
-                      <p
-                        className={`${serifFontClass}`}
-                        dangerouslySetInnerHTML={{
-                          __html: (
-                            message.content.match(
-                              /<input_message>([\s\S]*?)<\/input_message>/,
-                            )?.[1] || ""
-                          ).replace(
+                      {/*
+                       * 这里原来是 dangerouslySetInnerHTML。
+                       *
+                       * 用户消息的内容不只有用户自己打的字——它可以来自导入的备份 JSON，
+                       * 也可以来自模型返回的 nextPrompts（点一下就变成"用户输入"）。
+                       * 走 innerHTML 等于让这些来源执行任意脚本，而脚本能读走 localStorage
+                       * 里的 openaiApiKey / serverToken。用户打的字本来就是纯文本，
+                       * 没有任何理由把它当 HTML 解释。
+                       */}
+                      <p className={`${serifFontClass}`}>
+                        {(() => {
+                          const inner = message.content.match(
+                            /<input_message>([\s\S]*?)<\/input_message>/,
+                          )?.[1];
+                          // 没有 input_message 包裹时退回原文，避免消息变成空白
+                          return (inner ?? message.content).replace(
                             /^[\s\n\r]*((<[^>]+>\s*)*)?(玩家输入指令|Player Input)[:：]\s*/i,
                             "",
-                          ),
-                        }}
-                      ></p>
+                          );
+                        })()}
+                      </p>
                     </div>
                   </div>
                 ) : (
@@ -1262,6 +1299,17 @@ export default function CharacterChatPanel({
           }}
           className="max-w-4xl mx-auto"
         >
+          {configMissing.length > 0 && (
+            <div className="mb-2 flex items-start gap-2 rounded-xl border border-[var(--border-accent)] bg-[var(--accent-soft)] px-3 py-2 text-[11px] leading-relaxed text-[var(--accent-strong)]">
+              <span aria-hidden>⚠</span>
+              <span>
+                {(
+                  t("characterChat.missingConfig") ||
+                  "还没有配置：{items}。点右上角齿轮 → 模型设置 填一下就能聊了。"
+                ).replace("{items}", configMissing.join(t("common.listSeparator") || "、"))}
+              </span>
+            </div>
+          )}
           <div className="flex gap-2 sm:gap-3">
             <div className="flex-grow magical-input relative group">
               <div className="absolute -inset-0.5 bg-gradient-to-r from-[var(--accent-soft)] via-[var(--accent-2-soft)] to-[var(--accent-soft)] rounded-2xl blur opacity-0 group-hover:opacity-100 transition duration-300"></div>

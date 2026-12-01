@@ -476,6 +476,41 @@ export default function CharacterPage() {
   const handleSendMessage = async (message: string) => {
     if (!character || isSending) return;
 
+    /*
+     * 发之前先看配置齐不齐。
+     *
+     * 之前没有这道检查：没配模型时请求照样发出去，langchain 带着默认地址和空 model
+     * 去撞 openai.com，被 CORS 拦下后再重试若干次——用户看到的是界面永远停在
+     * 「正在输入…」，既没有错误也没有下一步该怎么做。这条守卫把那种"假死"变成一句话。
+     */
+    const configLanguage = localStorage.getItem("language") || "zh";
+    const configLlmType = localStorage.getItem("llmType") || "openai";
+    const configModel =
+      localStorage.getItem(configLlmType === "openai" ? "openaiModel" : "ollamaModel") || "";
+    const configBaseUrl =
+      localStorage.getItem(configLlmType === "openai" ? "openaiBaseUrl" : "ollamaBaseUrl") || "";
+    const configKey =
+      configLlmType === "openai" ? localStorage.getItem("openaiApiKey") || "" : "";
+
+    const missing: string[] = [];
+    if (!configModel.trim()) missing.push(configLanguage === "en" ? "model" : "模型名");
+    // 走自建服务器转发时，地址与 Key 都由服务器侧负责（baseURL 会被改写成 /api/proxy），
+    // 所以这两项不必在本地填齐。
+    const useProxy = localStorage.getItem("llmUseProxy") === "true";
+    if (configLlmType === "openai" && !useProxy) {
+      if (!configBaseUrl.trim()) missing.push(configLanguage === "en" ? "API address" : "API 地址");
+      if (!configKey.trim()) missing.push(configLanguage === "en" ? "API key" : "API Key");
+    }
+
+    if (missing.length > 0) {
+      const hint =
+        configLanguage === "en"
+          ? `Not configured yet: ${missing.join(", ")}. Open the gear icon → Model settings to fill it in.`
+          : `还没有配置：${missing.join("、")}。点右上角齿轮 → 模型设置 填一下就能聊了。`;
+      showErrorToast(hint);
+      return;
+    }
+
     try {
       setIsSending(true);
       setError("");

@@ -1,5 +1,6 @@
 {
   "common": {
+    "listSeparator": ", ",
     "save": "Save",
     "cancel": "Cancel",
     "close": "Close",
@@ -434,6 +435,7 @@
     "loadingDialogue": "Loading dialogue...",
     "requestFailed": "Request Failed",
     "checkNetworkOrAPI": "Please check your network connection or API configuration",
+    "missingConfig": "Not configured yet: {items}. Open the gear icon → Model settings to fill it in.",
     "userNameSetting": "Username",
     "openUserNameSetting": "Set Username"
   },
@@ -1024,8 +1026,18 @@
   "theme": {
     "label": "Theme",
     "light": "Light",
+    "sakura": "Sakura",
+    "neutral": "Clear",
+    "mint": "Mint",
     "dark": "Dark",
     "system": "System",
+    "cycleNext": "Next theme",
+    "lightHint": "Default light: cream white, sakura pink and soft lavender",
+    "sakuraHint": "Sakura: the sweetest one, heaviest pink and lavender",
+    "neutralHint": "Clear: misty teal, pale lavender and warm sand — a neutral anime light theme that suits everyone",
+    "mintHint": "Mint: a fresh light theme with green and aqua accents",
+    "darkHint": "Dark: purple-tinted deep surfaces with layered elevation",
+    "systemHint": "Follow the system appearance: dark when the OS is dark, default light otherwise",
     "switchToLight": "Switch to light theme",
     "switchToDark": "Switch to dark theme",
     "hint": "Light is the default look; System follows your device appearance"

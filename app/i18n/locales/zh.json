@@ -1,5 +1,6 @@
 {
   "common": {
+    "listSeparator": "、",
     "save": "保存",
     "cancel": "取消",
     "close": "关闭",
@@ -436,6 +437,7 @@
     "loadingDialogue": "加载对话中...",
     "requestFailed": "请求失败",
     "checkNetworkOrAPI": "请检查网络连接或API配置",
+    "missingConfig": "还没有配置：{items}。点右上角齿轮 → 模型设置 填一下就能聊了。",
     "userNameSetting": "用户名称",
     "openUserNameSetting": "设置用户名称"
   },
@@ -1028,8 +1030,18 @@
   "theme": {
     "label": "主题",
     "light": "浅色",
+    "sakura": "樱",
+    "neutral": "清",
+    "mint": "薄荷",
     "dark": "深色",
     "system": "跟随系统",
+    "cycleNext": "下一个主题",
+    "lightHint": "默认浅色：奶油白 + 樱粉 + 淡紫",
+    "sakuraHint": "樱：粉紫最浓的一套，最甜",
+    "neutralHint": "清：雾青 + 淡紫 + 暖沙，男生女生都舒服的中性二次元浅色",
+    "mintHint": "薄荷：绿青强调的清爽浅色",
+    "darkHint": "深色：带紫调的深底 + 分层明度",
+    "systemHint": "跟随系统外观：系统是深色就用深色，否则用默认浅色",
     "switchToLight": "切换到浅色主题",
     "switchToDark": "切换到深色主题",
     "hint": "浅色是默认外观；跟随系统时会随设备外观自动切换"

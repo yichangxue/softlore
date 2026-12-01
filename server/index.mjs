@@ -126,9 +126,32 @@ function startSession(username) {
   return token;
 }
 
+/**
+ * 取客户端 IP。
+ *
+ * 放在反向代理（Nginx / Caddy / Cloudflare）后面时，`socket.remoteAddress` 永远是代理自己的
+ * 地址，于是**全站用户共用一个限流桶**：一个人猜错 10 次，所有人都被锁 5 分钟。
+ *
+ * 所以给一个显式开关 `TRUST_PROXY=1`：只有部署者明确知道自己前面有可信代理时才认
+ * `X-Forwarded-For`。默认不认——不然任何人都能伪造这个头绕过限流。
+ */
+function clientIpOf(request) {
+  if (process.env.TRUST_PROXY === "1") {
+    const forwarded = request.headers["x-forwarded-for"];
+    if (typeof forwarded === "string" && forwarded.length > 0) {
+      // 取最左边那一跳（真实客户端）；后面的才是各级代理
+      const first = forwarded.split(",")[0].trim();
+      if (first) return first;
+    }
+    const realIp = request.headers["x-real-ip"];
+    if (typeof realIp === "string" && realIp.trim()) return realIp.trim();
+  }
+  return request.socket.remoteAddress || "unknown";
+}
+
 async function handle(request, response) {
   const url = new URL(request.url || "/", `http://${request.headers.host || "localhost"}`);
-  const clientIp = request.socket.remoteAddress || "unknown";
+  const clientIp = clientIpOf(request);
   const { pathname } = url;
 
   if (request.method === "OPTIONS") {
@@ -147,9 +170,12 @@ async function handle(request, response) {
   // User-Agent（浏览器禁止设置 UA），而且不带任何 CORS 头。这个端点替前端补齐，
   // 详见 server/proxy.mjs 顶部的说明。**只有登录用户能用**，上游地址服务端固定。
   if (pathname.startsWith("/api/proxy/")) {
-    // 会话令牌走**专用头**，把 Authorization 让给上游 API Key —— OpenAI 客户端
-    // 固定用 Authorization 传 key，两者不能抢同一个头。
-    const username = authenticateFrom(request, "x-softlore-session") || authenticate(request);
+    // 会话令牌走**专用头** `x-softlore-session`。
+    //
+    // 这里**故意不回退到 Authorization**：那个头会被原样转发给上游，如果允许用会话令牌
+    // 认证，用户的会话令牌就会跟着请求一起交给 opencode.ai —— 凭证泄漏。
+    // Authorization 只有一个用途：携带用户自己的上游 API Key。
+    const username = authenticateFrom(request, "x-softlore-session");
     if (!username) {
       sendJson(
         response,
@@ -211,6 +237,10 @@ async function handle(request, response) {
       sendJson(response, 401, { error: "用户名或口令不正确" });
       return;
     }
+    // 登录成功要把失败计数清掉。
+    // 不清的话，一个用户之前手滑错几次，后面即使登对了也还背着旧计数，
+    // 稍微再错一次就被锁——看起来像"忽然不让我登了"。
+    limiter.recordLoginSuccess(clientIp);
     sendJson(response, 200, { username, token: startSession(username) });
     return;
   }
