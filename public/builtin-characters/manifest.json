@@ -1,5 +1,5 @@
 {
-  "version": "1.0",
+  "version": "1.1",
   "characters": [
     {
       "id": "bookstore-owner",
@@ -9,7 +9,8 @@
         "治愈",
         "日常",
         "慢热"
-      ]
+      ],
+      "artVersion": 2
     },
     {
       "id": "night-shift-coder",
@@ -19,7 +20,8 @@
         "都市",
         "幽默",
         "深夜"
-      ]
+      ],
+      "artVersion": 2
     },
     {
       "id": "seaside-innkeeper",
@@ -29,7 +31,8 @@
         "温柔",
         "治愈",
         "海边"
-      ]
+      ],
+      "artVersion": 2
     },
     {
       "id": "library-ai",
@@ -39,7 +42,8 @@
         "科幻",
         "理性",
         "陪伴"
-      ]
+      ],
+      "artVersion": 2
     },
     {
       "id": "wandering-diviner",
@@ -49,7 +53,8 @@
         "神秘",
         "奇幻",
         "占卜"
-      ]
+      ],
+      "artVersion": 2
     },
     {
       "id": "divorcee-neighbor",
@@ -61,7 +66,8 @@
         "旧情"
       ],
       "rating": "mature",
-      "age": 35
+      "age": 35,
+      "artVersion": 2
     },
     {
       "id": "bar-owner",
@@ -73,7 +79,8 @@
         "烟火气"
       ],
       "rating": "mature",
-      "age": 33
+      "age": 33,
+      "artVersion": 2
     },
     {
       "id": "late-shift-senior",
@@ -85,7 +92,8 @@
         "年上"
       ],
       "rating": "mature",
-      "age": 37
+      "age": 37,
+      "artVersion": 2
     },
     {
       "id": "onsen-okami",
@@ -97,7 +105,8 @@
         "温柔"
       ],
       "rating": "mature",
-      "age": 40
+      "age": 40,
+      "artVersion": 2
     },
     {
       "id": "frost-senior",
@@ -107,7 +116,8 @@
         "校园",
         "清冷",
         "反差"
-      ]
+      ],
+      "artVersion": 2
     },
     {
       "id": "childhood-tsundere",
@@ -117,7 +127,8 @@
         "都市",
         "青梅",
         "傲娇"
-      ]
+      ],
+      "artVersion": 2
     },
     {
       "id": "esports-teammate",
@@ -127,7 +138,8 @@
         "竞技",
         "队友",
         "反差"
-      ]
+      ],
+      "artVersion": 2
     },
     {
       "id": "midnight-dj",
@@ -137,7 +149,8 @@
         "都市",
         "深夜",
         "声音"
-      ]
+      ],
+      "artVersion": 2
     },
     {
       "id": "snow-guide",
@@ -147,7 +160,8 @@
         "治愈",
         "雪原",
         "沉默"
-      ]
+      ],
+      "artVersion": 2
     },
     {
       "id": "cyber-detective",
@@ -157,7 +171,8 @@
         "科幻",
         "赛博",
         "推理"
-      ]
+      ],
+      "artVersion": 2
     },
     {
       "id": "midnight-jazz-singer",
@@ -169,7 +184,8 @@
         "暧昧"
       ],
       "rating": "mature",
-      "age": 32
+      "age": 32,
+      "artVersion": 2
     }
   ]
 }

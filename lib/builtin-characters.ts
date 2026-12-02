@@ -1,4 +1,5 @@
 import { handleCharacterUpload } from "@/function/character/import";
+import { setBlob } from "@/lib/data/local-storage";
 import { LocalCharacterRecordOperations } from "@/lib/data/roleplay/character-record-operation";
 
 /**
@@ -21,6 +22,15 @@ import { LocalCharacterRecordOperations } from "@/lib/data/roleplay/character-re
  */
 
 const SEEDED_IDS_KEY = "narratium_builtin_characters_seeded_ids";
+/**
+ * 每张内置卡的"卡面版本"。
+ *
+ * 为什么需要它：播种逻辑是"清单里有、本地没有的才导入"，所以**换图不会传播**——
+ * 立绘全部重画之后，已经播过的用户看到的还是旧图（主人就是这么发现的）。
+ * 这里记下每张卡用过的卡面版本，版本变了就只刷新头像 blob，
+ * **不动用户可能改过的名字/描述/开场白**。
+ */
+const ART_VERSIONS_KEY = "narratium_builtin_characters_art_versions";
 const SEED_VERSION_KEY = "narratium_builtin_characters_seed_version";
 /** 旧版本的单次播种标记：现在只作为"老用户"的痕迹保留，不再当闸门。 */
 const LEGACY_SEED_FLAG = "narratium_builtin_characters_seeded";
@@ -28,7 +38,36 @@ const MANIFEST_URL = "/builtin-characters/manifest.json";
 
 interface BuiltinManifest {
   version: string;
-  characters: Array<{ id: string; file: string; name: string; tags?: string[] }>;
+  characters: Array<{
+    id: string;
+    file: string;
+    name: string;
+    tags?: string[];
+    /** 卡面（立绘）版本，缺省视为 1。换图时 +1。 */
+    artVersion?: number;
+  }>;
+}
+
+function readArtVersions(): Record<string, number> {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(ART_VERSIONS_KEY) ?? "{}");
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    const result: Record<string, number> = {};
+    for (const [key, value] of Object.entries(parsed)) {
+      if (typeof value === "number") result[key] = value;
+    }
+    return result;
+  } catch {
+    return {};
+  }
+}
+
+function writeArtVersions(versions: Record<string, number>): void {
+  try {
+    localStorage.setItem(ART_VERSIONS_KEY, JSON.stringify(versions));
+  } catch {
+    // 隐私模式 / 配额满：下次进来会再试一次刷新，不影响使用
+  }
 }
 
 function readSeededIds(): Set<string> {
@@ -102,9 +141,16 @@ async function seedBuiltinCharacters(): Promise<number> {
   if (entries.length === 0) return 0;
 
   const seededIds = readSeededIds();
+  const artVersions = readArtVersions();
   const pending = entries.filter((entry) => !seededIds.has(entry.id));
-  // 已经齐了：一次数据库都不用读
-  if (pending.length === 0) return 0;
+
+  // 已播过但卡面版本变了的（立绘重画）：只刷新头像
+  const staleCovers = entries.filter(
+    (entry) => seededIds.has(entry.id) && (artVersions[entry.id] ?? 1) !== (entry.artVersion ?? 1),
+  );
+
+  // 都齐了：一次数据库都不用读
+  if (pending.length === 0 && staleCovers.length === 0) return 0;
 
   const libraryNames = await readLibraryNames();
 
@@ -126,6 +172,8 @@ async function seedBuiltinCharacters(): Promise<number> {
       const blob = await pngResponse.blob();
       const file = new File([blob], entry.file, { type: "image/png" });
       await handleCharacterUpload(file);
+      artVersions[entry.id] = entry.artVersion ?? 1;
+      writeArtVersions(artVersions);
       seededIds.add(entry.id);
       libraryNames.add(entry.name);
       imported += 1;
@@ -137,6 +185,54 @@ async function seedBuiltinCharacters(): Promise<number> {
     }
   }
 
+  const refreshed = await refreshStaleCovers(staleCovers, artVersions);
+
   writeSeedProgress(seededIds, manifest.version);
-  return imported;
+  return imported + refreshed;
+}
+
+/**
+ * 刷新"立绘换过、但本地还是旧图"的内置角色。
+ *
+ * 只替换头像 blob（`imagePath` 指向的那一份），角色记录里的名字、描述、开场白一概不动——
+ * 用户可能已经改过这些，覆盖掉就是事故。
+ * 卡片已被用户删掉的：不复活，只记版本，免得每次启动都重试。
+ */
+async function refreshStaleCovers(
+  staleCovers: BuiltinManifest["characters"],
+  artVersions: Record<string, number>,
+): Promise<number> {
+  if (staleCovers.length === 0) return 0;
+
+  const records = (await LocalCharacterRecordOperations.getAllCharacters()) ?? [];
+  const byName = new Map<string, (typeof records)[number]>();
+  for (const record of records) {
+    const name = (record?.data as { data?: { name?: unknown } } | undefined)?.data?.name;
+    if (typeof name === "string" && name && !byName.has(name)) byName.set(name, record);
+  }
+
+  let refreshed = 0;
+  for (const entry of staleCovers) {
+    const record = byName.get(entry.name);
+    if (!record) {
+      // 用户删了这张卡：不复活，记账即可
+      artVersions[entry.id] = entry.artVersion ?? 1;
+      writeArtVersions(artVersions);
+      continue;
+    }
+    try {
+      const response = await fetch(`/builtin-characters/${entry.file}`);
+      if (!response.ok) {
+        console.warn(`内置角色 ${entry.name} 的卡面刷新失败（资源缺失）: ${entry.file}`);
+        continue;
+      }
+      await setBlob(record.imagePath, await response.blob());
+      artVersions[entry.id] = entry.artVersion ?? 1;
+      writeArtVersions(artVersions);
+      refreshed += 1;
+    } catch (error) {
+      console.warn(`内置角色 ${entry.name} 的卡面刷新失败:`, error);
+    }
+  }
+  return refreshed;
 }
