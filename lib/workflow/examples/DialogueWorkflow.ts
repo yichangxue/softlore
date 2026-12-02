@@ -31,6 +31,10 @@ export interface DialogueWorkflowParams {
   repeatPenalty?: number;
   streaming?: boolean;
   streamUsage?: boolean;
+  /** 流式增量回调（运行时值，不序列化） */
+  onToken?: (token: string) => void;
+  /** 中止信号（运行时值，不序列化） */
+  abortSignal?: AbortSignal | null;
   fastModel?: boolean;
   systemPresetType?: PromptKey;
 }
@@ -78,9 +82,12 @@ export class DialogueWorkflow extends BaseWorkflow {
           name: "userInput",
           category: NodeCategory.ENTRY,
           next: ["plugin-message-1"],
-          initParams: ["characterId", "userInput", "number", "language", "username", "modelName", "apiKey", "baseUrl", "llmType", "temperature", "fastModel", "systemPresetType", "streaming", "streamUsage"],
+          // onToken / abortSignal 是"每次请求现造"的运行时值（回调函数、AbortController 的
+          // signal），靠 entry 节点的 initParams 从 execute 入参直接透下去，再由 outputFields
+          // 放进 context cache，供 llm 节点取用。它们不进任何持久化。
+          initParams: ["characterId", "userInput", "number", "language", "username", "modelName", "apiKey", "baseUrl", "llmType", "temperature", "fastModel", "systemPresetType", "streaming", "streamUsage", "onToken", "abortSignal"],
           inputFields: [],
-          outputFields: ["characterId", "userInput", "number", "language", "username", "modelName", "apiKey", "baseUrl", "llmType", "temperature", "fastModel", "systemPresetType", "streaming", "streamUsage"],
+          outputFields: ["characterId", "userInput", "number", "language", "username", "modelName", "apiKey", "baseUrl", "llmType", "temperature", "fastModel", "systemPresetType", "streaming", "streamUsage", "onToken", "abortSignal"],
         },
         {
           id: "plugin-message-1",
@@ -127,7 +134,7 @@ export class DialogueWorkflow extends BaseWorkflow {
           category: NodeCategory.MIDDLE,
           next: ["regex-1"],
           initParams: [],
-          inputFields: ["systemMessage", "userMessage", "modelName", "apiKey", "baseUrl", "llmType", "temperature", "language", "streaming", "streamUsage"],
+          inputFields: ["systemMessage", "userMessage", "modelName", "apiKey", "baseUrl", "llmType", "temperature", "language", "streaming", "streamUsage", "onToken", "abortSignal"],
           outputFields: ["llmResponse"],
         },
         {

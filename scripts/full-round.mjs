@@ -70,7 +70,7 @@ function freePort() {
   });
 }
 
-async function waitForServer(url, timeoutMs = 30_000) {
+async function waitForServer(url, timeoutMs = 60_000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     try {
@@ -119,13 +119,26 @@ if (!fs.existsSync(path.join(ROOT, "out", "index.html"))) {
   const port = await freePort();
   const base = `http://127.0.0.1:${port}`;
 
-  const server = spawn(
-    isWindows ? "npx.cmd" : "npx",
-    ["--yes", "serve@14", "out", "-l", String(port), "--no-clipboard"],
-    { cwd: ROOT, shell: isWindows, stdio: "ignore" },
-  );
+  /*
+   * 起静态服务。
+   *
+   * 优先用 npx serve：验收脚本里普遍用 `waitUntil: "networkidle"`，而 serve 会发可缓存的
+   * 响应头，重复请求命中缓存后网络能静下来；我们自己的 serve-local.mjs 为了"改完立刻看到"
+   * 发的是 `no-store`，插件清单之类会被真请求几次，networkidle 永远等不到（踩过）。
+   *
+   * serve 起不来（npx 冷启动慢/要下包）时再回退到 serve-local。
+   */
+  const startServer = (command, commandArgs, shell) =>
+    spawn(command, commandArgs, { cwd: ROOT, shell, stdio: "ignore" });
 
-  const ready = await waitForServer(base + "/");
+  let server = startServer(isWindows ? "npx.cmd" : "npx", ["--yes", "serve@14", "out", "-l", String(port), "--no-clipboard"], isWindows);
+  let ready = await waitForServer(base + "/", 90_000);
+  if (!ready) {
+    console.log("  （npx serve 没起来，回退到 serve-local.mjs）");
+    try { server.kill(); } catch { /* 忽略 */ }
+    server = startServer(process.execPath, [path.join(ROOT, "scripts", "serve-local.mjs"), "--port", String(port), "--no-open"], false);
+    ready = await waitForServer(base + "/", 30_000);
+  }
   if (!ready) {
     record("静态服务", false, `端口 ${port} 起不来`);
   } else {

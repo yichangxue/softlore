@@ -1,4 +1,5 @@
 import { LocalCharacterDialogueOperations } from "@/lib/data/roleplay/character-dialogue-operation";
+import { buildDialogueMessages } from "@/function/dialogue/branch";
 
 interface SwitchDialogueBranchOptions {
   characterId: string;
@@ -32,32 +33,7 @@ export async function switchDialogueBranch({ characterId, nodeId }: SwitchDialog
         )
         : [];
 
-    const messages = currentPath.flatMap((node) => {
-      const msgs = [];
-
-      if (node.userInput) {
-        msgs.push({
-          id: node.nodeId,
-          role: "user",
-          thinkingContent: node.thinkingContent ?? "",
-          content: node.userInput,
-          parsedContent: null,
-        });
-      }
-
-      if (node.assistantResponse) {
-        msgs.push({
-          id: node.nodeId,
-          role: "assistant",
-          thinkingContent: node.thinkingContent ?? "",
-          content: node.assistantResponse,
-          parsedContent: node.parsedContent || null, 
-          nodeId: node.nodeId,
-        });
-      }
-
-      return msgs;
-    });
+    const messages = buildDialogueMessages(currentPath, updatedDialogueTree.nodes);
 
     const processedDialogue = {
       id: updatedDialogueTree.id,

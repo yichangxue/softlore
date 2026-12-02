@@ -104,6 +104,90 @@ export default function ModelSidebar({ isOpen, toggleSidebar }: ModelSidebarProp
   const [modelListErrorMsg, setModelListErrorMsg] = useState<string | null>(null);
   const [isMobile, setIsMobile] = useState(false);
 
+  /**
+   * 真流式输出开关。
+   *
+   * 默认关闭（localStorage 里没有这个键就是关）：SSE 能不能走通取决于模型和代理，
+   * 所以先给个能一键关掉的开关，确认稳了再考虑默认开。
+   * 点了立刻写盘，跟下面那个「保存配置」按钮没有关系——它不是一个模型参数。
+   */
+  const [streamingEnabled, setStreamingEnabled] = useState(false);
+
+  useEffect(() => {
+    setStreamingEnabled(localStorage.getItem("softlore_streaming") === "true");
+  }, []);
+
+  const handleToggleStreaming = () => {
+    setStreamingEnabled((prev) => {
+      const next = !prev;
+      localStorage.setItem("softlore_streaming", next ? "true" : "false");
+      return next;
+    });
+  };
+
+  /** 开关本体（桌面 / 移动两套布局共用同一段 JSX） */
+  const renderStreamingToggle = (compact: boolean) => (
+    <div
+      className={`flex items-center justify-between rounded-md ${
+        compact ? "py-1 px-2 gap-2" : "py-2.5 px-3 gap-3"
+      }`}
+      style={{ border: "1px solid var(--border)", background: "var(--surface)" }}
+    >
+      <div className="min-w-0">
+        {/*
+          颜色走内联样式，不用 Tailwind 的 bg-[#...]。
+          这个面板里其它 bg-[#...] 在浅色主题下会被主题变量盖掉——实测下来
+          "开"和"关"看起来一模一样，一个看不出状态的开关等于没有状态。
+        */}
+        <button
+          type="button"
+          onClick={handleToggleStreaming}
+          role="switch"
+          aria-checked={streamingEnabled}
+          aria-label={t("modelSettings.streamingOutput") || "流式输出"}
+          id={compact ? "softlore-streaming-toggle-mobile" : "softlore-streaming-toggle"}
+          className={`relative shrink-0 rounded-full ${
+            compact ? "w-8 h-4" : "w-10 h-5"
+          }`}
+          style={{
+            border: `1px solid ${streamingEnabled ? "var(--accent-strong)" : "var(--border)"}`,
+            background: streamingEnabled ? "var(--accent-strong)" : "var(--surface-2)",
+            transition: "background 0.2s ease, border-color 0.2s ease",
+          }}
+        >
+          <span
+            className={`absolute top-0.5 rounded-full ${compact ? "w-3 h-3" : "w-4 h-4"}`}
+            style={{
+              left: streamingEnabled ? (compact ? "calc(100% - 0.875rem)" : "calc(100% - 1.125rem)") : "0.125rem",
+              background: streamingEnabled ? "var(--surface)" : "var(--text-soft)",
+              transition: "left 0.2s ease, background 0.2s ease",
+            }}
+          />
+        </button>
+      </div>
+      <div className="min-w-0 flex-1">
+        <button
+          type="button"
+          onClick={handleToggleStreaming}
+          className={`block text-left ${
+            compact ? "text-xs sm:text-xs text-[10px]" : "text-sm"
+          } ${fontClass}`}
+          style={{ color: streamingEnabled ? "var(--accent-strong)" : "var(--text-muted)" }}
+        >
+          {t("modelSettings.streamingOutput") || "流式输出"}
+        </button>
+        <p
+          className={`mt-0.5 leading-snug ${compact ? "text-[10px]" : "text-xs"} ${fontClass}`}
+          style={{ color: "var(--text-muted)" }}
+        >
+          {streamingEnabled
+            ? t("modelSettings.streamingHintOn") || "边生成边显示；不支持流式的模型会自动回退"
+            : t("modelSettings.streamingHintOff") || "关闭时不修改原行为（等全部返回再显示）"}
+        </p>
+      </div>
+    </div>
+  );
+
   // Mobile detection
   useEffect(() => {
     const checkMobile = () => {
@@ -1075,6 +1159,7 @@ export default function ModelSidebar({ isOpen, toggleSidebar }: ModelSidebarProp
 
               {!showNewConfigForm && activeConfigId && (
                 <div className="space-y-4">
+                  {renderStreamingToggle(false)}
                   <div className="relative">
                     <button
                       onClick={(e) => {trackButtonClick("ModelSidebar", "保存配置"); e.stopPropagation(); handleSave();}}
@@ -1538,6 +1623,7 @@ export default function ModelSidebar({ isOpen, toggleSidebar }: ModelSidebarProp
 
           {!showNewConfigForm && activeConfigId && (
             <div className="space-y-3 sm:space-y-3 space-y-2">
+              {renderStreamingToggle(true)}
               <div className="relative">
                 <button
                   onClick={(e) => {trackButtonClick("ModelSidebar", "保存配置"); e.stopPropagation(); handleSave();}}

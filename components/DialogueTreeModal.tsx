@@ -106,6 +106,10 @@ interface DialogueNode extends Node {
     onJumpClick: (id: string) => void;
     isCurrentPath: boolean;
     characterId: string;
+    /** 父节点 id —— 兄弟分支（重新生成产生的多个版本）靠它分组 */
+    parentNodeId?: string;
+    /** 同一 parent 下有多个孩子时显示「第几版 / 共几版」，例如 "2/3" */
+    versionLabel?: string;
   };
 }
 
@@ -261,6 +265,19 @@ function DialogueNodeComponent({ id, data }: NodeProps<DialogueNode["data"]>) {
           <div className={`${serifFontClass} text-sm truncate max-w-[200px]`}>
             {data.label || t("dialogue.node")}
           </div>
+        )}
+        {/*
+          兄弟分支角标：重新生成不会删掉旧回复，新旧回复挂在同一个 parent 下，
+          光看内容很容易以为是重复节点。这里直接写「版本 2/3」，一眼看出是同一段剧情的两个版本。
+        */}
+        {data.versionLabel && (
+          <span
+            className="ml-2 mr-7 flex-shrink-0 rounded-full border border-[var(--border-accent)] bg-[var(--surface-2)] px-1.5 py-0.5 text-[10px] leading-none text-[var(--accent-strong)]"
+            data-testid={`tree-version-${id}`}
+          >
+            {t("dialogue.branchVersion")}
+            {data.versionLabel}
+          </span>
         )}
       </div>
       {isExpanded && (
@@ -430,6 +447,41 @@ export default function DialogueTreeModal({ isOpen, onClose, characterId, onDial
    * - Progressive layout preserving user positions
    */
   
+  /**
+   * 给同一 parent 下的兄弟节点打上「第几版 / 共几版」。
+   *
+   * 世界树里兄弟节点本来就是并排显示的，但两个内容几乎一样的节点并排时，
+   * 人分不清这是"重复了"还是"同一段剧情的两个版本"。角标完全用节点数据算出来，
+   * 不需要往数据模型里加任何字段。
+   */
+  const withVersionLabels = (
+    candidateNodes: DialogueNode[],
+    knownNodes: DialogueNode[] = [],
+  ): DialogueNode[] => {
+    const groups = new Map<string, string[]>();
+    const seen = new Set<string>();
+
+    for (const node of [...knownNodes, ...candidateNodes]) {
+      if (!node?.id || seen.has(node.id) || node.id === "root") continue;
+      seen.add(node.id);
+      const parentId = node.data?.parentNodeId ?? "";
+      const siblings = groups.get(parentId);
+      if (siblings) siblings.push(node.id);
+      else groups.set(parentId, [node.id]);
+    }
+
+    for (const node of candidateNodes) {
+      const parentId = node.data?.parentNodeId ?? "";
+      const siblings = groups.get(parentId) ?? [];
+      if (node.id === "root" || siblings.length < 2) continue;
+      const index = siblings.indexOf(node.id);
+      if (index === -1) continue;
+      node.data = { ...node.data, versionLabel: `${index + 1}/${siblings.length}` };
+    }
+
+    return candidateNodes;
+  };
+
   /**
    * Calculates fallback grid layout when ELK.js fails or is unavailable
    * 
@@ -1054,6 +1106,7 @@ export default function DialogueTreeModal({ isOpen, onClose, characterId, onDial
             onJumpClick: (id: string) => handleJumpToNode(id),
             isCurrentPath: isCurrentPath,
             characterId: characterId,
+            parentNodeId: node.parentNodeId,
           },
           position: { x: 0, y: 0 }, // Temporary position
           style: {
@@ -1065,6 +1118,8 @@ export default function DialogueTreeModal({ isOpen, onClose, characterId, onDial
 
       // Create edges first (for ELK layout calculation)
       const tempEdges: Edge[] = [];
+      // 同一 parent 下的第 N/M 版（重新生成留下的兄弟节点）
+      withVersionLabels(tempNodes);
       
       allNodes.forEach((node: any) => {
         if (node.nodeId && node.nodeId !== "root") {
@@ -1288,6 +1343,7 @@ export default function DialogueTreeModal({ isOpen, onClose, characterId, onDial
             onJumpClick: (id: string) => handleJumpToNode(id),
             isCurrentPath: isCurrentPath,
             characterId: characterId,
+            parentNodeId: node.parentNodeId,
           },
           position: { x: 0, y: 0 }, // Temporary position
           style: {
@@ -1356,6 +1412,9 @@ export default function DialogueTreeModal({ isOpen, onClose, characterId, onDial
           }
         }
       });
+
+      // 增量路径只有"新增/更新"的节点，兄弟总数得把已渲染的节点一起算进来
+      withVersionLabels(newReactFlowNodes, nodesRef.current);
 
       // Apply progressive layout to integrate new nodes
       const layoutedNodes = await calculateProgressiveLayout(

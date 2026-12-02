@@ -128,7 +128,9 @@ export class CharacterDialogue {
         topP: llmSettings.topP,
         frequencyPenalty: llmSettings.frequencyPenalty,
         presencePenalty: llmSettings.presencePenalty,
-        streaming: false,
+        // 这里原来写死 false：调用方传 streaming:true 也会被无视，界面只能靠
+        // "等全部到齐再把整段文字重放成打字动画"来假装流式。现在按调用方的要求走。
+        streaming,
         streamUsage: false,
       });
     } else if (llmType === "ollama") {
@@ -154,7 +156,7 @@ export class CharacterDialogue {
         frequencyPenalty: llmSettings.frequencyPenalty,
         presencePenalty: llmSettings.presencePenalty,
         repeatPenalty: llmSettings.repeatPenalty,
-        streaming: false,
+        streaming,
       });
     }
   }
@@ -183,6 +185,8 @@ export class CharacterDialogue {
       throw new Error("LLM not initialized");
     }
 
+    // 压缩剧情是"后台整理"，不是用户要逐字看的内容，所以这里刻意关掉流式。
+    // （这不是漏改：上面 setupLLM 里已经按调用方传入的 streaming 走了。）
     this.llm.streaming = false;
     
     try {

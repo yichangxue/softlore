@@ -1,4 +1,5 @@
 import { LocalCharacterDialogueOperations } from "@/lib/data/roleplay/character-dialogue-operation";
+import { buildDialogueMessages } from "@/function/dialogue/branch";
 
 interface DeleteDialogueNodeOptions {
   characterId: string;
@@ -21,30 +22,7 @@ export async function deleteDialogueNode({ characterId, nodeId }: DeleteDialogue
         )
         : [];
 
-    const messages = currentPath.flatMap((node) => {
-      const msgs = [];
-
-      if (node.userInput) {
-        msgs.push({
-          id: node.nodeId,
-          role: "user",
-          content: node.userInput,
-          parsedContent: null,
-        });
-      }
-
-      if (node.assistantResponse) {
-        msgs.push({
-          id: node.nodeId,
-          role: "assistant",
-          content: node.assistantResponse,
-          parsedContent: node.parsedContent || null,
-          nodeId: node.nodeId,
-        });
-      }
-
-      return msgs;
-    });
+    const messages = buildDialogueMessages(currentPath, updatedDialogueTree.nodes);
 
     const processedDialogue = {
       id: updatedDialogueTree.id,

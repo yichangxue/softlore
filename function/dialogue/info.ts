@@ -1,6 +1,7 @@
 import { LocalCharacterDialogueOperations } from "@/lib/data/roleplay/character-dialogue-operation";
 import { LocalCharacterRecordOperations } from "@/lib/data/roleplay/character-record-operation";
 import { Character } from "@/lib/core/character";
+import { buildDialogueMessages } from "@/function/dialogue/branch";
 
 export async function getCharacterDialogue(characterId: string, language: "en" | "zh" = "zh", username?: string) {
   if (!characterId) {
@@ -19,40 +20,9 @@ export async function getCharacterDialogue(characterId: string, language: "en" |
         ? await LocalCharacterDialogueOperations.getDialoguePathToNode(characterId, dialogueTree.current_nodeId)
         : [];
 
-      const messages = [];
-
-      for (const node of currentPath) {
-        if (node.userInput) {
-          messages.push({
-            id: node.nodeId,
-            role: "user",
-            thinkingContent: node.thinkingContent || "",
-            content: node.userInput,
-            parsedContent: null,
-          });
-        }
-
-        if (node.assistantResponse) {
-          if (node.parsedContent?.regexResult) {
-            messages.push({
-              id: node.nodeId,
-              role: "assistant",
-              thinkingContent: node.thinkingContent || "",
-              content: node.parsedContent.regexResult,
-              parsedContent: node.parsedContent,
-            });
-          }
-          else {
-            messages.push({
-              id: node.nodeId,
-              role: "assistant",
-              thinkingContent: node.thinkingContent || "",
-              content: node.assistantResponse,
-              parsedContent: node.parsedContent,
-            });
-          }
-        }
-      }
+      // 消息一律由 branch.ts 生成：那里会把「第几版 / 共几版」一起带上，
+      // 否则界面无从知道某个回复还有别的兄弟分支。
+      const messages = buildDialogueMessages(currentPath, dialogueTree.nodes);
 
       processedDialogue = {
         id: dialogueTree.id,

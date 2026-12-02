@@ -119,6 +119,19 @@ interface Message {
   content: string;
   timestamp?: string;
   isUser?: boolean;
+  /** 被「停止生成」打断的半截回复 */
+  incomplete?: boolean;
+  /** 这条回复是真的边生成边渲染出来的，别再拿打字动画重放一遍 */
+  liveStreamed?: boolean;
+  /**
+   * 这条回复在同一 parent 下的兄弟组里排第几（兄弟数 > 1 才带）。
+   * 有它才显示 `‹ 2/3 ›`：切换只移动对话树的当前节点，不重新请求模型。
+   */
+  branch?: {
+    index: number;
+    total: number;
+    siblings: string[];
+  };
 }
 
 interface Props {
@@ -129,9 +142,15 @@ interface Props {
   isSending: boolean;
   suggestedInputs: string[];
   onSubmit: (e: React.FormEvent) => void;
+  /** 生成过程中点「停止」：由 page 层 abort 掉请求 */
+  onStop: () => void;
   onSuggestedInput: (input: string) => void;
   onTruncate: (id: string) => void;
   onRegenerate: (id: string) => void;
+  /** 切到同一 parent 下的另一个版本（兄弟分支）：只移动当前节点，不重新生成 */
+  onSwitchSibling: (id: string) => void;
+  /** 打开「重开这一局」的确认弹窗（真正的清空与备份在 page 层做） */
+  onRestartSession: () => void;
   fontClass: string;
   serifFontClass: string;
   t: (key: string) => string;
@@ -153,9 +172,12 @@ export default function CharacterChatPanel({
   isSending,
   suggestedInputs,
   onSubmit,
+  onStop,
   onSuggestedInput,
   onTruncate,
   onRegenerate,
+  onSwitchSibling,
+  onRestartSession,
   fontClass,
   serifFontClass,
   t,
@@ -954,6 +976,9 @@ export default function CharacterChatPanel({
               {messages.map((message, index) => {
                 if (message.role === "sample") return null;
 
+                // 兄弟分支信息只在有多个版本时才存在；取出来给下面的 ‹ › 控件用
+                const branch = message.branch;
+
                 return message.role === "user" ? (
                   <div key={index} className="flex justify-end mb-4">
                     <div className="max-w-md lg:max-w-2xl break-words whitespace-pre-line story-text leading-relaxed rounded-2xl rounded-br-md border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 shadow-[var(--shadow-sm)] text-[var(--text)]">
@@ -1013,6 +1038,43 @@ export default function CharacterChatPanel({
                         >
                           {character.name}
                         </span>
+                        {/*
+                          「重开这一局」入口：紧贴角色名，只在最后一条回复上出现。
+                          放这里而不是输入区，是因为它属于「这一局」的操作，不是发送动作；
+                          真正的确认弹窗、备份下载与清空都在 page 层。
+                        */}
+                        {message.role === "assistant"
+                          && index === messages.length - 1
+                          && !isSending && (
+                          <button
+                            onClick={() => {
+                              trackButtonClick("page", "重开这一局");
+                              onRestartSession();
+                            }}
+                            className="ml-2 w-6 h-6 flex items-center justify-center text-[#a18d6f] hover:text-red-400 bg-[#1c1c1c] rounded-lg border border-[#333333] shadow-inner transition-all duration-300 hover:border-[#444444] hover:shadow-[0_0_8px_rgba(239,68,68,0.4)] group relative"
+                            data-testid="restart-session"
+                            data-tooltip={t("characterChat.restartSession")}
+                            aria-label={t("characterChat.restartSession")}
+                          >
+                            <div className="absolute -top-8 left-1/2 -translate-x-1/2 px-2 py-1 bg-[#2a261f] text-[#f4e8c1] text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap border border-[#534741]">
+                              {t("characterChat.restartSession")}
+                            </div>
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              width="12"
+                              height="12"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <path d="M3 12a9 9 0 1 0 3-6.7" />
+                              <polyline points="3 4 3 10 9 10" />
+                            </svg>
+                          </button>
+                        )}
                         {message.role === "assistant" &&
                           shouldShowRegenerateButton(message, index) && (
                           <>
@@ -1353,6 +1415,75 @@ export default function CharacterChatPanel({
                         )}
                       </div>
                       <div className="flex items-center">
+                        {/*
+                          兄弟分支切换器：只有这条回复确实有别的版本时才出现。
+                          点它只移动对话树的当前节点（page 层 switchSiblingBranch），
+                          不会重新请求模型 —— 两个版本都是现成的。
+                        */}
+                        {message.role === "assistant" && branch && branch.total > 1 && (
+                          <div
+                            className="ml-1 flex items-center bg-[#1c1c1c] rounded-lg border border-[#333333] shadow-inner overflow-hidden"
+                            data-testid="branch-switcher"
+                            title={t("characterChat.branchSwitch")}
+                          >
+                            <button
+                              onClick={() => {
+                                if (branch.index === 0) return;
+                                trackButtonClick("page", "切换到上一版");
+                                onSwitchSibling(branch.siblings[branch.index - 1]);
+                              }}
+                              disabled={branch.index === 0}
+                              className="w-5 h-6 flex items-center justify-center text-[#a18d6f] hover:text-amber-400 disabled:opacity-30 disabled:hover:text-[#a18d6f] transition-colors"
+                              data-testid="branch-prev"
+                              aria-label={t("characterChat.previousBranch")}
+                            >
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="12"
+                                height="12"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              >
+                                <polyline points="15 18 9 12 15 6" />
+                              </svg>
+                            </button>
+                            <span
+                              className="px-1 text-[10px] leading-none text-[#a18d6f] tabular-nums select-none"
+                              data-testid="branch-indicator"
+                            >
+                              {branch.index + 1}/{branch.total}
+                            </span>
+                            <button
+                              onClick={() => {
+                                if (branch.index >= branch.total - 1) return;
+                                trackButtonClick("page", "切换到下一版");
+                                onSwitchSibling(branch.siblings[branch.index + 1]);
+                              }}
+                              disabled={branch.index >= branch.total - 1}
+                              className="w-5 h-6 flex items-center justify-center text-[#a18d6f] hover:text-amber-400 disabled:opacity-30 disabled:hover:text-[#a18d6f] transition-colors"
+                              data-testid="branch-next"
+                              aria-label={t("characterChat.nextBranch")}
+                            >
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="12"
+                                height="12"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              >
+                                <polyline points="9 18 15 12 9 6" />
+                              </svg>
+                            </button>
+                          </div>
+                        )}
                         <button
                           onClick={() => {
                             trackButtonClick("page", "跳转到此消息");
@@ -1389,6 +1520,7 @@ export default function CharacterChatPanel({
                               ? ""
                               : "hidden"
                           }`}
+                          data-testid="regenerate-message"
                           data-tooltip={t("characterChat.regenerateMessage")}
                         >
                           <div className="absolute -top-8 left-1/2 -translate-x-1/2 px-2 py-1 bg-[#2a261f] text-[#f4e8c1] text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap border border-[#534741]">
@@ -1425,6 +1557,14 @@ export default function CharacterChatPanel({
                         t={t}
                       />
 
+                      {/* 生成被手动停止：内容保留，但这条不是完整回复 */}
+                      {message.incomplete && (
+                        <div className="mb-1.5 inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-2 py-0.5 text-[10px] text-[var(--text-muted)]">
+                          <span aria-hidden>⏹</span>
+                          <span>{t("characterChat.incomplete") || "未完成（已停止生成）"}</span>
+                        </div>
+                      )}
+
                       <ChatHtmlBubble
                         key={message.id}
                         html={message.content}
@@ -1435,6 +1575,9 @@ export default function CharacterChatPanel({
                         }
                         enableStreaming={
                           activeModes.streaming &&
+                          // 真流式渲染过的消息不用再"重放"一遍打字动画，否则会
+                          // 先把已经显示完的整段文字抹掉重新打一次
+                          !message.liveStreamed &&
                           message.role === "assistant" &&
                           index >= streamingTarget
                         }
@@ -1686,10 +1829,28 @@ export default function CharacterChatPanel({
             )}
 
             {isSending ? (
-              <div className="relative w-8 h-8 shrink-0 flex items-center justify-center">
-                <div className="absolute inset-0 rounded-full border-2 border-t-[var(--accent)] border-r-[var(--accent-2)] border-b-[var(--accent-3)] border-l-transparent animate-spin"></div>
-                <div className="absolute inset-1 rounded-full border-2 border-t-[var(--accent-2)] border-r-[var(--accent-3)] border-b-[var(--accent)] border-l-transparent animate-spin-slow"></div>
-              </div>
+              /*
+               * 生成过程中这里原本只是一个转不停的圈——点不了、也中止不了请求。
+               * 现在换成「停止」：abort 掉请求，已经吐出来的那部分正文留在气泡里。
+               */
+              <button
+                type="button"
+                onClick={() => {
+                  trackButtonClick("page", "停止生成");
+                  onStop();
+                }}
+                title={t("characterChat.stopGenerating") || "停止生成"}
+                aria-label={t("characterChat.stopGenerating") || "停止生成"}
+                className={`sl-btn py-2 px-3 sm:px-4 text-sm shrink-0 flex items-center gap-1.5 bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] hover:border-[var(--accent)] ${fontClass}`}
+              >
+                <span className="relative w-3.5 h-3.5 shrink-0 flex items-center justify-center">
+                  <span className="absolute inset-0 rounded-full border-2 border-t-[var(--accent)] border-r-[var(--accent-2)] border-b-[var(--accent-3)] border-l-transparent animate-spin"></span>
+                  <span className="w-1.5 h-1.5 rounded-[1px] bg-[var(--text)]"></span>
+                </span>
+                <span className="hidden sm:inline">
+                  {t("characterChat.stopGenerating") || "停止生成"}
+                </span>
+              </button>
             ) : (
               <button
                 type="submit"

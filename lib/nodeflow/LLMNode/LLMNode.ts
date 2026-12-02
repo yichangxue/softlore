@@ -29,6 +29,10 @@ export class LLMNode extends NodeBase {
     const language = input.language || "zh";
     const streaming = input.streaming || false;
     const streamUsage = input.streamUsage ?? true; // 默认启用token usage追踪
+    // 流式增量的回调与中止信号。两个都由 chain.ts / page.tsx 现造现用，
+    // 只在本次请求的生命周期内有效，不落任何存储。
+    const onToken = input.onToken;
+    const abortSignal = input.abortSignal;
 
     if (!systemMessage) {
       throw new Error("System message is required for LLMNode");
@@ -51,6 +55,8 @@ export class LLMNode extends NodeBase {
         language,
         streaming,
         streamUsage,
+        onToken,
+        abortSignal,
       },
     ) as string;
 

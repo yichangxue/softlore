@@ -33,7 +33,9 @@ import { initCharacterDialogue } from "@/function/dialogue/init";
 import { getCharacterDialogue } from "@/function/dialogue/info";
 import { handleCharacterChatRequest } from "@/function/dialogue/chat";
 import { switchDialogueBranch } from "@/function/dialogue/truncate";
-import { deleteDialogueNode } from "@/function/dialogue/delete";
+import { planRegenerate } from "@/function/dialogue/branch";
+import { buildDialogueBackup, restartDialogueSession } from "@/function/dialogue/restart";
+import { downloadFile } from "@/function/data/export-import";
 import CharacterChatPanel from "@/components/CharacterChatPanel";
 import WorldBookEditor from "@/components/WorldBookEditor";
 import RegexScriptEditor from "@/components/RegexScriptEditor";
@@ -45,6 +47,16 @@ import { Toast } from "@/components/Toast";
 import LoginModal from "@/components/LoginModal";
 import { useAuth } from "@/hooks/useAuth";
 import { getDisplayUsername } from "@/utils/username-helper";
+import { resolveFinalContent } from "@/lib/streaming/stream-assembler";
+
+/** 真流式开关（默认关闭）：模型设置面板里那个开关写的就是这个键。 */
+const STREAMING_STORAGE_KEY = "softlore_streaming";
+/**
+ * 流式增量刷进 React 的最小间隔。
+ * 每来一个 token 就 setState，会把 markdown 转换 + iframe srcDoc 更新打到每秒几十次，
+ * 60ms 大约是 16fps，肉眼已经连续，又不至于卡住主线程。
+ */
+const STREAM_FLUSH_INTERVAL_MS = 60;
 
 /**
  * Interface definitions for the component's data structures
@@ -61,6 +73,55 @@ interface Message {
   role: string;
   thinkingContent?: string;
   content: string;
+  /** 被「停止生成」打断的半截回复（会持久化在 parsedContent.incomplete 里） */
+  incomplete?: boolean;
+  /** 这条回复是边走边渲染出来的，别再拿"打字动画"重放一遍 */
+  liveStreamed?: boolean;
+  /**
+   * 这条回复在同一 parent 下的兄弟组里排第几（只有兄弟数 > 1 时才带）。
+   * 界面据此显示 `‹ 2/3 ›`；切换只移动对话树的当前节点，不重新生成。
+   */
+  branch?: {
+    index: number;
+    total: number;
+    siblings: string[];
+  };
+}
+
+/**
+ * 把「正在生成的助手消息」写进列表：还没有就插一条，有了就原地改。
+ *
+ * 流式期间每 60ms 调一次，必须是 upsert 而不是追加——否则每条增量都会变成一个气泡。
+ */
+function upsertAssistantMessage(
+  prev: Message[],
+  nodeId: string,
+  content: string,
+  extra?: { thinkingContent?: string; incomplete?: boolean; liveStreamed?: boolean },
+): Message[] {
+  const index = prev.findIndex((msg) => msg.id === nodeId);
+  if (index === -1) {
+    return [
+      ...prev,
+      {
+        id: nodeId,
+        role: "assistant",
+        thinkingContent: extra?.thinkingContent ?? "",
+        content,
+        incomplete: extra?.incomplete,
+        liveStreamed: extra?.liveStreamed,
+      },
+    ];
+  }
+  const next = prev.slice();
+  next[index] = {
+    ...next[index],
+    content,
+    thinkingContent: extra?.thinkingContent ?? next[index].thinkingContent,
+    incomplete: extra?.incomplete ?? next[index].incomplete,
+    liveStreamed: extra?.liveStreamed ?? next[index].liveStreamed,
+  };
+  return next;
 }
 
 /**
@@ -94,11 +155,16 @@ export default function CharacterPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isInitializing, setIsInitializing] = useState(false);
   const [isSending, setIsSending] = useState(false);
+  /** 「重开这一局」确认弹窗 */
+  const [isRestartModalOpen, setIsRestartModalOpen] = useState(false);
+  const [isRestarting, setIsRestarting] = useState(false);
   const [error, setError] = useState("");
   const [userInput, setUserInput] = useState("");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const [suggestedInputs, setSuggestedInputs] = useState<string[]>([]);
   const initializationRef = useRef(false);
+  /** 本次生成的 AbortController；点「停止」时就是靠它把请求掐掉的 */
+  const abortRef = useRef<AbortController | null>(null);
   const [activeView, setActiveView] = useState<
     "chat" | "worldbook" | "regex" | "preset"
   >("chat");
@@ -128,6 +194,11 @@ export default function CharacterPage() {
       message,
     });
   }, []);
+
+  const [successToast, setSuccessToast] = useState({
+    isVisible: false,
+    message: "",
+  });
 
   const hideErrorToast = useCallback(() => {
     setErrorToast({
@@ -190,6 +261,8 @@ export default function CharacterPage() {
             role: msg.role == "system" ? "assistant" : msg.role,
             thinkingContent: msg.thinkingContent ?? "",
             content: msg.content,
+            // 被「停止」打断的半截回复：刷新页面后角标还在
+            incomplete: msg.parsedContent?.incomplete === true,
           }));
 
           setMessages(formattedMessages);
@@ -208,72 +281,130 @@ export default function CharacterPage() {
     }
   };
 
+  /**
+   * 把后台返回的对话铺到消息列表上。
+   *
+   * 「切换分支 / 切换兄弟 / 重新生成」之后都要走同一段映射，别各写一份：
+   * 之前 delete.ts、truncate.ts、info.ts 各自拼消息，兄弟版本信息就在其中两条路上丢了。
+   */
+  const applyDialogue = (dialogue: { messages: any[] }) => {
+    const formattedMessages = dialogue.messages.map((msg: any) => ({
+      id: msg.id,
+      role: msg.role == "system" ? "assistant" : msg.role,
+      thinkingContent: msg.thinkingContent ?? "",
+      content: msg.content,
+      // 被「停止」打断的半截回复：刷新页面后角标还在
+      incomplete: msg.parsedContent?.incomplete === true,
+      // 兄弟版本信息（第几版/共几版）；没有兄弟时是 undefined
+      branch: msg.branch,
+    }));
+
+    setMessages(formattedMessages);
+
+    const lastMessage = dialogue.messages[dialogue.messages.length - 1];
+    setSuggestedInputs(lastMessage?.parsedContent?.nextPrompts ?? []);
+  };
+
+  /**
+   * 重新生成 = 在同一个 parent 下**新增**一个兄弟节点，旧回复不删。
+   *
+   * 老流程是「删掉这条 → 重发」，所以世界树永远长不出第二支。现在：
+   *   1. `planRegenerate` 只读地算出「新回复该挂到哪个 parent」；
+   *   2. 把当前指针挪到那个 parent 并重载消息 —— 旧回复还在树里，只是暂时不在当前分支上，
+   *      这样界面上不会出现「旧回复 + 新回复」并列的假象；
+   *   3. 让 handleSendMessage 带着 parentNodeId 再生成一次（新回复因此成为兄弟）；
+   *   4. 重读一次对话，把「2/2」这样的版本角标拿到界面上。
+   */
   const handleRegenerate = async (nodeId: string) => {
-    if (!characterId) return;
+    if (!characterId || isSending) return;
 
     try {
-      const messageIndex = messages.findIndex(
-        (msg) => msg.id === nodeId && msg.role === "assistant",
-      );
-      if (messageIndex === -1) {
-        console.warn(`Message not found: ${nodeId}`);
-        return;
-      }
-      const messageToRegenerate = messages[messageIndex];
-      if (messageToRegenerate.role != "assistant") {
-        console.warn("Can only regenerate assistant messages");
+      const plan = await planRegenerate({ characterId, nodeId });
+      if (!plan) {
+        console.warn(`Nothing to regenerate for node: ${nodeId}`);
         return;
       }
 
-      let userMessage = null;
-      for (let i = messageIndex - 1; i >= 0; i--) {
-        if (messages[i].role === "user") {
-          userMessage = messages[i];
-          break;
-        }
-      }
-
-      if (!userMessage) {
-        console.warn("No previous user message found for regeneration");
-        return;
-      }
-
-      const response = await deleteDialogueNode({
+      const switched = await switchDialogueBranch({
         characterId,
-        nodeId,
+        nodeId: plan.parentNodeId,
       });
-      if (!response.success) {
-        console.error("Failed to delete message", response);
-        return;
+      if (switched.success && switched.dialogue) {
+        applyDialogue(switched.dialogue);
       }
 
-      const dialogue = response.dialogue;
-
-      if (dialogue) {
-        setTimeout(() => {
-          const formattedMessages = dialogue.messages.map((msg: any) => ({
-            id: msg.id,
-            role: msg.role == "system" ? "assistant" : msg.role,
-            thinkingContent: msg.thinkingContent ?? "",
-            content: msg.content,
-          }));
-
-          setMessages(formattedMessages);
-
-          const lastMessage = dialogue.messages[dialogue.messages.length - 1];
-          if (lastMessage && lastMessage.parsedContent?.nextPrompts) {
-            setSuggestedInputs(lastMessage.parsedContent.nextPrompts);
-          } else {
-            setSuggestedInputs([]);
-          }
-        }, 100);
-      }
-
-      setTimeout(async () => {
-        await handleSendMessage(userMessage.content);
-      }, 300);
+      await handleSendMessage(plan.userInput, { parentNodeId: plan.parentNodeId });
+      await fetchLatestDialogue();
     } catch (error) {
       console.error("Error regenerating message:", error);
+      showErrorToast(t("characterChat.requestFailed"));
+    }
+  };
+
+  /**
+   * 切换兄弟分支：只移动对话树的当前节点，然后按现有加载路径重载消息。
+   *
+   * 绝不重新请求模型 —— 点两下「下一版」就烧两次 token，那是 bug 不是功能。
+   */
+  const switchSiblingBranch = async (nodeId: string) => {
+    if (!characterId || isSending) return;
+
+    try {
+      const response = await switchDialogueBranch({ characterId, nodeId });
+      if (!response.success || !response.dialogue) {
+        console.error("Failed to switch sibling branch", response);
+        return;
+      }
+      applyDialogue(response.dialogue);
+    } catch (error) {
+      console.error("Error switching sibling branch:", error);
+    }
+  };
+
+  /**
+   * 「重开这一局」：先把旧对话导出成 Markdown 下载，再清空对话树重新开始。
+   *
+   * 顺序不能反 —— 导出失败就中止，宁可不重开，也不能让旧对话无声消失。
+   * 角色记录、世界书、正则、预设、记忆都在别的集合里，这里一行都不碰。
+   */
+  const handleRestartSession = async () => {
+    if (!characterId || isRestarting) return;
+
+    setIsRestarting(true);
+    try {
+      let backup: Awaited<ReturnType<typeof buildDialogueBackup>> = null;
+      try {
+        backup = await buildDialogueBackup(characterId);
+      } catch (error) {
+        console.error("导出旧对话失败，已取消重开：", error);
+        showErrorToast(t("characterChat.restartSessionExportFailed"));
+        return;
+      }
+
+      // 安全网：先落一份文件到用户机器上，再动数据
+      if (backup) {
+        downloadFile(backup.blob, backup.filename);
+      }
+
+      await restartDialogueSession(characterId);
+      setMessages([]);
+      setSuggestedInputs([]);
+      setIsRestartModalOpen(false);
+
+      // 重新开一局：把角色的开场白重新写回树里（纯本地渲染，不调模型）
+      initializationRef.current = false;
+      try {
+        await initializeNewDialogue(characterId);
+      } catch (error) {
+        console.error("重开后重建开场白失败：", error);
+      }
+
+      setSuccessToast({ isVisible: true, message: t("characterChat.restartSessionDone") });
+    } catch (error) {
+      console.error("Error restarting session:", error);
+      showErrorToast(t("characterChat.restartSessionFailed"));
+    } finally {
+      setIsRestarting(false);
     }
   };
 
@@ -300,12 +431,13 @@ export default function CharacterPage() {
           role: msg.role,
           thinkingContent: msg.thinkingContent ?? "",
           content: msg.content,
+          incomplete: msg.parsedContent?.incomplete === true,
+          branch: msg.branch,
         }));
         setMessages(formattedMessages);
-        setSuggestedInputs(
-          dialogue.messages[dialogue.messages.length - 1].parsedContent
-            ?.nextPrompts || [],
-        );
+        // 空列表（比如刚重开、还没写回开场白）时不该去读最后一条
+        const lastMessage = dialogue.messages[dialogue.messages.length - 1];
+        setSuggestedInputs(lastMessage?.parsedContent?.nextPrompts ?? []);
       } else {
       }
     } catch (err) {
@@ -368,12 +500,14 @@ export default function CharacterPage() {
             role: msg.role,
             thinkingContent: msg.thinkingContent ?? "",
             content: msg.content,
+            // 被「停止」打断的半截回复：刷新页面后角标还在
+            incomplete: msg.parsedContent?.incomplete === true,
+            branch: msg.branch,
           }));
           setMessages(formattedMessages);
-          setSuggestedInputs(
-            dialogue.messages[dialogue.messages.length - 1].parsedContent
-              ?.nextPrompts || [],
-          );
+          // 空列表去读最后一条会 TypeError（重开之后树里可能还没有任何节点）
+          const lastMessage = dialogue.messages[dialogue.messages.length - 1];
+          setSuggestedInputs(lastMessage?.parsedContent?.nextPrompts ?? []);
 
           // Ensure minimum loading time has passed
           const elapsedTime = Date.now() - startTime;
@@ -473,7 +607,16 @@ export default function CharacterPage() {
     }
   };
 
-  const handleSendMessage = async (message: string) => {
+  /**
+   * 发一条消息并等回复。
+   *
+   * @param options.parentNodeId 把新回复挂到指定父节点下（世界树真分支用）。
+   *   不传就是旧行为：挂到对话树当前的 currentNodeId 上。
+   */
+  const handleSendMessage = async (
+    message: string,
+    options?: { parentNodeId?: string },
+  ) => {
     if (!character || isSending) return;
 
     /*
@@ -511,6 +654,9 @@ export default function CharacterPage() {
       return;
     }
 
+    // 收尾时要把"还没到点的流式节流定时器"掐掉。声明在 try 外面，catch/finally 才用得到。
+    let cancelPendingFlush = () => {};
+
     try {
       setIsSending(true);
       setError("");
@@ -541,6 +687,50 @@ export default function CharacterPage() {
       const responseLength = storedNumber ? parseInt(storedNumber) : 200;
       const nodeId = uuidv4();
       const fastModel = localStorage.getItem("fastModelEnabled") === "true";
+      /*
+       * 真流式默认关闭：localStorage 里没有这个键就是关。
+       * 关着的时候，下面发出去的请求和改动前完全一样——不传 onToken、streaming 传 false，
+       * chat.ts 里 useStreaming 为 false，工作流照旧一次性返回。
+       */
+      const useStreaming = localStorage.getItem(STREAMING_STORAGE_KEY) === "true";
+
+      const controller = new AbortController();
+      abortRef.current = controller;
+
+      // 已收到的流式文本。中止 / 降级之后都靠它兜底，保证半截内容不丢。
+      let streamedText = "";
+      let flushTimer: number | null = null;
+      const flushStreamedText = () => {
+        flushTimer = null;
+        const snapshot = streamedText;
+        setMessages((prev) =>
+          upsertAssistantMessage(prev, nodeId, snapshot, { liveStreamed: true }),
+        );
+      };
+      /**
+       * 收尾前先掐掉还没到点的节流定时器。
+       * 不掐的话，最后一个 token 排的队会在"最终正文已经写好"之后才触发，
+       * 用还没过正则的原始增量把处理好的正文盖回去。
+       */
+      cancelPendingFlush = () => {
+        if (flushTimer !== null) {
+          window.clearTimeout(flushTimer);
+          flushTimer = null;
+        }
+      };
+      const onToken = (token: string) => {
+        const isFirstToken = streamedText.length === 0;
+        streamedText += token;
+        // 首字立刻上屏——这是"真流式"唯一能被用户直接感知到的证据
+        if (isFirstToken) {
+          cancelPendingFlush();
+          flushStreamedText();
+          return;
+        }
+        if (flushTimer !== null) return;
+        flushTimer = window.setTimeout(flushStreamedText, STREAM_FLUSH_INTERVAL_MS);
+      };
+
       const response = await handleCharacterChatRequest({
         username,
         characterId: character.id,
@@ -550,41 +740,73 @@ export default function CharacterPage() {
         apiKey,
         llmType,
         language: language as "zh" | "en",
-        streaming: true,
+        streaming: useStreaming,
+        onToken: useStreaming ? onToken : undefined,
+        signal: controller.signal,
         number: responseLength,
         nodeId,
         fastModel: fastModel,
+        parentNodeId: options?.parentNodeId,
       });
 
+      cancelPendingFlush();
+
       if (!response.ok) {
-        showErrorToast(t("characterChat.checkNetworkOrAPI"));
+        // 中止导致的失败不当成"网络/API 有问题"来报，否则用户点了停止反而看到报错
+        if (!controller.signal.aborted) {
+          showErrorToast(t("characterChat.checkNetworkOrAPI"));
+        }
         return;
       }
 
       const result = await response.json();
 
       if (result.success) {
-        const assistantMessage = {
-          id: nodeId,
-          role: "assistant",
-          thinkingContent: result.thinkingContent ?? "",
-          content: result.content || "",
-        };
-        setMessages((prev) => [...prev, assistantMessage]);
+        /*
+         * 流式期间气泡里是"原始增量"（含 <thinking> 之类还没被解析的标记），
+         * 这里换成经过正则插件处理的最终正文。
+         * 被中止时最终正文就是那半截——内容不会丢，只是打上未完成标记。
+         */
+        const aborted = result.aborted === true;
+        const finalContent = resolveFinalContent({
+          resultContent: result.content,
+          previewContent: streamedText,
+          aborted,
+        });
+        setMessages((prev) =>
+          upsertAssistantMessage(prev, nodeId, finalContent, {
+            thinkingContent: result.thinkingContent ?? "",
+            incomplete: aborted,
+            liveStreamed: useStreaming,
+          }),
+        );
 
         if (result.parsedContent?.nextPrompts) {
           setSuggestedInputs(result.parsedContent.nextPrompts);
         }
+      } else if (result.aborted) {
+        // 一个字都没收到就被停止：撤掉占位气泡，不留一条空回复
+        setMessages((prev) => prev.filter((msg) => msg.id !== nodeId));
       } else {
         showErrorToast(result.message || t("characterChat.checkNetworkOrAPI"));
       }
     } catch (err) {
       console.error("Error sending message:", err);
-      showErrorToast(t("characterChat.checkNetworkOrAPI"));
+      if (!abortRef.current?.signal.aborted) {
+        showErrorToast(t("characterChat.checkNetworkOrAPI"));
+      }
     } finally {
+      cancelPendingFlush();
+      abortRef.current = null;
+      // 状态复位：isSending 归 false 之后输入框和发送按钮自动恢复可用
       setIsSending(false);
     }
   };
+
+  /** 停止生成：掐掉底层请求，已收到的内容由 handleSendMessage 负责落库。 */
+  const handleStopGenerating = useCallback(() => {
+    abortRef.current?.abort();
+  }, []);
 
   useEffect(() => {
     if (character && !isLoading && !isInitializing && !error) {
@@ -790,9 +1012,12 @@ export default function CharacterPage() {
             isSending={isSending}
             suggestedInputs={suggestedInputs}
             onSubmit={handleSubmit}
+            onStop={handleStopGenerating}
             onSuggestedInput={handleSuggestedInput}
             onTruncate={truncateMessagesAfter}
             onRegenerate={handleRegenerate}
+            onSwitchSibling={switchSiblingBranch}
+            onRestartSession={() => setIsRestartModalOpen(true)}
             fontClass={fontClass}
             serifFontClass={serifFontClass}
             t={t}
@@ -837,6 +1062,67 @@ export default function CharacterPage() {
         isVisible={errorToast.isVisible}
         onClose={hideErrorToast}
       />
+      <Toast
+        type="success"
+        message={successToast.message}
+        isVisible={successToast.isVisible}
+        onClose={() => setSuccessToast({ isVisible: false, message: "" })}
+      />
+      {/*
+        重开确认弹窗。外观直接用现成的 .sl-modal / .sl-scrim / .sl-btn 三件套，
+        不新造样式；文案走 i18n。确认按钮在导出备份成功之后才真正清空数据。
+      */}
+      {isRestartModalOpen && (
+        <div
+          className="fixed inset-0 z-[9999] flex items-center justify-center"
+          data-testid="restart-modal"
+        >
+          <div
+            className="absolute inset-0 sl-scrim"
+            onClick={() => {
+              if (!isRestarting) setIsRestartModalOpen(false);
+            }}
+          />
+          <div
+            className="sl-modal relative z-10 mx-4 w-full max-w-md p-6"
+            role="dialog"
+            aria-modal="true"
+            aria-label={t("characterChat.restartSessionTitle")}
+          >
+            <h2 className={`sl-modal-title text-lg mb-3 ${serifFontClass}`}>
+              {t("characterChat.restartSessionTitle")}
+            </h2>
+            <p className={`sl-modal-muted text-sm mb-3 ${fontClass}`}>
+              {t("characterChat.restartSessionDescription")}
+            </p>
+            <div className={`sl-surface-2 p-3 text-xs mb-5 ${fontClass} text-[var(--text-muted)]`}>
+              {t("characterChat.restartSessionBackupNote")}
+            </div>
+            <div className="flex justify-end gap-3">
+              <button
+                type="button"
+                className={`sl-btn ${fontClass}`}
+                disabled={isRestarting}
+                onClick={() => setIsRestartModalOpen(false)}
+                data-testid="restart-cancel"
+              >
+                {t("characterChat.restartSessionCancel")}
+              </button>
+              <button
+                type="button"
+                className={`sl-btn sl-btn-accent ${fontClass}`}
+                disabled={isRestarting}
+                onClick={handleRestartSession}
+                data-testid="restart-confirm"
+              >
+                {isRestarting
+                  ? t("characterChat.restartSessionBusy")
+                  : t("characterChat.restartSessionConfirm")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       <LoginModal 
         isOpen={isLoginModalOpen} 
         onClose={() => setIsLoginModalOpen(false)} 
