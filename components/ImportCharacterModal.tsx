@@ -265,6 +265,7 @@ export default function ImportCharacterModal({ isOpen, onClose, onImport }: Impo
                 onClick={() => fileInputRef.current?.click()}
               >
                 <input
+                  data-testid="import-character-input"
                   type="file"
                   ref={fileInputRef}
                   className="hidden"

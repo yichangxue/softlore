@@ -173,7 +173,7 @@ try {
   await page.waitForTimeout(2000);
   await page.getByText("导入角色", { exact: true }).first().click();
   await page.waitForTimeout(1000);
-  await page.locator('input[type="file"]').first().setInputFiles(cardPath);
+  await page.locator('[data-testid="import-character-input"]').setInputFiles(cardPath);
   await page.waitForTimeout(1500);
   await page.locator("button", { hasText: /^导入$/ }).last().click();
   await page.waitForTimeout(3500);

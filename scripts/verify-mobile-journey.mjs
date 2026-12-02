@@ -198,7 +198,7 @@ try {
   // ---- 2) 导入角色卡 ----
   record("found a visible import entry", await clickVisible('text=导入角色'));
   await page.waitForTimeout(900);
-  await page.locator('input[type="file"]').first().setInputFiles(cardPath);
+  await page.locator('[data-testid="import-character-input"]').setInputFiles(cardPath);
   await page.waitForTimeout(1200);
   const importBtn = page.locator("button", { hasText: /^导入$/ }).last();
   const importClickable = await importBtn.evaluate((el) => {

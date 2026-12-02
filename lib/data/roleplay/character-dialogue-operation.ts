@@ -44,6 +44,9 @@ export class LocalCharacterDialogueOperations {
         node.parsedContent ?? node.parsed_content,
       )) || [],
       dialogue.current_nodeId,
+      // 会话级世界书定时效果状态（sticky / cooldown）。老存档没有这字段 → undefined，
+      // 装配器按空状态处理，不需要迁移。
+      dialogue.timedWorldInfo,
     );
   }
   
@@ -127,6 +130,28 @@ export class LocalCharacterDialogueOperations {
     await this.updateDialogueTree(dialogueId, dialogueTree);
     
     return dialogueTree;
+  }
+
+  /**
+   * 只写会话级的世界书定时效果状态。
+   *
+   * 单独开一个方法，而不是让调用方 `updateDialogueTree(整棵树)`：那样会拿一份
+   * 可能已经过期的节点快照覆盖别人的写入（流式 / 分支并发的经典事故）。
+   */
+  static async setTimedWorldInfo(
+    dialogueId: string,
+    timedWorldInfo: import("@/lib/core/world-book").WorldBookSessionState,
+  ): Promise<boolean> {
+    const dialogues = await readData(CHARACTER_DIALOGUES_FILE);
+    const index = dialogues.findIndex((d: any) => d.id === dialogueId);
+
+    if (index === -1) {
+      return false;
+    }
+
+    dialogues[index].timedWorldInfo = timedWorldInfo;
+    await writeData(CHARACTER_DIALOGUES_FILE, dialogues);
+    return true;
   }
   
   static async switchBranch(dialogueId: string, nodeId: string): Promise<DialogueTree | null> {

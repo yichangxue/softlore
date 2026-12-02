@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { PresetPrompt } from "@/lib/models/preset-model";
-import { PresetAssembler, orderPromptsForAssembly } from "@/lib/core/preset-assembler";
+import {
+  BUILTIN_SYSTEM_SLOT_IDENTIFIERS,
+  BUILTIN_USER_SLOT_IDENTIFIERS,
+  CUSTOM_PROMPT_IDENTIFIER_PREFIX,
+  DEFAULT_CUSTOM_PROMPT_ROLE,
+  PresetAssembler,
+  generateCustomPromptIdentifier,
+  nextPromptPosition,
+  orderPromptsForAssembly,
+} from "@/lib/core/preset-assembler";
 
 /**
  * 预设注入顺序。
@@ -206,5 +215,95 @@ describe("空预设 / fastModel 走内置框架", () => {
     const { systemMessage } = PresetAssembler.assemblePrompts([], "zh", false, { number: 300 });
     expect(systemMessage).toContain("<main>");
     expect(systemMessage).toContain("{{worldInfoBefore}}");
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * 新增自定义提示词（T12 的另一半）
+ *
+ * 界面上只是点个"新增"按钮，但三个缺省值（identifier / position / role）
+ * 决定了这条东西落到哪里、会不会把别人挤坏 —— 这里把它们钉住。
+ * ------------------------------------------------------------------ */
+
+describe("新增自定义提示词：identifier 生成", () => {
+  it("从 custom_1 开始，跳过已占用的", () => {
+    expect(generateCustomPromptIdentifier([])).toBe("custom_1");
+    expect(generateCustomPromptIdentifier(["main", "chatHistory"])).toBe("custom_1");
+    expect(generateCustomPromptIdentifier(["custom_1", "custom_2"])).toBe("custom_3");
+    // 有空位就用空位，不无限往后长
+    expect(generateCustomPromptIdentifier(["custom_1", "custom_3"])).toBe("custom_2");
+  });
+
+  it("生成出来的 identifier 一定不在内置槽位里（否则会顶掉 {{chatHistory}} 之类的占位符）", () => {
+    const builtins = [...BUILTIN_SYSTEM_SLOT_IDENTIFIERS, ...BUILTIN_USER_SLOT_IDENTIFIERS];
+    for (let round = 0; round < 5; round++) {
+      const taken: string[] = [];
+      for (let i = 0; i < 3; i++) taken.push(generateCustomPromptIdentifier(taken));
+      for (const identifier of taken) {
+        expect(builtins).not.toContain(identifier);
+      }
+    }
+  });
+
+  it("前缀是认得出的 custom_", () => {
+    expect(generateCustomPromptIdentifier([]).startsWith(CUSTOM_PROMPT_IDENTIFIER_PREFIX)).toBe(true);
+  });
+});
+
+describe("新增自定义提示词：position 缺省值（追加到末尾）", () => {
+  it("有显式顺序时取最大值 +1", () => {
+    expect(nextPromptPosition([prompt({ identifier: "main", position: 0 }), prompt({ identifier: "chatHistory", position: 10 })])).toBe(11);
+  });
+
+  it("一条带 position 的都没有 → 返回 undefined（写了反而会把别人挤到后面）", () => {
+    expect(nextPromptPosition([prompt({ identifier: "main" }), prompt({ identifier: "chatHistory" })])).toBeUndefined();
+    expect(nextPromptPosition([])).toBeUndefined();
+  });
+});
+
+describe("新增自定义提示词：role 缺省值", () => {
+  it("缺省是 user —— 落点与拖拽列表里看到的位置一致", () => {
+    expect(DEFAULT_CUSTOM_PROMPT_ROLE).toBe("user");
+  });
+
+  it("追加到末尾的自定义条目真的排在最后，并且不破坏占位符", () => {
+    const existing = buildStStylePreset();
+    const identifier = generateCustomPromptIdentifier(existing.map(item => item.identifier));
+    const position = nextPromptPosition(existing);
+    const added = [
+      ...existing,
+      prompt({ identifier, name: "语气补充", content: "说话要冷淡", role: DEFAULT_CUSTOM_PROMPT_ROLE, position }),
+    ];
+
+    const { systemMessage, userMessage } = PresetAssembler.assemblePrompts(added, "zh", false, {});
+
+    // 内容出现，且在 user 侧（jailbreak 段之后 —— jailbreak 是 ST 顺序里的最后一段）
+    expect(userMessage).toContain("说话要冷淡");
+    expect(systemMessage).not.toContain("说话要冷淡");
+    expect(userMessage.indexOf("说话要冷淡")).toBeGreaterThan(userMessage.indexOf("<jailbreak>"));
+
+    // 骨架占位符一个都没被顶掉
+    for (const placeholder of ["{{worldInfoBefore}}", "{{worldInfoAfter}}"]) {
+      expect(systemMessage).toContain(placeholder);
+    }
+    for (const placeholder of ["{{chatHistory}}", "{{userInput}}"]) {
+      expect(userMessage).toContain(placeholder);
+    }
+  });
+
+  it("没有显式顺序的预设新增条目 → 落在最后，且不会让整份预设顺序翻转", () => {
+    const existing = [
+      prompt({ identifier: "main", content: "主提示词" }),
+      prompt({ identifier: "charDescription", content: "角色描述" }),
+    ];
+    const identifier = generateCustomPromptIdentifier(existing.map(item => item.identifier));
+    const added = [...existing, prompt({ identifier, name: "补充", content: "补充内容", role: DEFAULT_CUSTOM_PROMPT_ROLE })];
+
+    const { systemMessage, userMessage } = PresetAssembler.assemblePrompts(added, "zh", false, {});
+    // 内置顺序没被破坏：main 仍在 charDescription 之前
+    expect(systemMessage.indexOf("主提示词")).toBeLessThan(systemMessage.indexOf("角色描述"));
+    // role=user 且预设里没有任何内置 user 槽位 → 落进 dialogueExamples 段
+    expect(userMessage).toContain("补充内容");
+    expect(userMessage.indexOf("补充内容")).toBeGreaterThan(userMessage.indexOf("<dialogueExamples>"));
   });
 });

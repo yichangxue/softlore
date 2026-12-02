@@ -11,6 +11,8 @@ import { DialogueMessage } from "@/lib/models/character-dialogue-model";
  * - 次键判定 `matchSecondaryKeys()`（world-info.js:4943）
  * - 概率 `verifyProbability()`（world-info.js:5028）
  * - 排序 `sortFn`（world-info.js:88）+ 落盘时的 `unshift`（world-info.js:5203）
+ * - 定时效果 `TimedEffects`（world-info.js:495-800）：sticky / cooldown / delay
+ * - 深度插入 `atDepth`（world-info.js:5230-5245 + script.js:4668 + openai.js:810）
  *
  * 只认 Softlore 的类型化字段（keys / secondary_keys / enabled / insertion_order / …），
  * ST 独有的开关（selectiveLogic / probability / useProbability / caseSensitive /
@@ -50,6 +52,48 @@ export const ST_WI_LOGIC = {
   NOT_ANY: 3,
 } as const;
 
+/** `position = atDepth` 且条目没写 `depth` 时用的值 —— 照搬 ST 的 `DEFAULT_DEPTH`。 */
+export const ST_WI_DEFAULT_DEPTH = 4;
+
+/**
+ * 会话消息条数。
+ *
+ * 定义：**已经发生**的消息条数（一条用户输入算 1，一条角色回复算 1）；
+ * 还没发出的这条用户输入不算。它既是 `delay` 的判据，也是 sticky/cooldown
+ * 窗口的坐标系 —— 和 ST 的 `chat.length` 是同一个位置。
+ *
+ * 用它而不是"第几轮"：一回合会追加两条消息（问 + 答），拿轮数当单位会让
+ * `sticky: 1` 实际上什么都不做（ST 那边就有这个坑）。
+ */
+export interface WorldBookSessionState {
+  /**
+   * 条目键 → 粘性窗口。窗口内不看关键词、也不重掷概率，直接注入。
+   * 键的生成见 `getWorldBookEntryKey`。
+   */
+  sticky: Record<string, WorldBookTimedEffectWindow>;
+  /** 条目键 → 冷却窗口。窗口内不再注入（sticky 同时生效时以 sticky 为准）。 */
+  cooldown: Record<string, WorldBookTimedEffectWindow>;
+}
+
+/** 半开区间：`start < messageCount <= end` 时效果存在。 */
+export interface WorldBookTimedEffectWindow {
+  /** 效果起点（激活那一轮的消息数） */
+  start: number;
+  /** 效果终点（含） */
+  end: number;
+}
+
+/** 一次扫描要看的会话视图：消息条数 + 已累积的定时效果。 */
+export interface WorldBookSessionClock {
+  /** 已经发生的消息条数（当前待发的用户输入不算） */
+  messageCount: number;
+  state: WorldBookSessionState;
+}
+
+export function createEmptySessionState(): WorldBookSessionState {
+  return { sticky: {}, cooldown: {} };
+}
+
 export type WorldBookMatchOptions = {
   /** 参与扫描的最近消息条数 */
   contextWindow?: number;
@@ -62,6 +106,14 @@ export type WorldBookMatchOptions = {
   caseSensitive?: boolean;
   /** 全局默认：全词匹配（同上，条目 `matchWholeWords: null` 时才用它） */
   matchWholeWords?: boolean;
+  /**
+   * 会话级定时效果（sticky / cooldown / delay）。
+   *
+   * 不传就等于"这个版本没有会话状态"：三个字段全部不生效，
+   * 行为与上一轮完全一致。传了就是纯函数式输入 —— 同样的历史 + 同样的状态
+   * 一定得到同样的结果（不含任何隐藏的可变状态）。
+   */
+  session?: WorldBookSessionClock;
 };
 
 const DEFAULT_CONTEXT_WINDOW = 5;
@@ -96,6 +148,126 @@ function readStNumber(entry: WorldBookEntry, ...names: string[]): number | undef
 function readStBoolean(entry: WorldBookEntry, ...names: string[]): boolean | undefined {
   const value = readStValue(entry, ...names);
   return typeof value === "boolean" ? value : undefined;
+}
+
+/** 读一个"条数"字段：负数/小数/非数字一律当没设。 */
+function readStTurnCount(entry: WorldBookEntry, ...names: string[]): number {
+  const value = readStNumber(entry, ...names);
+  if (value === undefined || value <= 0) return 0;
+  return Math.floor(value);
+}
+
+/* ------------------------------------------------------------------ *
+ * 会话级定时效果：sticky / cooldown / delay
+ * ------------------------------------------------------------------ */
+
+/** 条目在会话状态里的稳定键。 */
+export function getWorldBookEntryKey(entry: WorldBookEntry): string {
+  if (typeof entry.uid === "number") return `uid:${entry.uid}`;
+  if (typeof entry.id === "number") return `id:${entry.id}`;
+  if (typeof entry.entry_id === "string" && entry.entry_id.trim() !== "") return `entry:${entry.entry_id}`;
+  // 都没有（手搓的世界书）时退到内容指纹 —— 内容一改键就变，旧窗口自然失效，
+  // 这比"改完内容还沿用旧 sticky"更接近直觉。
+  return `hash:${contentHash(`${(entry.keys ?? []).join("\u0000")}\u0001${entry.content ?? ""}`)}`;
+}
+
+/** FNV-1a 32 位，够做键，不追求抗碰撞。 */
+function contentHash(text: string): string {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash.toString(36);
+}
+
+/** `sticky`：激活后持续注入的消息条数。 */
+export function getStickyTurns(entry: WorldBookEntry): number {
+  return readStTurnCount(entry, "sticky");
+}
+
+/** `cooldown`：注入后停止注入的消息条数。 */
+export function getCooldownTurns(entry: WorldBookEntry): number {
+  return readStTurnCount(entry, "cooldown");
+}
+
+/** `delay`：开头多少条消息内不注入。只看消息数，不需要存状态。 */
+export function getDelayTurns(entry: WorldBookEntry): number {
+  return readStTurnCount(entry, "delay");
+}
+
+/** `position = atDepth` 条目的深度；缺省照 ST 用 4，负数归零。 */
+export function getWorldBookEntryDepth(entry: WorldBookEntry): number {
+  const raw = typeof entry.depth === "number" && Number.isFinite(entry.depth)
+    ? entry.depth
+    : readStNumber(entry, "depth");
+  if (raw === undefined || !Number.isFinite(raw)) return ST_WI_DEFAULT_DEPTH;
+  return Math.max(0, Math.floor(raw));
+}
+
+/** 窗口在当前消息数下是否生效（`start < messageCount <= end`）。 */
+export function isTimedEffectWindowActive(
+  window: WorldBookTimedEffectWindow | undefined,
+  messageCount: number,
+): boolean {
+  if (!window) return false;
+  return messageCount > window.start && messageCount <= window.end;
+}
+
+/** 条目此刻是否处在某类定时效果里。 */
+export function isTimedEffectActive(
+  kind: "sticky" | "cooldown",
+  entry: WorldBookEntry,
+  session: WorldBookSessionClock,
+): boolean {
+  const window = session.state[kind][getWorldBookEntryKey(entry)];
+  return isTimedEffectWindowActive(window, session.messageCount);
+}
+
+/** 条目此刻是否被 `delay` 压着（开头 N 条消息内不注入）。 */
+export function isDelayed(entry: WorldBookEntry, messageCount: number): boolean {
+  const delay = getDelayTurns(entry);
+  return delay > 0 && messageCount < delay;
+}
+
+/**
+ * 这一轮结束后，把"刚被激活"的条目并进会话状态。
+ *
+ * 纯函数：不改入参，返回新状态。语义（与 ST 的 `TimedEffects` 同构，单位换成
+ * 消息条数并去掉它那几个 `protected` / `chat.length <= start` 的怪癖）：
+ * - 激活发生在 `messageCount = N₀`；
+ * - `sticky: S` → 窗口 `(N₀, N₀+S]`：接下来 S 条消息内继续注入；
+ * - `cooldown: C` → 窗口 `(N₀, N₀+C]`：接下来 C 条消息内不再注入；
+ * - 已经有窗口的条目不重开（ST 的 `if (!chat_metadata.timedWorldInfo[type][key])`），
+ *   否则 sticky 每轮都会自我续期、永不结束。
+ */
+export function advanceTimedEffectState(
+  state: WorldBookSessionState,
+  activatedEntries: WorldBookEntry[],
+  messageCount: number,
+): WorldBookSessionState {
+  const next: WorldBookSessionState = { sticky: {}, cooldown: {} };
+
+  // 先剪掉已经过期的窗口，状态不会无限长大
+  for (const kind of ["sticky", "cooldown"] as const) {
+    for (const [key, window] of Object.entries(state[kind])) {
+      if (window && messageCount <= window.end) next[kind][key] = { ...window };
+    }
+  }
+
+  for (const entry of activatedEntries) {
+    const key = getWorldBookEntryKey(entry);
+    const sticky = getStickyTurns(entry);
+    if (sticky > 0 && !next.sticky[key]) {
+      next.sticky[key] = { start: messageCount, end: messageCount + sticky };
+    }
+    const cooldown = getCooldownTurns(entry);
+    if (cooldown > 0 && !next.cooldown[key]) {
+      next.cooldown[key] = { start: messageCount, end: messageCount + cooldown };
+    }
+  }
+
+  return next;
 }
 
 function escapeRegex(text: string): string {
@@ -207,8 +379,8 @@ export function passProbabilityCheck(
 /**
  * 单条条目在这次扫描里是否被激活。
  *
- * 顺序照搬 ST：constant 直接过；否则要主键命中；有次键且 `selective !== false`
- * 才看次键；最后过概率。
+ * 顺序照搬 ST（world-info.js:4845-4905）：先过定时效果，再 constant，再主键，
+ * 再次键，最后概率。
  */
 export function isWorldBookEntryActivated(
   entry: WorldBookEntry,
@@ -217,6 +389,21 @@ export function isWorldBookEntryActivated(
 ): boolean {
   // disable / enabled：完全不参与
   if (entry.enabled === false) return false;
+
+  const session = options.session;
+  if (session) {
+    // delay：开头 N 条消息内不注入
+    if (isDelayed(entry, session.messageCount)) return false;
+
+    const isSticky = isTimedEffectActive("sticky", entry, session);
+    const isCooldown = isTimedEffectActive("cooldown", entry, session);
+
+    // cooldown 压着的时候不注入，但 sticky 优先（ST 的 `isCooldown && !isSticky`）
+    if (isCooldown && !isSticky) return false;
+
+    // sticky：不看关键词、也不重掷概率（ST: "does not need to re-roll probability"）
+    if (isSticky) return true;
+  }
 
   // constant：永远激活，不看关键词（但概率仍然会拦，ST 也是这样）
   if (entry.constant) {
@@ -337,6 +524,35 @@ export class WorldBookManager {
 
     return positionGroups;
   }
+
+  /**
+   * 把 `position = atDepth` 的条目按 `depth` 分桶，深度小的在前。
+   *
+   * 同一个 depth 的条目合成一个桶 —— ST 也是这么干的（`WIDepthEntries.findIndex`），
+   * 桶内仍按 `insertion_order` 升序，桶与桶之间是"深度"的大小序。
+   */
+  static groupAtDepthEntriesByDepth(
+    entries: WorldBookEntry[],
+  ): { depth: number; entries: WorldBookEntry[] }[] {
+    const buckets = new Map<number, WorldBookEntry[]>();
+
+    for (const entry of entries) {
+      const depth = getWorldBookEntryDepth(entry);
+      const bucket = buckets.get(depth);
+      if (bucket) {
+        bucket.push(entry);
+      } else {
+        buckets.set(depth, [entry]);
+      }
+    }
+
+    return [...buckets.entries()]
+      .sort((a, b) => a[0] - b[0])
+      .map(([depth, bucketEntries]) => ({
+        depth,
+        entries: sortEntriesByInsertionOrder(bucketEntries),
+      }));
+  }
 }
 
 /**
@@ -347,9 +563,6 @@ export class WorldBookManager {
  * 这份清单要和 README / 汇报口径保持一致 —— 实现了哪个就从这里删掉。
  */
 const UNSUPPORTED_ST_FIELDS = [
-  "sticky",
-  "cooldown",
-  "delay",
   "group",
   "groupWeight",
   "groupOverride",
@@ -413,7 +626,8 @@ const ST_FIELD_ALIASES: Record<string, string[]> = {
 /**
  * 列出这条条目身上"存下来了、但本版本不参与匹配"的 ST 字段。
  *
- * `depth` 单独处理：它只在 `position === atDepth` 时才有意义，所以只在那时提示。
+ * `depth` / `sticky` / `cooldown` / `delay` 已经实现了，所以不在这份清单里
+ * （上一轮它们在这儿，现在从清单里删掉 —— 清单要和实际行为一致）。
  */
 export function getUnsupportedStFields(entry: WorldBookEntry): string[] {
   const found: string[] = [];
@@ -422,12 +636,6 @@ export function getUnsupportedStFields(entry: WorldBookEntry): string[] {
     const names = [field, ...(ST_FIELD_ALIASES[field] ?? [])];
     const value = readStValue(entry, ...names);
     if (hasMeaningfulValue(value)) found.push(field);
-  }
-
-  if (Number(entry.position) === ST_WI_POSITION.atDepth) {
-    // depth 是 Softlore 自己的类型化字段（导入时已经从根上搬过来了），不是在 stExtra 里
-    const depth = entry.depth ?? readStNumber(entry, "depth");
-    if (typeof depth === "number" && depth > 0) found.push("depth");
   }
 
   return found;
@@ -439,7 +647,7 @@ export const WORLD_BOOK_POSITION_LABELS: Record<number, string> = {
   [ST_WI_POSITION.after]: "角色定义之后",
   [ST_WI_POSITION.ANTop]: "作者注释之前",
   [ST_WI_POSITION.ANBottom]: "作者注释之后",
-  [ST_WI_POSITION.atDepth]: "紧贴用户输入之前",
+  [ST_WI_POSITION.atDepth]: "按深度插入聊天（depth=0 紧贴最后一条消息）",
   [ST_WI_POSITION.EMTop]: "示例对话之前",
   [ST_WI_POSITION.EMBottom]: "示例对话之后",
   [ST_WI_POSITION.outlet]: "命名出口（本版按“紧贴输入”处理）",

@@ -1,5 +1,16 @@
 import { DialogueMessage } from "@/lib/models/character-dialogue-model";
 
+/**
+ * 聊天历史里"一条消息"的行首标签。
+ *
+ * 导出是为了让装配器能反过来把渲染好的历史**按消息切开** —— 世界书的
+ * `position = atDepth` 要插在"倒数第 N 条消息"的位置，而 `{{chatHistory}}`
+ * 到装配器手里时已经是 `DialogueStory` 拼好的整块文本了（ContextNode 先跑）。
+ * 标签只此一份，改这里两边一起变。
+ */
+export const DIALOGUE_USER_LABEL = "User";
+export const DIALOGUE_ASSISTANT_LABEL = "Character";
+
 export class DialogueStory {
   language: string;
   userInput: string[];
@@ -16,8 +27,8 @@ export class DialogueStory {
     if (endIndex === null) endIndex = this.responses.length;
   
     let result = "";
-    const userLabel = "User";
-    const assistantLabel = "Character";
+    const userLabel = DIALOGUE_USER_LABEL;
+    const assistantLabel = DIALOGUE_ASSISTANT_LABEL;
   
     for (let i = startIndex; i < endIndex; i++) {
       const userInput = this.userInput[i];

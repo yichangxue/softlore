@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { WorldBookEntry } from "@/lib/models/world-book-model";
 import { PromptAssembler } from "@/lib/core/prompt-assembler";
-import { ST_WI_POSITION } from "@/lib/core/world-book";
+import { ST_WI_DEFAULT_DEPTH, ST_WI_POSITION } from "@/lib/core/world-book";
 
 /**
  * 世界书条目的落点。
@@ -120,17 +120,140 @@ describe("position 2 / 3：作者注释处（Softlore 用聊天历史前后当�
   });
 });
 
-describe("position 4 / 7：紧贴用户输入之前", () => {
-  it("position 4（@D）落在 <userInput> 之前", () => {
-    const { userMessage } = assemble([
-      entry({ content: "深度条目", position: ST_WI_POSITION.atDepth, depth: 4 }),
-    ]);
-    const hit = userMessage.indexOf("深度条目");
-    expect(hit).toBeGreaterThan(userMessage.indexOf("</chatHistory>"));
-    expect(hit).toBeLessThan(userMessage.indexOf("<userInput>"));
+describe("position 4：按 depth 插进聊天历史", () => {
+  /**
+   * 装配器拿到手时 `{{chatHistory}}` 已经被 ContextNode 渲染成整块文本了，
+   * 所以这里直接把渲染结果写进 `<chatHistory>` —— 和线上顺序一致。
+   */
+  const CHAT_HISTORY_INNER = [
+    "最近故事：User: 第一条",
+    "Character: 第一条回复",
+    "User: 第二条",
+    "Character: 第二条回复",
+    "User: 第三条",
+    "Character: 第三条回复",
+  ].join("\n");
+
+  function userMessageWithHistory(historyInner: string): string {
+    return USER_MESSAGE.replace("{{chatHistory}}", historyInner);
+  }
+
+  /** 取 depth 条目在 `<chatHistory>` 里落到了哪两条消息之间。 */
+  function depthPosition(marker: string, historyInner: string): number {
+    const { userMessage } = assemble(
+      [entry({ content: marker, position: ST_WI_POSITION.atDepth, depth: 0 })],
+      SYSTEM_MESSAGE,
+    );
+    return userMessage.indexOf(marker);
+  }
+
+  function assembleWithDepth(historyInner: string, depth: number) {
+    const assembler = new PromptAssembler({ language: "zh" });
+    return assembler.assemblePrompt(
+      [entry({ content: "深度标记", position: ST_WI_POSITION.atDepth, depth })],
+      SYSTEM_MESSAGE,
+      userMessageWithHistory(historyInner),
+      [],
+      "我推开门",
+    );
+  }
+
+  it("depth=0 落在最后一条消息之后、</chatHistory> 之前", () => {
+    const { userMessage } = assembleWithDepth(CHAT_HISTORY_INNER, 0);
+    expect(userMessage.indexOf("深度标记")).toBeGreaterThan(userMessage.indexOf("Character: 第三条回复"));
+    expect(userMessage.indexOf("深度标记")).toBeLessThan(userMessage.indexOf("</chatHistory>"));
   });
 
-  it("position 7（outlet）与 4 同落点，不丢条目", () => {
+  it("depth=1 落在倒数第 1 条之前（它后面还隔着 1 条消息）", () => {
+    const { userMessage } = assembleWithDepth(CHAT_HISTORY_INNER, 1);
+    expect(userMessage.indexOf("深度标记")).toBeGreaterThan(userMessage.indexOf("User: 第三条"));
+    expect(userMessage.indexOf("深度标记")).toBeLessThan(userMessage.indexOf("Character: 第三条回复"));
+  });
+
+  it("depth=2 往上再退一条", () => {
+    const { userMessage } = assembleWithDepth(CHAT_HISTORY_INNER, 2);
+    expect(userMessage.indexOf("深度标记")).toBeGreaterThan(userMessage.indexOf("Character: 第二条回复"));
+    expect(userMessage.indexOf("深度标记")).toBeLessThan(userMessage.indexOf("User: 第三条"));
+  });
+
+  it("depth 大于消息总数 → 落到最老的一条之前，不丢内容", () => {
+    const { userMessage } = assembleWithDepth(CHAT_HISTORY_INNER, 99);
+    expect(userMessage).toContain("深度标记");
+    expect(userMessage.indexOf("深度标记")).toBeLessThan(userMessage.indexOf("Character: 第一条回复"));
+    expect(userMessage.indexOf("深度标记")).toBeGreaterThan(userMessage.indexOf("<chatHistory>"));
+  });
+
+  it("多行消息不会被切成两条（角色回复是多行 XML）", () => {
+    const multiLine = [
+      "最近故事：User: 问题",
+      "Character: <output>",
+      "第二行",
+      "</output>",
+      "User: 真正的问题",
+    ].join("\n");
+    const { userMessage } = assembleWithDepth(multiLine, 1);
+    // 3 条消息：User: 问题 / Character: …（多行）/ User: 真正的问题。
+    // depth=1 → 落在最后一条之前，也就是多行回复之后
+    expect(userMessage.indexOf("深度标记")).toBeGreaterThan(userMessage.indexOf("</output>"));
+    expect(userMessage.indexOf("深度标记")).toBeLessThan(userMessage.indexOf("User: 真正的问题"));
+  });
+
+  it("`最近故事：` 这类前缀不会把第一条消息挤出计数", () => {
+    const withPrefix = ["最近故事：User: 第一条", "Character: 回复"].join("\n");
+    // 2 条消息；depth=2 → 落到最老的一条之前，也就是那句带前缀的 User 之前
+    const { userMessage } = assembleWithDepth(withPrefix, 2);
+    expect(userMessage.indexOf("深度标记")).toBeLessThan(userMessage.indexOf("User: 第一条"));
+    expect(userMessage.indexOf("深度标记")).toBeGreaterThan(userMessage.indexOf("<chatHistory>"));
+  });
+
+  it("已知边界：正文里有一行以 `User: ` 开头时会被当成新消息（纯文本切分的极限）", () => {
+    const trap = [
+      "User: 问题",
+      "Character: <output>",
+      "User: 这是角色正文里的一行，不是用户发言",
+      "</output>",
+    ].join("\n");
+    // depth=1 会插在 "User: 这是角色正文里的一行" 之前 —— 记录这个偏差，别假装没有
+    const { userMessage } = assembleWithDepth(trap, 1);
+    expect(userMessage.indexOf("深度标记")).toBeGreaterThan(userMessage.indexOf("Character: <output>"));
+    expect(userMessage.indexOf("深度标记")).toBeLessThan(userMessage.indexOf("这是角色正文里的一行"));
+  });
+
+  it("同一 depth 的多条按 insertion_order 排，不同 depth 各归各位", () => {
+    const assembler = new PromptAssembler({ language: "zh" });
+    const { userMessage } = assembler.assemblePrompt(
+      [
+        entry({ content: "近处-后", position: ST_WI_POSITION.atDepth, depth: 0, insertion_order: 20 }),
+        entry({ content: "近处-前", position: ST_WI_POSITION.atDepth, depth: 0, insertion_order: 10 }),
+        entry({ content: "远处", position: ST_WI_POSITION.atDepth, depth: 3 }),
+      ],
+      SYSTEM_MESSAGE,
+      userMessageWithHistory(CHAT_HISTORY_INNER),
+      [],
+      "我推开门",
+    );
+
+    expect(userMessage.indexOf("远处")).toBeLessThan(userMessage.indexOf("近处-前"));
+    expect(userMessage.indexOf("近处-前")).toBeLessThan(userMessage.indexOf("近处-后"));
+    expect(userMessage.indexOf("近处-后")).toBeGreaterThan(userMessage.indexOf("Character: 第二条回复"));
+  });
+
+  it("聊天历史为空（首轮）时退回 <userInput> 之前，不丢条目", () => {
+    const { userMessage } = assembleWithDepth("", 4);
+    expect(userMessage).toContain("深度标记");
+    expect(userMessage.indexOf("深度标记")).toBeLessThan(userMessage.indexOf("<userInput>"));
+  });
+
+  it("动态跑一遍：depth 用默认值 4 时也落在合法范围内", () => {
+    const { userMessage } = assembleWithDepth(CHAT_HISTORY_INNER, ST_WI_DEFAULT_DEPTH);
+    expect(userMessage).toContain("深度标记");
+    expect(userMessage.indexOf("深度标记")).toBeGreaterThan(userMessage.indexOf("<chatHistory>"));
+    expect(userMessage.indexOf("深度标记")).toBeLessThan(userMessage.indexOf("</chatHistory>"));
+  });
+});
+
+describe("position 7：命名出口（本版退回紧贴输入）", () => {
+  it("位置 7 不丢条目，落在 <userInput> 之前", () => {
     const { userMessage } = assemble([
       entry({ content: "出口条目", position: ST_WI_POSITION.outlet }),
     ]);

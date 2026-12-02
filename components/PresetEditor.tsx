@@ -5,6 +5,7 @@ import { toast } from "react-hot-toast";
 import { Reorder, useDragControls } from "framer-motion";
 import { getAllPresets, getPreset, deletePreset, togglePresetEnabled, getPromptsForDisplay } from "@/function/preset/global";
 import { deletePromptFromPreset, togglePromptEnabled, reorderPresetPrompts } from "@/function/preset/edit";
+import { nextPromptPosition } from "@/lib/core/preset-assembler";
 import { useLanguage } from "@/app/i18n";
 import ImportPresetModal from "@/components/ImportPresetModal";
 import CreatePresetModal from "@/components/CreatePresetModal";
@@ -113,6 +114,8 @@ export default function PresetEditor({
   const [filterBy, setFilterBy] = useState<string>("all");
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [currentEditingPrompt, setCurrentEditingPrompt] = useState<PresetPromptData | null>(null);
+  /** 弹窗模式：编辑现有条目 / 新增一条自定义条目。 */
+  const [promptModalMode, setPromptModalMode] = useState<"edit" | "create">("edit");
   const [isEditNameModalOpen, setIsEditNameModalOpen] = useState(false);
   const [currentEditingPreset, setCurrentEditingPreset] = useState<PresetData | null>(null);
   const [isCopyModalOpen, setIsCopyModalOpen] = useState(false);
@@ -421,7 +424,22 @@ export default function PresetEditor({
   };
 
   const handleEditPrompt = (prompt: PresetPromptData) => {
+    setPromptModalMode("edit");
     setCurrentEditingPrompt(prompt);
+    setIsEditModalOpen(true);
+  };
+
+  /**
+   * 新增一条自定义提示词。
+   *
+   * 只负责开弹窗；identifier / position / role 的缺省值由
+   * `function/preset/edit.ts#addPromptToPreset` 定（单一事实来源），这里把
+   * 建议的 position 传进去只是为了"新增时输入框里能看见它"。
+   */
+  const handleAddPrompt = () => {
+    if (!selectedPreset) return;
+    setPromptModalMode("create");
+    setCurrentEditingPrompt(null);
     setIsEditModalOpen(true);
   };
 
@@ -1077,7 +1095,7 @@ export default function PresetEditor({
                           <div className="flex justify-between items-center">
                             <h4 className="text-xs sm:text-sm font-medium text-[var(--text-muted)] flex items-center">
                               <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-1.5 sm:mr-2">
-                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 2-2V8z"></path>
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
                                 <polyline points="14 2 14 8 20 8"></polyline>
                                 <line x1="16" y1="13" x2="8" y2="13"></line>
                                 <line x1="16" y1="17" x2="8" y2="17"></line>
@@ -1090,6 +1108,21 @@ export default function PresetEditor({
                                 </span>
                               )}
                             </h4>
+                            <button
+                              type="button"
+                              onClick={handleAddPrompt}
+                              data-testid="preset-add-prompt"
+                              title={t("preset.addPrompt") || "新增一条提示词"}
+                              className="px-2 sm:px-3 py-1 sm:py-1.5 bg-[var(--accent-soft)] hover:bg-[var(--accent-2-soft)] text-[var(--accent-strong)] hover:text-[var(--accent-2-strong)] rounded-full transition-all duration-300 text-[10px] sm:text-xs font-medium shadow-lg hover:shadow-[var(--shadow)] group flex-shrink-0 border border-[var(--border-strong)]"
+                            >
+                              <span className={`flex items-center ${serifFontClass}`}>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-1 transition-transform duration-300 group-hover:scale-110">
+                                  <line x1="12" y1="5" x2="12" y2="19"></line>
+                                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                                </svg>
+                                {t("preset.addPrompt") || "新增一条"}
+                              </span>
+                            </button>
                           </div>
                           
                           {selectedPreset.prompts.length === 0 ? (
@@ -1246,6 +1279,8 @@ export default function PresetEditor({
         presetId={selectedPreset?.id || ""}
         prompt={currentEditingPrompt}
         onSave={handleSaveEditPrompt}
+        mode={promptModalMode}
+        suggestedPosition={selectedPreset ? nextPromptPosition(selectedPreset.prompts) : undefined}
       />
       
       <Toast

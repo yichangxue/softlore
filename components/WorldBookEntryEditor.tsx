@@ -44,7 +44,7 @@ const POSITION_OPTIONS: { value: number; key: string; fallback: string }[] = [
   { value: ST_WI_POSITION.EMBottom, key: "worldBook.positionOptions.afterExamples", fallback: "示例对话之后（↓EM）" },
   { value: ST_WI_POSITION.ANTop, key: "worldBook.positionOptions.beforeAuthorNote", fallback: "作者注释之前（↑AN）" },
   { value: ST_WI_POSITION.ANBottom, key: "worldBook.positionOptions.afterAuthorNote", fallback: "作者注释之后（↓AN）" },
-  { value: ST_WI_POSITION.atDepth, key: "worldBook.positionOptions.atDepthNearInput", fallback: "紧贴用户输入之前（@D）" },
+  { value: ST_WI_POSITION.atDepth, key: "worldBook.positionOptions.atDepthNearInput", fallback: "按深度插入聊天（@D，depth=N）" },
   { value: ST_WI_POSITION.outlet, key: "worldBook.positionOptions.outletNearInput", fallback: "命名出口（本版按紧贴输入处理）" },
 ];
 
@@ -366,7 +366,7 @@ export default function WorldBookEntryEditor({
                 <p className={`text-[10px] leading-relaxed text-[#a18d6f]/70 ${fontClass}`}>
                   {label(
                     "worldBook.positionHint",
-                    "取值与 SillyTavern 的插入位置编号一致（0=角色定义之前 … 4=@D）。本版本按位置插进 prompt，但 @D 不会按 depth 换算到第 N 条消息。",
+                    "取值与 SillyTavern 的插入位置编号一致（0=角色定义之前 … 4=@D）。@D 现在真的按 depth 插进聊天历史：depth=0 紧跟最后一条消息，depth=N 落在倒数第 N 条消息之前（其后还隔着 N 条）—— 与 ST 的 depth 语义一致。",
                   )}
                 </p>
               </div>

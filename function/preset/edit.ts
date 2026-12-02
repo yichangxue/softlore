@@ -1,5 +1,80 @@
 import { PresetOperations } from "@/lib/data/roleplay/preset-operation";
-import { PresetPrompt } from "@/lib/models/preset-model";
+import { Preset, PresetPrompt } from "@/lib/models/preset-model";
+import {
+  DEFAULT_CUSTOM_PROMPT_ROLE,
+  generateCustomPromptIdentifier,
+  nextPromptPosition,
+} from "@/lib/core/preset-assembler";
+
+/**
+ * 这条预设的提示词属于哪个 group。
+ *
+ * `PresetOperations` 拿 group 区分"角色卡那组"和"聊天补全那组"（ST 的
+ * `prompt_order` 里有两个 character_id）。读取侧（`getPromptsOrderedForDisplay`）
+ * 的优先级是 2 → 1 → 全都要，这里保持一致，否则新条目会落到一个界面上看不见的分组里。
+ */
+function resolvePromptGroupId(preset: Preset): number {
+  const hasGroup = (groupId: number) =>
+    preset.prompts.some(prompt => Number(prompt.group_id) === groupId);
+  if (hasGroup(2)) return 2;
+  if (hasGroup(1)) return 1;
+  return 2;
+}
+
+export interface NewPromptPayload {
+  name: string;
+  content: string;
+  role?: string;
+  /** 显式指定注入顺序；不传就用"追加到末尾"的规则。 */
+  position?: number;
+}
+
+/**
+ * 往预设里新增一条自定义提示词。
+ *
+ * 三个缺省值的定法（`docs/reviews/design-audit.md` T12 的"能加自定义条目"）：
+ * - **identifier**：`custom_N`，见 `generateCustomPromptIdentifier` —— 带前缀就不会
+ *   撞进内置槽位（撞进去会把 `{{chatHistory}}` 之类的占位符顶掉）；
+ * - **position**：追加到末尾（`nextPromptPosition`），预设本来没有显式顺序时不写；
+ * - **role**：缺省 `user`，见 `DEFAULT_CUSTOM_PROMPT_ROLE` 的注释。
+ *
+ * 写回走 `updateCharacterPrompt`（它是 create-or-update），所以顺手把 group 和
+ * position 都补上，不用再拼一条 "半个" 的 PresetPrompt。
+ */
+export async function addPromptToPreset(presetId: string, payload: NewPromptPayload) {
+  try {
+    const preset = await PresetOperations.getPreset(presetId);
+    if (!preset) {
+      return { success: false, error: "Preset not found" };
+    }
+
+    const groupId = resolvePromptGroupId(preset);
+    const sameGroup = preset.prompts.filter(prompt => String(prompt.group_id) === String(groupId));
+    // 分组里一条都没有（全是没有 group_id 的老数据）时，拿整份预设当范围算"末尾"
+    const scope: PresetPrompt[] = sameGroup.length > 0 ? sameGroup : preset.prompts;
+
+    const identifier = generateCustomPromptIdentifier(preset.prompts.map(prompt => prompt.identifier));
+    const position = payload.position ?? nextPromptPosition(scope);
+
+    const success = await PresetOperations.updateCharacterPrompt(presetId, groupId, {
+      identifier,
+      name: payload.name,
+      content: payload.content,
+      role: payload.role ?? DEFAULT_CUSTOM_PROMPT_ROLE,
+      enabled: true,
+      ...(position !== undefined ? { position } : {}),
+    });
+
+    if (!success) {
+      return { success: false, error: "Failed to add prompt" };
+    }
+
+    return { success: true, identifier };
+  } catch (error) {
+    console.error("Error adding prompt to preset:", error);
+    return { success: false, error: "Failed to add prompt" };
+  }
+}
 
 export async function deletePromptFromPreset(
   presetId: string,

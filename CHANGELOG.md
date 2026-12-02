@@ -18,6 +18,56 @@
 
 ---
 
+## v0.11.0 — 世界书定时效果 · depth 换算 · 换封面
+
+### 换封面（任意角色卡）
+
+角色卡右上角新增「换封面」：选一张图就替换头像，**名字/描述/开场白一个字不动**。
+用 `<label>` 包住文件输入做原生关联，不依赖 ref——第一版用 ref 转发点击，在自动化里
+根本没法可靠验证。
+
+### 世界书：`depth` 真的按"倒数第 N 条"插入了
+
+之前 `position = @D` 的条目一律贴在 `<userInput>` 之前，`depth` 被忽略。现在按 SillyTavern
+的 `populationInjectionPrompts` 反推插入位置（`depth = 0` 在最后一条之后，`depth = N`
+后面还隔着 N 条），并能在 `chatHistory` 内部按消息切槽插入，渲染出来的历史除插入块外
+一个字符没变。
+
+### 世界书：sticky / cooldown / delay 生效
+
+会话级状态挂在**对话树上**（`timedWorldInfo`），不碰全局 localStorage，同样历史 + 同样状态
+→ 同样结果。判定顺序照 ST：`delay` 抑制 → `cooldown && !sticky` 抑制 → `sticky` 直接放行
+（不重掷概率）→ 再走 constant / 主键 / 次键 / 概率。
+
+实测（sticky:4 / cooldown:3）：
+
+```
+N=0 关键词命中  → [粘性条目, 冷却条目]
+N=1..3 无关文本 → [粘性条目]        ← sticky 生效、cooldown 抑制
+N=4 关键词命中  → [粘性条目, 冷却条目] ← cooldown 窗口结束
+```
+
+### 预设：可以新增自定义提示词了
+
+「+ 添加提示词」→ 复用同一个编辑弹窗（显示名 / role / position / 内容）→ 写回预设。
+`identifier` 用 `custom_N` 前缀（保证永不撞进内置槽位——撞进去会把 `{{chatHistory}}` 顶掉），
+`position` 取 max+1，`role` 默认 user（追加到末尾时它本来就在 user 侧）。
+
+### 修掉一个由我引入的问题
+
+上一版的「换封面」给每张卡加了 `<input type="file">`，导致三个回归脚本里的
+`input[type="file"]` 取到的是换封面输入框而不是导入弹窗那个——导入永远拿不到文件。
+现在导入框有稳定的 `data-testid`，脚本按它定位，`pnpm round` 回到 14/14。
+
+### 测试
+
+vitest **298 个用例 / 21 个文件**（本轮新增 43 条）。`pnpm round` 14/14。
+
+仍不生效（编辑器里都标着）：世界书条目的 `role` 注入、`group` / `scanDepth` / 递归 /
+`characterFilter*`、`position = 7`（outlet）、正文里以 `User:` 开头的行会被当成新消息。
+
+---
+
 ## v0.10.0 — 世界树交互 · 世界书真正生效 · 预设可排序
 
 ### 旧封面终于会更新了（主人报的问题）

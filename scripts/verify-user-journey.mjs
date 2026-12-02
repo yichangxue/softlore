@@ -100,7 +100,7 @@ try {
 
   await page.getByText("导入角色", { exact: true }).first().click();
   await page.waitForTimeout(1200);
-  const fileInput = page.locator('input[type="file"]').first();
+  const fileInput = page.locator('[data-testid="import-character-input"]');
   record("import modal exposes a file input", (await fileInput.count()) > 0);
 
   await fileInput.setInputFiles(cardPath);

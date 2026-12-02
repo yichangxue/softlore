@@ -1,10 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { WorldBookEntry } from "@/lib/models/world-book-model";
 import {
+  ST_WI_DEFAULT_DEPTH,
   ST_WI_LOGIC,
   ST_WI_POSITION,
   WorldBookManager,
+  advanceTimedEffectState,
+  createEmptySessionState,
   getUnsupportedStFields,
+  getWorldBookEntryDepth,
+  getWorldBookEntryKey,
   matchWorldBookKey,
   parseDelimitedRegex,
   sortEntriesByInsertionOrder,
@@ -317,13 +322,13 @@ describe("不参与匹配的 ST 字段（编辑器里的'未生效'标识）", (
     expect(getUnsupportedStFields(plain)).toEqual([]);
   });
 
-  it("sticky / cooldown / group 这类会被列出来", () => {
+  it("group / scanDepth 这类还是会被列出来（它们真的没实现）", () => {
     const imported = entry({
       content: "从 ST 导入",
       keys: ["龙"],
-      stExtra: { sticky: 3, cooldown: 2, group: "beasts", probability: 80 },
+      stExtra: { group: "beasts", scanDepth: 6, probability: 80 },
     });
-    expect(getUnsupportedStFields(imported)).toEqual(["sticky", "cooldown", "group"]);
+    expect(getUnsupportedStFields(imported)).toEqual(["group", "scanDepth"]);
   });
 
   it("probability 已经参与匹配，不该出现在列表里", () => {
@@ -335,9 +340,15 @@ describe("不参与匹配的 ST 字段（编辑器里的'未生效'标识）", (
     expect(getUnsupportedStFields(imported)).toEqual([]);
   });
 
-  it("depth 只在 position=atDepth 时提示", () => {
-    expect(getUnsupportedStFields(entry({ content: "深度", position: ST_WI_POSITION.atDepth, depth: 4 }))).toEqual(["depth"]);
-    expect(getUnsupportedStFields(entry({ content: "非深度", position: ST_WI_POSITION.before, depth: 4 }))).toEqual([]);
+  it("sticky / cooldown / delay / depth 已经实现，从'未生效'清单里删掉了", () => {
+    const implemented = entry({
+      content: "定时效果 + 深度",
+      keys: ["龙"],
+      position: ST_WI_POSITION.atDepth,
+      depth: 4,
+      stExtra: { sticky: 3, cooldown: 2, delay: 1 },
+    });
+    expect(getUnsupportedStFields(implemented)).toEqual([]);
   });
 
   it("角色卡 extensions 里的 snake_case 别名也认", () => {
@@ -358,5 +369,222 @@ describe("matchWorldBookKey 边界", () => {
     const regexEntry = entry({ content: "g 标志", keys: ["/龙/g"] });
     expect(matchWorldBookKey("一条龙", "/龙/g", regexEntry)).toBe(true);
     expect(matchWorldBookKey("一条龙", "/龙/g", regexEntry)).toBe(true);
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * 会话级定时效果：delay / sticky / cooldown
+ *
+ * 状态是**显式入参**：`{ messageCount, state }`。同样的历史 + 同样的状态一定
+ * 得到同样的结果 —— 这里每个用例都靠这一点来断言（不依赖任何隐藏计数器）。
+ * ------------------------------------------------------------------ */
+
+describe("delay：开头 N 条消息内不注入", () => {
+  const delayed = entry({
+    content: "延迟条目",
+    keys: ["龙"],
+    stExtra: { delay: 4 },
+  });
+
+  function at(messageCount: number) {
+    return WorldBookManager.getMatchingEntries([delayed], "一条龙", [], {
+      session: { messageCount, state: createEmptySessionState() },
+    }).map(item => item.content);
+  }
+
+  it("前 4 条消息内不注入", () => {
+    for (const count of [0, 1, 2, 3]) {
+      expect(at(count)).toEqual([]);
+    }
+  });
+
+  it("第 4 条消息之后开始注入（边界是 < delay）", () => {
+    expect(at(4)).toEqual(["延迟条目"]);
+    expect(at(5)).toEqual(["延迟条目"]);
+  });
+
+  it("没设 delay 的条目不受影响", () => {
+    const plain = entry({ content: "普通条目", keys: ["龙"] });
+    const matched = WorldBookManager.getMatchingEntries([delayed, plain], "一条龙", [], {
+      session: { messageCount: 0, state: createEmptySessionState() },
+    }).map(item => item.content);
+    expect(matched).toEqual(["普通条目"]);
+  });
+});
+
+describe("sticky：激活后持续 N 条消息", () => {
+  const stickyEntry = entry({
+    content: "粘性条目",
+    keys: ["龙"],
+    stExtra: { sticky: 3 },
+  });
+
+  it("激活那一轮照常按关键词命中，并开出 3 条消息的窗口", () => {
+    const state = createEmptySessionState();
+    const first = WorldBookManager.getMatchingEntries([stickyEntry], "一条龙", [], {
+      session: { messageCount: 0, state },
+    });
+    expect(first.map(item => item.content)).toEqual(["粘性条目"]);
+
+    const next = advanceTimedEffectState(state, first, 0);
+    expect(next.sticky[getWorldBookEntryKey(stickyEntry)]).toEqual({ start: 0, end: 3 });
+  });
+
+  it("关键词消失后仍然持续注入，正好持续 3 条消息（第 1/2/3 条；第 4 条结束）", () => {
+    const state = advanceTimedEffectState(
+      createEmptySessionState(),
+      [stickyEntry],
+      0,
+    );
+
+    const hitAt = (messageCount: number) => WorldBookManager.getMatchingEntries(
+      [stickyEntry],
+      "完全没有关键词",
+      [],
+      { session: { messageCount, state } },
+    ).map(item => item.content);
+
+    expect(hitAt(1)).toEqual(["粘性条目"]);
+    expect(hitAt(2)).toEqual(["粘性条目"]);
+    expect(hitAt(3)).toEqual(["粘性条目"]);
+    expect(hitAt(4)).toEqual([]);
+  });
+
+  it("sticky 生效时不重掷概率（ST 的 'does not need to re-roll probability'）", () => {
+    const unlucky = entry({
+      content: "概率很低的粘性条目",
+      keys: ["龙"],
+      stExtra: { sticky: 3, probability: 1 },
+    });
+    const state = advanceTimedEffectState(createEmptySessionState(), [unlucky], 0);
+    const matched = WorldBookManager.getMatchingEntries([unlucky], "无关文本", [], {
+      session: { messageCount: 1, state },
+      random: () => 0.99,
+    });
+    expect(matched.map(item => item.content)).toEqual(["概率很低的粘性条目"]);
+  });
+
+  it("窗口不会因为反复激活而自我续期（否则 sticky 永不结束）", () => {
+    const state = advanceTimedEffectState(createEmptySessionState(), [stickyEntry], 0);
+    const again = advanceTimedEffectState(state, [stickyEntry], 2);
+    expect(again.sticky[getWorldBookEntryKey(stickyEntry)]).toEqual({ start: 0, end: 3 });
+  });
+
+  it("不影响其他条目（状态是按条目键分开的）", () => {
+    const other = entry({ content: "别的条目", keys: ["凤"], stExtra: { sticky: 3 } });
+    const state = advanceTimedEffectState(createEmptySessionState(), [stickyEntry], 0);
+    // A 靠 sticky 进来；B 只有关键词命中才进来，不该被 A 的窗口顺带带上
+    const matched = WorldBookManager.getMatchingEntries([stickyEntry, other], "完全无关的文本", [], {
+      session: { messageCount: 1, state },
+    });
+    expect(matched.map(item => item.content)).toEqual(["粘性条目"]);
+  });
+});
+
+describe("cooldown：注入后 N 条消息内不再注入", () => {
+  const cooled = entry({
+    content: "冷却条目",
+    keys: ["龙"],
+    stExtra: { cooldown: 3 },
+  });
+
+  it("注入后 3 条消息内即使关键词命中也不注入了", () => {
+    const state = advanceTimedEffectState(createEmptySessionState(), [cooled], 0);
+
+    const hitAt = (messageCount: number) => WorldBookManager.getMatchingEntries(
+      [cooled],
+      "一条龙",
+      [],
+      { session: { messageCount, state } },
+    ).map(item => item.content);
+
+    expect(hitAt(1)).toEqual([]);
+    expect(hitAt(2)).toEqual([]);
+    expect(hitAt(3)).toEqual([]);
+    // 冷却结束，关键词又开始生效
+    expect(hitAt(4)).toEqual(["冷却条目"]);
+  });
+
+  it("sticky 与 cooldown 同时存在时以 sticky 为准（ST 的 isCooldown && !isSticky）", () => {
+    const both = entry({
+      content: "又粘又冷",
+      keys: ["龙"],
+      stExtra: { sticky: 5, cooldown: 5 },
+    });
+    const state = advanceTimedEffectState(createEmptySessionState(), [both], 0);
+    const matched = WorldBookManager.getMatchingEntries([both], "无关文本", [], {
+      session: { messageCount: 2, state },
+    });
+    expect(matched.map(item => item.content)).toEqual(["又粘又冷"]);
+  });
+
+  it("不影响其他条目", () => {
+    const other = entry({ content: "别的条目", keys: ["龙"] });
+    const state = advanceTimedEffectState(createEmptySessionState(), [cooled], 0);
+    const matched = WorldBookManager.getMatchingEntries([cooled, other], "一条龙", [], {
+      session: { messageCount: 1, state },
+    });
+    expect(matched.map(item => item.content)).toEqual(["别的条目"]);
+  });
+});
+
+describe("定时效果状态：可复现 + 会过期清理", () => {
+  it("同样的历史 + 同样的状态 → 同样的结果（连跑两次逐字相同）", () => {
+    const entries = [
+      entry({ content: "A", keys: ["龙"], stExtra: { sticky: 2, cooldown: 2 } }),
+      entry({ content: "B", keys: ["龙"], stExtra: { delay: 1 } }),
+    ];
+    const state = advanceTimedEffectState(createEmptySessionState(), entries, 0);
+    const run = () => WorldBookManager.getMatchingEntries(entries, "一条龙", [], {
+      session: { messageCount: 2, state },
+      random: () => 0.5,
+    }).map(item => item.content);
+
+    expect(run()).toEqual(run());
+  });
+
+  it("过期的窗口会被剪掉，状态不会无限长大", () => {
+    const stickyEntry = entry({ content: "粘性条目", keys: ["龙"], stExtra: { sticky: 1 } });
+    const old = advanceTimedEffectState(createEmptySessionState(), [stickyEntry], 0);
+    const pruned = advanceTimedEffectState(old, [], 10);
+    expect(pruned.sticky).toEqual({});
+  });
+
+  it("没激活的条目不开窗", () => {
+    const stickyEntry = entry({ content: "粘性条目", keys: ["龙"], stExtra: { sticky: 3 } });
+    const next = advanceTimedEffectState(createEmptySessionState(), [], 5);
+    expect(next.sticky[getWorldBookEntryKey(stickyEntry)]).toBeUndefined();
+  });
+});
+
+describe("depth：按深度分桶", () => {
+  it("按 depth 升序分桶，同桶内按 insertion_order 升序", () => {
+    const buckets = WorldBookManager.groupAtDepthEntriesByDepth([
+      entry({ content: "深5", position: ST_WI_POSITION.atDepth, depth: 5 }),
+      entry({ content: "深0-b", position: ST_WI_POSITION.atDepth, depth: 0, insertion_order: 20 }),
+      entry({ content: "深0-a", position: ST_WI_POSITION.atDepth, depth: 0, insertion_order: 10 }),
+    ]);
+
+    expect(buckets.map(bucket => bucket.depth)).toEqual([0, 5]);
+    expect(buckets[0].entries.map(item => item.content)).toEqual(["深0-a", "深0-b"]);
+    expect(buckets[1].entries.map(item => item.content)).toEqual(["深5"]);
+  });
+
+  it("没写 depth 时用 ST 的默认值 4", () => {
+    expect(getWorldBookEntryDepth(entry({ content: "缺省深度", position: ST_WI_POSITION.atDepth }))).toBe(ST_WI_DEFAULT_DEPTH);
+    expect(ST_WI_DEFAULT_DEPTH).toBe(4);
+  });
+
+  it("负数 / 小数归零或取整，不会把插入位置算到区间外", () => {
+    expect(getWorldBookEntryDepth(entry({ content: "负数", position: ST_WI_POSITION.atDepth, depth: -3 }))).toBe(0);
+    expect(getWorldBookEntryDepth(entry({ content: "小数", position: ST_WI_POSITION.atDepth, depth: 2.7 }))).toBe(2);
+  });
+
+  it("depth 也能从 extensions 的 depth 读（角色卡 character_book）", () => {
+    expect(getWorldBookEntryDepth(entry({
+      content: "卡里的深度",
+      position: ST_WI_POSITION.atDepth,
+      extensions: { depth: 6 },
+    }))).toBe(6);
   });
 });

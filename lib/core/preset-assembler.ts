@@ -40,6 +40,57 @@ const BUILTIN_SLOT_INDEX = new Map<string, number>(
 /** 认不出来的条目在没有 `position` 时排到最后（跟随上一条已知槽位的做法见 `orderPromptsForAssembly`）。 */
 const UNKNOWN_SLOT_FALLBACK_KEY = 1000;
 
+/**
+ * 自定义条目的 identifier 前缀。
+ *
+ * 为什么带前缀：`PresetAssembler` 判断"这是内置槽位还是自定义条目"靠的就是
+ * identifier 在不在 `SYSTEM_SLOT_SET` / `USER_SLOT_SET` 里。带前缀就能从命名上
+ * 保证永不可能撞进内置槽位 —— 撞进去的后果不是排序错，而是把 `{{chatHistory}}`
+ * 这类占位符顶掉。
+ */
+export const CUSTOM_PROMPT_IDENTIFIER_PREFIX = "custom_";
+
+/**
+ * 新条目的 role 缺省值。
+ *
+ * 选 `user` 而不是 `system`：新条目是"追加到末尾"，而正常预设的最后一段通常在
+ * user 侧（`jailbreak` / `chatHistory` / `userInput`）。`role: "system"` 会让它
+ * 悄悄跳回 system 侧、落进最后一个 system 槽位（往往是 `<worldInfoAfter>`），
+ * 拖拽列表里排最后、实际位置却在前面 —— 用户一定会骂人。`user` 的落点与列表
+ * 所见一致。
+ */
+export const DEFAULT_CUSTOM_PROMPT_ROLE = "user";
+
+/**
+ * 生成一个没被占用的自定义条目 identifier（`custom_1`、`custom_2`…）。
+ *
+ * 刻意不用 uuid：这个值是用户能在界面上看见、也可能手工改的东西，`custom_3`
+ * 比 `d3f8a1c2-…` 好读，也方便在报错里指认。顺序确定 → 可测。
+ */
+export function generateCustomPromptIdentifier(existingIdentifiers: readonly string[]): string {
+  const taken = new Set(existingIdentifiers);
+  let index = 1;
+  while (taken.has(`${CUSTOM_PROMPT_IDENTIFIER_PREFIX}${index}`)) index++;
+  return `${CUSTOM_PROMPT_IDENTIFIER_PREFIX}${index}`;
+}
+
+/**
+ * 新条目该用的 `position`（"追加到末尾"）。
+ *
+ * 返回 `undefined` 表示**不要写 position**：这份预设里一条带 `position` 的都没有
+ * （纯手搓 / 老数据），给它写个 0 会让 `hasExplicitOrder()` 突然变成 true，
+ * 于是其它所有条目的顺序都被重排 —— 新条目反而跑到最前面。
+ */
+export function nextPromptPosition(prompts: readonly PresetPrompt[]): number | undefined {
+  let max = Number.NEGATIVE_INFINITY;
+  for (const prompt of prompts) {
+    if (typeof prompt.position === "number" && Number.isFinite(prompt.position) && prompt.position > max) {
+      max = prompt.position;
+    }
+  }
+  return Number.isFinite(max) ? max + 1 : undefined;
+}
+
 function hasExplicitOrder(prompts: PresetPrompt[]): boolean {
   return prompts.some(prompt => typeof prompt.position === "number" && Number.isFinite(prompt.position));
 }

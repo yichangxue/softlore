@@ -2,12 +2,14 @@ import { NodeTool } from "@/lib/nodeflow/NodeTool";
 import { Character } from "@/lib/core/character";
 import { PromptAssembler } from "@/lib/core/prompt-assembler";
 import { DialogueMessage } from "@/lib/models/character-dialogue-model";
+import { WorldBookEntry } from "@/lib/models/world-book-model";
+import { getCooldownTurns, getDelayTurns, getStickyTurns } from "@/lib/core/world-book";
 import { LocalCharacterRecordOperations } from "@/lib/data/roleplay/character-record-operation";
 import { LocalCharacterDialogueOperations } from "@/lib/data/roleplay/character-dialogue-operation";
 
 export class WorldBookNodeTools extends NodeTool {
   protected static readonly toolType: string = "worldBook";
-  protected static readonly version: string = "1.0.0";
+  protected static readonly version: string = "1.1.0";
 
   static getToolType(): string {
     return this.toolType;
@@ -46,12 +48,30 @@ export class WorldBookNodeTools extends NodeTool {
       const characterRecord = await LocalCharacterRecordOperations.getCharacterById(characterId);
       const character = new Character(characterRecord);
 
-      const chatHistory = await this.getChatHistory(characterId, contextWindow);
-      
+      const dialogueTree = await LocalCharacterDialogueOperations.getDialogueTreeById(characterId);
+
+      // 整段历史（不在这里切窗口）：装配器自己按 contextWindow 决定扫描文本，
+      // 而 delay / sticky / cooldown 的坐标系是"已经发生了多少条消息"，
+      // 提前切掉就没法算了。
+      const chatHistory = dialogueTree ? await this.getChatHistory(characterId) : [];
+
       const promptAssembler = new PromptAssembler({
         language,
         contextWindow,
       });
+
+      const entries: WorldBookEntry[] = Array.isArray(character.worldBook)
+        ? character.worldBook
+        : Object.values(character.worldBook ?? {});
+
+      // 没配定时效果就不传会话状态：这一轮的行为、以及"每轮往对话树写一次"的开销
+      // 都和上一版完全一致。delay 只需要消息条数（不存状态），sticky/cooldown 才需要写回。
+      const usesClock = entries.some(entry =>
+        getStickyTurns(entry) > 0 || getCooldownTurns(entry) > 0 || getDelayTurns(entry) > 0,
+      );
+      const usesPersistentState = entries.some(entry =>
+        getStickyTurns(entry) > 0 || getCooldownTurns(entry) > 0,
+      );
 
       const result = promptAssembler.assemblePrompt(
         character.worldBook,
@@ -61,14 +81,30 @@ export class WorldBookNodeTools extends NodeTool {
         currentUserInput,
         username,
         charName,
+        usesClock
+          ? {
+            // 会话级定时效果：状态从对话树读，算完写回去
+            session: {
+              messageCount: chatHistory.filter(message => (message.content ?? "").trim() !== "").length,
+              state: dialogueTree?.timedWorldInfo ?? { sticky: {}, cooldown: {} },
+            },
+          }
+          : {},
       );
-      return result;
+
+      // sticky / cooldown 的窗口往里挂一步。写失败不影响这一轮生成 —— 下一次扫描
+      // 会从旧状态重新开始，最坏情况是"少粘一轮"，不是"把 prompt 弄坏"。
+      if (usesPersistentState && dialogueTree) {
+        await LocalCharacterDialogueOperations.setTimedWorldInfo(characterId, result.session);
+      }
+
+      return { systemMessage: result.systemMessage, userMessage: result.userMessage };
     } catch (error) {
       this.handleError(error as Error, "assemblePromptWithWorldBook");
     }
   }
 
-  private static async getChatHistory(characterId: string, contextWindow: number = 5): Promise<DialogueMessage[]> {
+  static async getChatHistory(characterId: string): Promise<DialogueMessage[]> {
     try {
       const dialogueTree = await LocalCharacterDialogueOperations.getDialogueTreeById(characterId);
       if (!dialogueTree) {
@@ -104,8 +140,7 @@ export class WorldBookNodeTools extends NodeTool {
         }
       }
 
-      const recentMessages = messages.slice(-contextWindow * 2);
-      return recentMessages;
+      return messages;
     } catch (error) {
       this.handleError(error as Error, "getChatHistory");
       return [];
