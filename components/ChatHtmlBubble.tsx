@@ -714,7 +714,42 @@ export default memo(function ChatHtmlBubble({
       link: "#93c5fd",
     };
 
-  const srcDoc = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>*,*::before,*::after{box-sizing:border-box;max-width:100%}html,body{margin:0;padding:0;color:${bubblePalette.text};font:16px/${1.5} serif;background:${bubblePalette.bg};color-scheme:${isLightTheme ? "light" : "dark"};word-wrap:break-word;overflow-wrap:break-word;hyphens:auto;white-space:pre-wrap;overflow:hidden;}img,video,iframe{max-width:100%;height:auto;display:block;margin:0 auto}table{width:100%;border-collapse:collapse;overflow-x:auto;display:block}code,pre{font-family:monospace;font-size:0.9rem;white-space:pre-wrap;background:${bubblePalette.codeBg};padding:4px 8px;border-radius:4px;border:1px solid ${bubblePalette.codeBorder};}pre{background:${bubblePalette.codeBg};padding:12px;border-radius:6px;border:1px solid ${bubblePalette.codeBorder};margin:8px 0;}blockquote{margin:8px 0;padding:8px 12px;border-left:4px solid ${bubblePalette.quoteBorder};background:${bubblePalette.quoteBg};border-radius:0 4px 4px 0;font-style:italic;color:${bubblePalette.quote};}strong{color:${bubblePalette.strong};font-weight:bold;}em{color:${bubblePalette.em};font-style:italic;}.dialogue{color:${bubblePalette.dialogue};}a{color:${bubblePalette.link}}.tag-styled{white-space:inherit;}</style></head><body><div id="content-wrapper">${initialContent}</div><script>
+  const srcDoc = `<!DOCTYPE html><html><head><meta charset="utf-8"><script>
+      /*
+       * 沙箱里的 localStorage / sessionStorage 一访问就抛 SecurityError
+       * （iframe 是 sandbox="allow-scripts"，故意不给 allow-same-origin）。
+       * 但模型生成的 HTML 很爱自己读写 localStorage，一读整段脚本就挂，
+       * 用户看到的是"这段内容坏了"。这里塞个内存版替代，让那段脚本至少能跑。
+       * 只在真的访问不了时才装，不影响正常环境。
+       */
+      (function () {
+        try {
+          void window.localStorage;
+          return;
+        } catch (error) {
+          // 确认被沙箱禁用了，才替换
+        }
+        function makeShim() {
+          const data = new Map();
+          return {
+            getItem: (k) => (data.has(String(k)) ? data.get(String(k)) : null),
+            setItem: (k, v) => { data.set(String(k), String(v)); },
+            removeItem: (k) => { data.delete(String(k)); },
+            clear: () => { data.clear(); },
+            key: (i) => Array.from(data.keys())[i] ?? null,
+            get length() { return data.size; },
+          };
+        }
+        const shim = makeShim();
+        const shimSession = makeShim();
+        try {
+          Object.defineProperty(window, "localStorage", { configurable: true, get: () => shim });
+          Object.defineProperty(window, "sessionStorage", { configurable: true, get: () => shimSession });
+        } catch (error) {
+          // 连 defineProperty 都不让：那就只能让里面的脚本自己失败
+        }
+      })();
+    <\/script><style>*,*::before,*::after{box-sizing:border-box;max-width:100%}html,body{margin:0;padding:0;color:${bubblePalette.text};font:16px/${1.5} serif;background:${bubblePalette.bg};color-scheme:${isLightTheme ? "light" : "dark"};word-wrap:break-word;overflow-wrap:break-word;hyphens:auto;white-space:pre-wrap;overflow:hidden;}img,video,iframe{max-width:100%;height:auto;display:block;margin:0 auto}table{width:100%;border-collapse:collapse;overflow-x:auto;display:block}code,pre{font-family:monospace;font-size:0.9rem;white-space:pre-wrap;background:${bubblePalette.codeBg};padding:4px 8px;border-radius:4px;border:1px solid ${bubblePalette.codeBorder};}pre{background:${bubblePalette.codeBg};padding:12px;border-radius:6px;border:1px solid ${bubblePalette.codeBorder};margin:8px 0;}blockquote{margin:8px 0;padding:8px 12px;border-left:4px solid ${bubblePalette.quoteBorder};background:${bubblePalette.quoteBg};border-radius:0 4px 4px 0;font-style:italic;color:${bubblePalette.quote};}strong{color:${bubblePalette.strong};font-weight:bold;}em{color:${bubblePalette.em};font-style:italic;}.dialogue{color:${bubblePalette.dialogue};}a{color:${bubblePalette.link}}.tag-styled{white-space:inherit;}</style></head><body><div id="content-wrapper">${initialContent}</div><script>
 // Virtual queue integration for performance optimization
 const virtualQueue = {
   tasks: [],
