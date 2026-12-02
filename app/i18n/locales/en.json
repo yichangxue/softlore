@@ -301,6 +301,7 @@
     "checkNetworkOrAPI": "Please check your network connection or API configuration"
   },
   "characterCardsPage": {
+    "replaceCover": "Replace cover",
     "title": "Character Cards",
     "importCharacter": "Import Character",
     "importFirstCharacter": "Import Your First Character",

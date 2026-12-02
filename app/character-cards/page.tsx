@@ -468,6 +468,7 @@ export default function CharacterCards() {
                 onEditClick={handleEditClick}
                 onDeleteClick={handleDeleteCharacter}
                 onMoveToTopClick={handleMoveCharToTop}
+                onCoverChanged={fetchCharacters}
               />
             ) : (
               <CharacterCardCarousel

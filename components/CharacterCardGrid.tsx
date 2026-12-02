@@ -30,6 +30,8 @@ import { useLanguage } from "@/app/i18n";
 import { CharacterAvatarBackground } from "@/components/CharacterAvatarBackground";
 import { trackButtonClick } from "@/utils/google-analytics";
 import { buildCharacterCardExport, buildCharacterCardPng } from "@/function/character/export";
+import { LocalCharacterRecordOperations } from "@/lib/data/roleplay/character-record-operation";
+import { setBlob } from "@/lib/data/local-storage";
 
 /**
  * Interface definitions for the component's data structures
@@ -50,6 +52,8 @@ interface CharacterCardGridProps {
   onEditClick: (character: Character, e: React.MouseEvent) => void;
   onDeleteClick: (characterId: string) => void;
   onMoveToTopClick: (characterId: string) => void;
+  /** 封面换好之后通知父组件刷新列表。 */
+  onCoverChanged?: () => void;
 }
 
 /**
@@ -63,8 +67,36 @@ const CharacterCardGrid: React.FC<CharacterCardGridProps> = ({
   onEditClick,
   onDeleteClick,
   onMoveToTopClick,
+  onCoverChanged,
 }) => {
   const { t, fontClass, serifFontClass } = useLanguage();
+
+  /**
+   * 换封面：只替换头像那一份 blob，角色数据一个字不动。
+   * 用户可能只是不喜欢这张脸，没必要连描述一起改。
+   */
+  const handleReplaceCover = async (character: Character, file: File) => {
+    /*
+     * 按类型 + 扩展名双重判断：某些环境（含自动化测试里 setFiles 传入的文件）
+     * `file.type` 会是空字符串，只靠 MIME 判断会把正常图片挡在外面、还不给任何提示。
+     */
+    const looksLikeImage = file.type.startsWith("image/") || /\.(png|jpe?g|webp|gif|avif|bmp)$/i.test(file.name);
+    if (!looksLikeImage) {
+      console.warn("换封面：不是图片文件", file.name, file.type);
+      return;
+    }
+    try {
+      const record = await LocalCharacterRecordOperations.getCharacterById(character.id);
+      if (!record) {
+        console.warn("换封面：找不到角色记录", character.id);
+        return;
+      }
+      await setBlob(record.imagePath, file);
+      onCoverChanged?.();
+    } catch (error) {
+      console.error("换封面失败:", error);
+    }
+  };
 
   /**
    * 导出角色卡。
@@ -145,6 +177,29 @@ const CharacterCardGrid: React.FC<CharacterCardGridProps> = ({
                     <path d="M12 18V8"/>
                     <path d="M8 12l4-4 4 4"/>
                   </svg>
+                  {/* 用 label 包住 input：原生关联，不依赖 ref，点击即弹选择器 */}
+                  <label
+                    className={`${actionButtonClass} cursor-pointer`}
+                    title={t("characterCardsPage.replaceCover") || "换封面"}
+                    aria-label={t("characterCardsPage.replaceCover") || "换封面"}
+                    onClick={(event) => event.stopPropagation()}
+                  >
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(event) => {
+                        const file = event.target.files?.[0];
+                        if (file) void handleReplaceCover(character, file);
+                        event.target.value = "";
+                      }}
+                    />
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                      <circle cx="8.5" cy="8.5" r="1.5" />
+                      <polyline points="21 15 16 10 5 21" />
+                    </svg>
+                  </label>
                 </button>                <button
                   onClick={(e) => handleExportCharacter(character, e)}
                   className={actionButtonClass}
