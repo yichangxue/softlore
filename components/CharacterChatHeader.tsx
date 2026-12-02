@@ -43,6 +43,8 @@ interface Props {
   onSwitchToView: (view: "chat" | "worldbook" | "regex" | "preset") => void;
   onToggleView: () => void;
   onToggleRegexEditor: () => void;
+  /** 打开「剧情分支（世界树）」弹层 —— 原来只能从左侧角色列表的菜单进 */
+  onOpenDialogueTree?: () => void;
 }
 
 /**
@@ -64,6 +66,7 @@ export default function CharacterChatHeader({
   activeView,
   toggleSidebar,
   onSwitchToView,
+  onOpenDialogueTree,
 }: Props) {
   const { t, fontClass } = useLanguage();
   const [isMobile, setIsMobile] = useState(false);
@@ -334,6 +337,46 @@ export default function CharacterChatHeader({
               }`}
             >
               {t("characterChat.preset")}
+            </span>
+          </button>
+
+          {/*
+            「剧情分支」：世界树原来只能从左侧角色列表的菜单进 —— 聊到一半想回头看
+            上一版回复、或者从某一句重新分叉，得先退出聊天页。这是世界树最主要的入口，
+            所以放在页头第四个按钮，和世界书/正则/预设并排。
+          */}
+          <button
+            onClick={() => {
+              trackButtonClick("page", "打开剧情分支");
+              onOpenDialogueTree?.();
+            }}
+            data-tour="tree-button"
+            className="group px-2 py-1.5 md:px-3 md:py-1 md:ml-2 flex items-center rounded-md border transition-all duration-300 shadow-md relative overflow-hidden border-[#33607a] bg-gradient-to-br from-[#1a2329] to-[#0e1418] hover:from-[#1f2b33] hover:to-[#131b20] hover:shadow-[0_0_12px_rgba(88,183,248,0.2)]"
+          >
+            <div className="relative w-6 h-6 md:mr-2 flex items-center justify-center transition-colors text-[#59a6d3] group-hover:text-[#aed9f6]">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="h-5 w-5"
+              >
+                <circle cx="6" cy="5" r="2.2" />
+                <circle cx="18" cy="12" r="2.2" />
+                <circle cx="6" cy="19" r="2.2" />
+                <path d="M8.2 5h4.3a3 3 0 0 1 3 3v1.2" />
+                <path d="M8.2 19h4.3a3 3 0 0 0 3-3v-1.2" />
+              </svg>
+              <span className="absolute inset-0 rounded-full border border-[#59a6d3]/40 group-hover:border-[#aed9f6]/60 animate-ring-pulse pointer-events-none"></span>
+              <span className="absolute w-3 h-3 rounded-full bg-[#aed9f6]/40 blur-sm animate-ping-fast top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none"></span>
+            </div>
+            <span
+              className={`font-medium text-sm transition-all duration-300 ${serifFontClass} hidden md:block text-[#8dc3e3] group-hover:text-[#aed9f6]`}
+            >
+              {t("characterChat.dialogueTree")}
             </span>
           </button>
         </div>

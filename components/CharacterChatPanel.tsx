@@ -27,6 +27,7 @@ import { CharacterAvatarBackground } from "@/components/CharacterAvatarBackgroun
 import UserNameSettingModal from "@/components/UserNameSettingModal";
 import { getDisplayUsername, setDisplayUsername } from "@/utils/username-helper";
 import { trackButtonClick, trackFormSubmit } from "@/utils/google-analytics";
+import { Toast, ToastType } from "@/components/Toast";
 
 /**
  * 输入框（textarea）自适应的几个常量。
@@ -151,6 +152,17 @@ interface Props {
   onSwitchSibling: (id: string) => void;
   /** 打开「重开这一局」的确认弹窗（真正的清空与备份在 page 层做） */
   onRestartSession: () => void;
+  /**
+   * 保存一条助手消息的正文（走 function/dialogue/edit 那条「本地先落库」的路径）。
+   * 返回 ok=false 表示没存住；summaryUpdated=false 表示正文存住了但摘要没更新
+   * （断网/没额度时就是这样，界面只提示、不算失败）。
+   */
+  onEditMessage: (nodeId: string, content: string) => Promise<{
+    ok: boolean;
+    summaryUpdated: boolean;
+  }>;
+  /** 「在此开分支」：当前节点挪到这条消息的父节点，并回填它的用户输入 */
+  onBranchHere: (nodeId: string) => void;
   fontClass: string;
   serifFontClass: string;
   t: (key: string) => string;
@@ -178,6 +190,8 @@ export default function CharacterChatPanel({
   onRegenerate,
   onSwitchSibling,
   onRestartSession,
+  onEditMessage,
+  onBranchHere,
   fontClass,
   serifFontClass,
   t,
@@ -463,6 +477,72 @@ export default function CharacterChatPanel({
     if (index !== messages.length - 1) return false;
 
     return true;
+  };
+
+  /* ---------------------------------------------------------------------- *
+   * 消息级操作条：复制 / 编辑 / 在此开分支
+   *
+   * 以前整条消息只有「重新生成」一个动作，而且只挂在最后一条上：往上翻到第 12 条，
+   * 想改一个错字或者从那一句重新分叉，界面里没有任何入口。
+   * ---------------------------------------------------------------------- */
+  const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
+  const [editing, setEditing] = useState<{ id: string; original: string; draft: string } | null>(
+    null,
+  );
+  const [isSavingEdit, setIsSavingEdit] = useState(false);
+  /** 操作条的反馈（已复制 / 摘要未更新 / 保存失败）；面板自己弹，不动页面级 Toast */
+  const [toast, setToast] = useState<{ isVisible: boolean; message: string; type: ToastType }>({
+    isVisible: false,
+    message: "",
+    type: "success",
+  });
+  const showToast = useCallback((message: string, type: ToastType = "success") => {
+    setToast({ isVisible: true, message, type });
+  }, []);
+
+  const handleCopyMessage = async (message: Message) => {
+    try {
+      await navigator.clipboard.writeText(message.content);
+      trackButtonClick("page", "复制消息");
+      setCopiedMessageId(message.id);
+      setTimeout(() => setCopiedMessageId((prev) => (prev === message.id ? null : prev)), 1500);
+    } catch (error) {
+      console.error("复制失败：", error);
+      showToast(t("characterChat.copyFailed") || "复制失败", "error");
+    }
+  };
+
+  const startEditingMessage = (message: Message) => {
+    trackButtonClick("page", "编辑消息");
+    setEditing({ id: message.id, original: message.content, draft: message.content });
+  };
+
+  const saveEditedMessage = async () => {
+    if (!editing || isSavingEdit) return;
+
+    // 一字未改：直接关掉，不写库、不碰模型（与世界树编辑弹窗同一条规矩）
+    if (editing.draft === editing.original) {
+      setEditing(null);
+      return;
+    }
+
+    setIsSavingEdit(true);
+    try {
+      const result = await onEditMessage(editing.id, editing.draft);
+      if (!result.ok) {
+        showToast(t("characterChat.editFailed") || "保存失败，请重试", "error");
+        return;
+      }
+      setEditing(null);
+      if (!result.summaryUpdated) {
+        showToast(t("characterChat.summaryNotUpdated") || "回复已保存；摘要没有更新", "warning");
+      }
+    } catch (error) {
+      console.error("编辑消息失败：", error);
+      showToast(t("characterChat.editFailed") || "保存失败，请重试", "error");
+    } finally {
+      setIsSavingEdit(false);
+    }
   };
 
   // Username setting helper functions
@@ -1006,7 +1086,7 @@ export default function CharacterChatPanel({
                     </div>
                   </div>
                 ) : (
-                  <div key={index} className="mb-6">
+                  <div key={index} className="mb-6 group">
                     <div className="flex items-center mb-2">
                       <div className="w-8 h-8 rounded-full overflow-hidden mr-2">
                         {character.avatar_path ? (
@@ -1588,6 +1668,77 @@ export default function CharacterChatPanel({
                         }
                       />
                     </div>
+
+                    {/*
+                      消息级操作条（T9）：这一条回复自己的三个动作，悬停/聚焦时才出现。
+                      放在气泡下面而不是塞进已有的那一行按钮里 —— 那一行挤着「重开这一局 /
+                      模型选择 / 兄弟分支 / 跳转 / 重新生成」，再把三个动作塞进去等于全书都挤在一行。
+                      只读当前这条消息，不改输入区、底部控制区与发送/停止按钮。
+                    */}
+                    <div
+                      className="mt-1 flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity duration-200"
+                      data-testid="message-actions"
+                    >
+                      <button
+                        onClick={() => handleCopyMessage(message)}
+                        className="mt-0.5 inline-flex items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-[10px] leading-none text-[var(--text-muted)] transition-colors duration-200 hover:border-[var(--accent)] hover:text-[var(--accent-strong)]"
+                        data-testid="message-copy"
+                        title={t("characterChat.copyMessage")}
+                        aria-label={t("characterChat.copyMessage")}
+                      >
+                        {copiedMessageId === message.id ? (
+                          <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                            <polyline points="20 6 9 17 4 12" />
+                          </svg>
+                        ) : (
+                          <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <rect x="9" y="9" width="12" height="12" rx="2" ry="2" />
+                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                          </svg>
+                        )}
+                        <span>
+                          {copiedMessageId === message.id
+                            ? t("characterChat.copied")
+                            : t("characterChat.copyMessage")}
+                        </span>
+                      </button>
+
+                      <button
+                        onClick={() => startEditingMessage(message)}
+                        className="mt-0.5 inline-flex items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-[10px] leading-none text-[var(--text-muted)] transition-colors duration-200 hover:border-[var(--accent)] hover:text-[var(--accent-strong)]"
+                        data-testid="message-edit"
+                        title={t("characterChat.editMessage")}
+                        aria-label={t("characterChat.editMessage")}
+                      >
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                          <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                        </svg>
+                        <span>{t("characterChat.editMessage")}</span>
+                      </button>
+
+                      {/*
+                        「在此开分支」：把这棵树的当前节点挪到这条回复的父节点，并把它的
+                        用户输入回填到输入框 —— 用户改一版再发送，就长出一条新分支，
+                        旧回复一个字都不动（数据层就是 worldtree 那轮做的兄弟分支能力）。
+                      */}
+                      <button
+                        onClick={() => onBranchHere(message.id)}
+                        className="mt-0.5 inline-flex items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-[10px] leading-none text-[var(--text-muted)] transition-colors duration-200 hover:border-[var(--accent)] hover:text-[var(--accent-strong)]"
+                        data-testid="message-branch-here"
+                        title={t("characterChat.branchFromHere")}
+                        aria-label={t("characterChat.branchFromHere")}
+                      >
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <circle cx="6" cy="5" r="2.2" />
+                          <circle cx="18" cy="12" r="2.2" />
+                          <circle cx="6" cy="19" r="2.2" />
+                          <path d="M8.2 5h4.3a3 3 0 0 1 3 3v1.2" />
+                          <path d="M8.2 19h4.3a3 3 0 0 0 3-3v-1.2" />
+                        </svg>
+                        <span>{t("characterChat.branchFromHere")}</span>
+                      </button>
+                    </div>
                   </div>
                 );
               })}
@@ -1627,7 +1778,7 @@ export default function CharacterChatPanel({
             <button
               onClick={() => setSuggestionsCollapsed(!suggestionsCollapsed)}
               className="sl-chip absolute -top-10 right-0 p-1.5 rounded-xl shadow-[var(--shadow-sm)] z-10"
-              aria-label={suggestionsCollapsed ? "展开建议" : "收起建议"}
+              aria-label={suggestionsCollapsed ? t("characterChat.expandSuggestions") : t("characterChat.collapseSuggestions")}
             >
               {suggestionsCollapsed ? (
                 <svg
@@ -1718,8 +1869,8 @@ export default function CharacterChatPanel({
                 }}
                 aria-expanded={isControlPanelExpanded}
                 aria-controls="sl-control-panel"
-                aria-label={isControlPanelExpanded ? "收起控制" : "展开控制"}
-                title={isControlPanelExpanded ? "收起控制" : "展开控制"}
+                aria-label={isControlPanelExpanded ? t("characterChat.collapseControls") : t("characterChat.expandControls")}
+                title={isControlPanelExpanded ? t("characterChat.collapseControls") : t("characterChat.expandControls")}
                 className="sl-composer-icon-btn"
               >
                 <svg
@@ -1740,7 +1891,7 @@ export default function CharacterChatPanel({
                   <span className="sl-composer-badge">{activeModeCount}</span>
                 )}
                 {/* 保住一点可发现性：旁边写个"控制"，窄屏只留图标 */}
-                <span className="hidden sm:inline">控制</span>
+                <span className="hidden sm:inline">{t("characterChat.controls")}</span>
               </button>
             </div>
 
@@ -1770,10 +1921,10 @@ export default function CharacterChatPanel({
                 className="sl-input-resizer"
                 role="separator"
                 aria-orientation="horizontal"
-                aria-label="拖动调整输入框高度"
+                aria-label={t("characterChat.resizeInputAria")}
                 tabIndex={0}
                 data-resizing={isInputResizing ? "true" : "false"}
-                title="上下拖动调整输入框高度；双击恢复自动"
+                title={t("characterChat.resizeInputHint")}
                 onPointerDown={handleInputResizeStart}
                 onPointerMove={handleInputResizeMove}
                 onPointerUp={handleInputResizeEnd}
@@ -1806,8 +1957,8 @@ export default function CharacterChatPanel({
                 id="sl-input-auto-height"
                 type="button"
                 onClick={resetInputHeight}
-                title="恢复自动高度"
-                aria-label="恢复自动高度"
+                title={t("characterChat.restoreAutoHeight")}
+                aria-label={t("characterChat.restoreAutoHeight")}
                 className="sl-composer-icon-btn shrink-0"
               >
                 <svg
@@ -1824,7 +1975,7 @@ export default function CharacterChatPanel({
                   <path d="M3 12a9 9 0 1 0 3-6.7"></path>
                   <path d="M3 4v5h5"></path>
                 </svg>
-                <span className="hidden lg:inline">恢复自动</span>
+                <span className="hidden lg:inline">{t("characterChat.restoreAutoHeightShort")}</span>
               </button>
             )}
 
@@ -2062,6 +2213,80 @@ export default function CharacterChatPanel({
         onClose={() => setShowUserNameModal(false)}
         currentDisplayName={currentDisplayName}
         onSave={handleUserNameSave}
+      />
+
+      {/*
+        编辑这条回复：作用范围只有这一条消息本身（改错字、改语气），
+        所以是面板自己的小弹窗，不是世界树那套节点编辑器。
+        保存走 page 层的 onEditMessage —— 那条路径先生成本地正文再可选地要摘要，
+        断网也能存住（见 function/dialogue/edit.ts）。
+      */}
+      {editing && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
+          <div
+            className="absolute inset-0 sl-scrim"
+            onClick={() => {
+              if (!isSavingEdit) setEditing(null);
+            }}
+          />
+          <div
+            className="sl-modal relative z-10 w-full max-w-2xl p-5"
+            data-testid="message-edit-dialog"
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <h4 className={`text-[var(--text)] text-base ${serifFontClass}`}>
+                {t("characterChat.editMessageTitle")}
+              </h4>
+              <button
+                onClick={() => setEditing(null)}
+                className="text-[var(--text-soft)] hover:text-[var(--accent-strong)] transition-colors"
+                aria-label={t("common.close")}
+                disabled={isSavingEdit}
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
+            </div>
+
+            <textarea
+              value={editing.draft}
+              onChange={(event) =>
+                setEditing((prev) => (prev ? { ...prev, draft: event.target.value } : prev))
+              }
+              className={`fantasy-scrollbar w-full h-64 rounded-md border border-[var(--border)] bg-[var(--surface-2)] p-3 text-sm leading-relaxed text-[var(--text)] focus:border-[var(--accent)] focus:outline-none ${fontClass}`}
+              data-testid="message-edit-textarea"
+              disabled={isSavingEdit}
+            />
+
+            <div className="mt-4 flex items-center justify-end gap-4">
+              <button
+                onClick={() => setEditing(null)}
+                className={`text-[var(--text-soft)] hover:text-[var(--accent-strong)] transition-colors ${serifFontClass}`}
+                disabled={isSavingEdit}
+              >
+                {t("common.cancel")}
+              </button>
+              <button
+                onClick={saveEditedMessage}
+                className={`text-[var(--accent-strong)] hover:text-[var(--accent)] transition-colors ${serifFontClass} disabled:opacity-50`}
+                disabled={isSavingEdit}
+                data-testid="message-edit-save"
+              >
+                {isSavingEdit ? t("common.saving") || "…" : t("common.save")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 操作条的反馈（已忽略复制失败 / 摘要未更新 / 保存失败） */}
+      <Toast
+        message={toast.message}
+        isVisible={toast.isVisible}
+        onClose={() => setToast((prev) => ({ ...prev, isVisible: false }))}
+        type={toast.type}
       />
     </div>
   );

@@ -2,8 +2,9 @@
 
 import { useState, useEffect } from "react";
 import { toast } from "react-hot-toast";
+import { Reorder, useDragControls } from "framer-motion";
 import { getAllPresets, getPreset, deletePreset, togglePresetEnabled, getPromptsForDisplay } from "@/function/preset/global";
-import { deletePromptFromPreset, togglePromptEnabled } from "@/function/preset/edit";
+import { deletePromptFromPreset, togglePromptEnabled, reorderPresetPrompts } from "@/function/preset/edit";
 import { useLanguage } from "@/app/i18n";
 import ImportPresetModal from "@/components/ImportPresetModal";
 import CreatePresetModal from "@/components/CreatePresetModal";
@@ -42,8 +43,56 @@ interface PresetPromptData {
   content?: string;
   injection_position?: number;
   injection_depth?: number;
+  /** 注入顺序下标；从 SillyTavern 导入时即 `prompt_order` 的下标。 */
+  position?: number;
   forbid_overrides?: boolean;
   contentLength: number;
+}
+
+/**
+ * 拖拽排序用的一行。
+ *
+ * 用 `useDragControls` + 独立手柄，而不是让整张卡都能拖：卡片里有"启用/编辑/删除"
+ * 三个按钮，整卡可拖会让点击和拖拽互相抢手势。
+ */
+function PromptOrderRow({
+  value,
+  children,
+}: {
+  value: string;
+  children: React.ReactNode;
+}) {
+  const dragControls = useDragControls();
+  return (
+    <Reorder.Item
+      value={value}
+      as="div"
+      dragListener={false}
+      dragControls={dragControls}
+      className="border border-[var(--border)] rounded p-2 sm:p-3 bg-[var(--surface-3)]"
+      whileDrag={{ scale: 1.01, boxShadow: "0 8px 24px rgba(0,0,0,0.35)" }}
+    >
+      <div className="flex items-start gap-1.5 sm:gap-2">
+        <button
+          type="button"
+          aria-label="drag to reorder"
+          data-testid="preset-drag-handle"
+          className="mt-0.5 w-5 h-5 sm:w-6 sm:h-6 flex-shrink-0 flex items-center justify-center text-[var(--text-soft)] hover:text-[var(--accent-strong)] cursor-grab active:cursor-grabbing touch-none rounded hover:bg-[var(--surface-hover)]"
+          onPointerDown={(event) => dragControls.start(event)}
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+            <circle cx="9" cy="5" r="2" />
+            <circle cx="15" cy="5" r="2" />
+            <circle cx="9" cy="12" r="2" />
+            <circle cx="15" cy="12" r="2" />
+            <circle cx="9" cy="19" r="2" />
+            <circle cx="15" cy="19" r="2" />
+          </svg>
+        </button>
+        <div className="flex-1 min-w-0">{children}</div>
+      </div>
+    </Reorder.Item>
+  );
 }
 
 export default function PresetEditor({ 
@@ -521,6 +570,37 @@ export default function PresetEditor({
       
       console.error("Toggle prompt failed:", error);
       showErrorToast(t("preset.togglePromptFailed") || "Failed to toggle prompt");
+    }
+  };
+
+  /**
+   * 拖拽后的顺序落库。
+   *
+   * 先改本地状态（界面立刻跟手），再写库；写失败就重新拉一遍，别让界面显示
+   * 一个其实没存下去的顺序。
+   */
+  const handleReorderPrompts = async (nextIdentifiers: string[]) => {
+    if (!selectedPreset) return;
+
+    const byIdentifier = new Map(selectedPreset.prompts.map(prompt => [prompt.identifier, prompt]));
+    const reordered = nextIdentifiers
+      .map(identifier => byIdentifier.get(identifier))
+      .filter((prompt): prompt is PresetPromptData => Boolean(prompt));
+
+    if (reordered.length !== selectedPreset.prompts.length) {
+      await handleSelectPreset(selectedPreset.id);
+      return;
+    }
+
+    setSelectedPreset({
+      ...selectedPreset,
+      prompts: reordered.map((prompt, index) => ({ ...prompt, position: index })),
+    });
+
+    const result = await reorderPresetPrompts(selectedPreset.id, nextIdentifiers);
+    if (!result.success) {
+      showErrorToast(t("preset.reorderFailed") || "保存排序失败，已恢复原顺序");
+      await handleSelectPreset(selectedPreset.id);
     }
   };
 
@@ -1017,11 +1097,17 @@ export default function PresetEditor({
                               <p className="text-xs sm:text-sm">{t("preset.noPromptsInPreset")}</p>
                             </div>
                           ) : (
-                            <div className="space-y-1.5 sm:space-y-2">
+                            <Reorder.Group
+                              axis="y"
+                              as="div"
+                              values={selectedPreset.prompts.map((prompt: any) => prompt.identifier)}
+                              onReorder={handleReorderPrompts}
+                              className="space-y-1.5 sm:space-y-2"
+                            >
                               {selectedPreset.prompts.map((prompt: any) => (
-                                <div key={prompt.identifier} className="border border-[var(--border)] rounded p-2 sm:p-3 bg-[var(--surface-3)]">
+                                <PromptOrderRow key={prompt.identifier} value={prompt.identifier}>
                                   <div className="flex justify-between items-start mb-1.5 sm:mb-2">
-                                    <div className="flex items-center space-x-1 sm:space-x-2">
+                                    <div className="flex items-center space-x-1 sm:space-x-2 flex-wrap gap-y-1">
                                       <button
                                         onClick={() => handleTogglePrompt(selectedPreset.id, prompt.identifier, prompt.enabled === false)}
                                         className={`inline-flex items-center px-1.5 sm:px-2 py-0.5 sm:py-1 rounded text-[10px] sm:text-xs font-medium cursor-pointer transition-all duration-300 ${
@@ -1050,6 +1136,17 @@ export default function PresetEditor({
                                           <span className="sm:hidden">SYS</span>
                                         </span>
                                       )}
+                                      {/* 顺序与角色：从 ST 导入后"为什么排在这里"是可以直接看出来的 */}
+                                      <span
+                                        className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono text-[var(--text-muted)] border border-[var(--border)] bg-[var(--surface-2)]"
+                                        title={`position = ${typeof prompt.position === "number" ? prompt.position : "-"}`}
+                                        data-testid="preset-prompt-position"
+                                      >
+                                        #{typeof prompt.position === "number" ? prompt.position : "-"}
+                                      </span>
+                                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono text-[var(--accent-2-strong)] border border-[var(--border)] bg-[var(--surface-2)]">
+                                        {prompt.role || "system"}
+                                      </span>
                                     </div>
                                     <div className="flex items-center space-x-1 sm:space-x-4">
                                       <button
@@ -1084,9 +1181,9 @@ export default function PresetEditor({
                                       {prompt.content.length > 150 && "..."}
                                     </div>
                                   )}
-                                </div>
+                                </PromptOrderRow>
                               ))}
-                            </div>
+                            </Reorder.Group>
                           )}
                         </div>
                       </td>

@@ -1,16 +1,89 @@
 # 接手入口（NEXT-SESSION）
 
-> 最近更新：v0.5.0 发布后。**先读这一节，再往下看历史。**
+> 最近更新：v0.9.0 发布后、v0.10.0 准备中。**先读这一节，再往下看历史。**
 
 ## 当前状态速览
 
 | 项 | 值 |
 |---|---|
-| 版本 | **0.5.0**（`package.json` / `lib/version.ts` / android 三处一致） |
+| 版本 | **0.10.0**（`package.json` / `desktop/package.json` / `lib/version.ts` / android 三处一致） |
 | 线上 | <https://nai.pubowei.cn>（自定义域名；`*.vercel.app` 在本机网络被 SNI 层封锁） |
 | 仓库 | <https://github.com/yichangxue/softlore> |
 | APK | <https://github.com/yichangxue/softlore/releases/latest/download/softlore-debug.apk> |
 | Windows 桌面端 | <https://github.com/yichangxue/softlore/releases/latest/download/softlore-desktop.exe> |
+| 一键验收 | **`pnpm round`**（门禁 + 构建 + 8 套浏览器回归，打印一张 PASS/FAIL 表） |
+
+## 开始工作前必读的七条
+
+1. **`pnpm round` 是唯一可信的"做完了"标准。** 它跑 tsc / eslint / vitest / server:test /
+   `next build` / 8 套 Playwright 回归。单跑 `pnpm test` 只覆盖单元层面。
+2. **`components/ModelSidebar.tsx` 有两个 `return`**（移动端 / 桌面端各一套 JSX）。
+   改任何 UI 前先 `grep -n "return ("`，否则只改到一半，桌面宽度下看不到效果。
+3. **`.cmd` 脚本必须纯 ASCII**。UTF-8 中文会被 cmd.exe 按 GBK 读成乱码命令。
+4. **`.vercelignore` 必须排除 `desktop/dist`、`desktop/webroot`、`out`、`android`**，
+   否则 `vercel deploy` 会因为 100 MB 单文件上限失败。
+5. **Vercel CLI 用 `vercel@68.0.0`**。68.1.0 在本机会 `Couldn't install the Vercel CLI binary for win32-x64`。
+6. **`api.vercel.com` 在本机不可达**：先 `node scripts/local-connect-proxy.mjs --port 8899`，
+   再带 `HTTPS_PROXY=http://127.0.0.1:8899` 跑 cli。
+7. **不要在仓库里留 `next dev`**。它会占住 `.next`，让 `next build` 报
+   `ENOENT .next/export/500.html` 或 `page-manifest.json`。构建前先
+   `Get-CimInstance Win32_Process -Filter "Name='node.exe'"` 清一遍。
+
+## 这一轮（v0.8.0 → v0.10.0）新增的、容易再踩的坑
+
+### 播种与卡面版本
+
+- `lib/builtin-characters.ts` 的播种是**按 id 增量**的：清单里有、本地没有的才导入。
+  所以**换立绘不会传播**给已经播过的用户——`manifest.json` 里每张卡的 `artVersion`
+  就是为这件事加的；版本不一致时只替换头像 blob，**不碰用户可能改过的文字字段**。
+  改图时记得把 `artVersion` +1。
+- 存储集合名是 `characters_record`（不是 `character_record`），头像是
+  `character_images` 里**以 `imagePath` 为 key 单存一份 Blob**（不是 `{key, blob}` 行）。
+
+### 流式
+
+- 真流式默认**关**（`softlore_streaming` 不设 = 关）。开着的路径：`page.tsx` →
+  `handleCharacterChatRequest` → `DialogueWorkflow` → `LLMNode` → `LLMNodeTools.streamLLM`。
+  `onToken` / `abortSignal` 是靠 entry 节点 `initParams` 传下去的，**不要用全局变量**。
+- 中止被当成"成功"：半截内容照常过正则/落库，`parsedContent.incomplete = true`。
+- 老的"打字动画"开关（现在叫「打字动画（回放已完成的回复）」）与真流式是两回事，
+  别再把它们混在一起。
+
+### 世界树
+
+- 磁盘字段名是 **`currentNodeId`**，写成 `current_node_id` 是静默失效（指针回落 root、消息为空）。
+- 节点 = 一轮对话（`userInput` + `assistantResponse` 同体），所以"兄弟"= 同一条用户消息的不同回复。
+- 重新生成**不再删节点**；切换兄弟只移动指针 + 重载，**不重新请求模型**。
+- 「重开这一局」会先导出 Markdown，导出失败就中止。
+
+### 世界书
+
+- `position` 已从 Softlore 旧的 5 值**改成 SillyTavern 的 8 值**，落点在
+  `lib/core/prompt-assembler.ts`。老数据里 `position = 2/3/4` 的条目落点会变。
+- "存下来了但运行时不用"的字段统一由 `getUnsupportedStFields(entry)` 报出来
+  （sticky / cooldown / group / 递归 / 预算 / scanDepth / matchXxx / depth 换算…），
+  编辑器里会显示琥珀色徽标。**加新字段时记得同步这个函数**。
+
+### 正则
+
+- 正则字段按 **JS 正则源码**处理（与 SillyTavern 一致），**不要加任何转义**。
+  历史上这里转义了两次，`\n` 永远不命中且不报错。编译入口是
+  `RegexProcessor.compileFindRegex`（纯函数，有单测）。
+
+## 部署检查清单
+
+```powershell
+pnpm round                                     # 门禁 + 构建 + 回归，14/14 才算过
+node scripts/build-android.mjs                 # APK（需 JAVA_HOME=jdk-21）
+cd desktop; npm run dist                       # Windows 包
+git tag -f vX.Y.Z; git push origin vX.Y.Z
+node scripts/publish-release.mjs --tag vX.Y.Z --apply
+# Vercel（需代理）
+npx --yes vercel@68.0.0 deploy --prod --yes --token <token>
+curl.exe -s -o NUL -w "%{http_code}" https://nai.pubowei.cn/     # 期望 200
+```
+
+---
 
 ## 三条最容易踩的坑
 

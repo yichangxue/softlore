@@ -34,6 +34,7 @@ import { getCharacterDialogue } from "@/function/dialogue/info";
 import { handleCharacterChatRequest } from "@/function/dialogue/chat";
 import { switchDialogueBranch } from "@/function/dialogue/truncate";
 import { planRegenerate } from "@/function/dialogue/branch";
+import { editDialaogueNodeContent } from "@/function/dialogue/edit";
 import { buildDialogueBackup, restartDialogueSession } from "@/function/dialogue/restart";
 import { downloadFile } from "@/function/data/export-import";
 import CharacterChatPanel from "@/components/CharacterChatPanel";
@@ -41,6 +42,7 @@ import WorldBookEditor from "@/components/WorldBookEditor";
 import RegexScriptEditor from "@/components/RegexScriptEditor";
 import PresetEditor from "@/components/PresetEditor";
 import CharacterChatHeader from "@/components/CharacterChatHeader";
+import DialogueTreeModal from "@/components/DialogueTreeModal";
 import UserTour from "@/components/UserTour";
 import { useTour } from "@/hooks/useTour";
 import { Toast } from "@/components/Toast";
@@ -158,6 +160,13 @@ export default function CharacterPage() {
   /** 「重开这一局」确认弹窗 */
   const [isRestartModalOpen, setIsRestartModalOpen] = useState(false);
   const [isRestarting, setIsRestarting] = useState(false);
+  /**
+   * 页头的「剧情分支」按钮打开的弹层。
+   *
+   * 世界树原来只挂在 CharacterSidebar 里（入口在左侧角色列表的菜单），聊到一半想回去
+   * 看上一版得先离开聊天页。这个状态只负责「从这个页面打开它」，数据仍由弹层自己取。
+   */
+  const [showTreeModal, setShowTreeModal] = useState(false);
   const [error, setError] = useState("");
   const [userInput, setUserInput] = useState("");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
@@ -230,6 +239,77 @@ export default function CharacterPage() {
 
   const toggleRegexEditor = () => {
     setActiveView((prev) => (prev === "regex" ? "chat" : "regex"));
+  };
+
+  /**
+   * 保存一条助手消息的正文（消息级操作条 → 编辑）。
+   *
+   * 与世界树里那个节点编辑器走的是同一条数据路径（function/dialogue/edit）：
+   * 正文先本地落库，摘要是一次可选的二次任务。所以这里不因为摘要失败就报错，
+   * 只把 summaryUpdated 交给界面去提示。
+   */
+  const handleEditMessageNode = async (nodeId: string, content: string) => {
+    if (!characterId) return { ok: false, summaryUpdated: false };
+
+    try {
+      const llmType = localStorage.getItem("llmType") || "openai";
+      const modelName =
+        localStorage.getItem(llmType === "openai" ? "openaiModel" : "ollamaModel") || "";
+      const baseUrl =
+        localStorage.getItem(llmType === "openai" ? "openaiBaseUrl" : "ollamaBaseUrl") || "";
+      const apiKey = llmType === "openai" ? localStorage.getItem("openaiApiKey") || "" : "";
+      const language = localStorage.getItem("language") || "zh";
+
+      const result = await editDialaogueNodeContent({
+        characterId,
+        nodeId,
+        assistantResponse: content,
+        model_name: modelName,
+        api_key: apiKey,
+        base_url: baseUrl,
+        llm_type: llmType,
+        language,
+      });
+
+      // 当前路径上的一条消息被改了：重载消息列表，正文立刻可见
+      await fetchLatestDialogue();
+      return { ok: true, summaryUpdated: result.summaryUpdated };
+    } catch (error) {
+      console.error("Error editing message node:", error);
+      return { ok: false, summaryUpdated: false };
+    }
+  };
+
+  /**
+   * 「在此开分支」：把对话树的当前节点挪到这条回复的父节点，并把它当时的用户输入
+   * 回填到输入框。用户改一版再发送 → 新回复与旧回复成为兄弟，旧内容一个字都不动。
+   *
+   * 复用重新生成那套计划（planRegenerate 只读，不写任何东西），只是不自动生成。
+   */
+  const handleBranchHere = async (nodeId: string) => {
+    if (!characterId || isSending) return;
+
+    try {
+      const plan = await planRegenerate({ characterId, nodeId });
+      if (!plan) {
+        showErrorToast(t("characterChat.branchHereFailed"));
+        return;
+      }
+
+      const switched = await switchDialogueBranch({
+        characterId,
+        nodeId: plan.parentNodeId,
+      });
+      if (switched.success && switched.dialogue) {
+        applyDialogue(switched.dialogue);
+      }
+
+      setUserInput(plan.userInput);
+      setSuccessToast({ isVisible: true, message: t("characterChat.branchFromHereHint") });
+    } catch (error) {
+      console.error("Error branching from message:", error);
+      showErrorToast(t("characterChat.branchHereFailed"));
+    }
   };
 
   const truncateMessagesAfter = async (nodeId: string) => {
@@ -1001,6 +1081,7 @@ export default function CharacterPage() {
           onSwitchToView={switchToView}
           onToggleView={toggleView}
           onToggleRegexEditor={toggleRegexEditor}
+          onOpenDialogueTree={() => setShowTreeModal(true)}
         />
 
         {activeView === "chat" ? (
@@ -1018,6 +1099,8 @@ export default function CharacterPage() {
             onRegenerate={handleRegenerate}
             onSwitchSibling={switchSiblingBranch}
             onRestartSession={() => setIsRestartModalOpen(true)}
+            onEditMessage={handleEditMessageNode}
+            onBranchHere={handleBranchHere}
             fontClass={fontClass}
             serifFontClass={serifFontClass}
             t={t}
@@ -1067,6 +1150,18 @@ export default function CharacterPage() {
         message={successToast.message}
         isVisible={successToast.isVisible}
         onClose={() => setSuccessToast({ isVisible: false, message: "" })}
+      />
+      {/*
+        页头的「剧情分支」按钮打开的世界树。
+        focusCurrentOnOpen：从这里进来时用户想知道「我讲到哪了」，先把视口对到当前节点。
+        从 CharacterSidebar 进来的那个实例（角色列表菜单）行为不变。
+      */}
+      <DialogueTreeModal
+        isOpen={showTreeModal}
+        onClose={() => setShowTreeModal(false)}
+        characterId={characterId || character?.id}
+        onDialogueEdit={() => fetchLatestDialogue()}
+        focusCurrentOnOpen
       />
       {/*
         重开确认弹窗。外观直接用现成的 .sl-modal / .sl-scrim / .sl-btn 三件套，

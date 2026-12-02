@@ -24,6 +24,8 @@ export async function getWorldBookEntries(characterId: string) {
         comment: entry.comment || "",
         tokens: entry.content ? entry.content.length : 0,
         extensions: entry.extensions || {},
+        // ST 独有字段整块带上来 —— 编辑器要靠它算出"哪些字段本版本不参与匹配"
+        stExtra: entry.stExtra || {},
         primaryKey: Array.isArray(entry.keys) && entry.keys.length > 0 ? entry.keys[0] : "",
         keyCount: Array.isArray(entry.keys) ? entry.keys.length : 0,
         secondaryKeyCount: Array.isArray(entry.secondary_keys) ? entry.secondary_keys.length : 0,

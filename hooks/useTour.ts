@@ -100,6 +100,14 @@ export function useTour() {
         position: "bottom",
       },
       {
+        // 世界树（剧情分支）原来只能从左侧角色列表的菜单进，引导里干脆没提；
+        // 现在页头有第四个按钮，这里补一步 —— 这是这个应用最该被看见的东西。
+        target: "[data-tour='tree-button']",
+        title: t("tour.treeTitle"),
+        content: t("tour.treeDescription"),
+        position: "bottom",
+      },
+      {
         target: "[data-tour='chat-input']",
         title: t("tour.chatTitle"),
         content: t("tour.chatDescription"),

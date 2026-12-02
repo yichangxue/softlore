@@ -2,6 +2,11 @@
 
 import { useLanguage } from "@/app/i18n";
 import { useState, useRef, useEffect } from "react";
+import {
+  ST_WI_LOGIC,
+  ST_WI_POSITION,
+  getUnsupportedStFields,
+} from "@/lib/core/world-book";
 
 interface EditingEntry {
   entry_id: string;
@@ -17,6 +22,9 @@ interface EditingEntry {
   selective: boolean;
   constant: boolean;
   insertion_order: number;
+  /** SillyTavern 原样保留字段；只用于算出"哪些字段本版本不参与匹配"。 */
+  stExtra?: Record<string, unknown>;
+  extensions?: Record<string, unknown>;
 }
 
 interface WorldBookEntryEditorProps {
@@ -28,6 +36,74 @@ interface WorldBookEntryEditorProps {
   onEntryChange: (entry: EditingEntry) => void;
 }
 
+/** 插入位置选项：数值就是 SillyTavern 的 `world_info_position`，不要自己重排。 */
+const POSITION_OPTIONS: { value: number; key: string; fallback: string }[] = [
+  { value: ST_WI_POSITION.before, key: "worldBook.positionOptions.beforeCharDefs", fallback: "角色定义之前（↑Char）" },
+  { value: ST_WI_POSITION.after, key: "worldBook.positionOptions.afterCharDefs", fallback: "角色定义之后（↓Char）" },
+  { value: ST_WI_POSITION.EMTop, key: "worldBook.positionOptions.beforeExamples", fallback: "示例对话之前（↑EM）" },
+  { value: ST_WI_POSITION.EMBottom, key: "worldBook.positionOptions.afterExamples", fallback: "示例对话之后（↓EM）" },
+  { value: ST_WI_POSITION.ANTop, key: "worldBook.positionOptions.beforeAuthorNote", fallback: "作者注释之前（↑AN）" },
+  { value: ST_WI_POSITION.ANBottom, key: "worldBook.positionOptions.afterAuthorNote", fallback: "作者注释之后（↓AN）" },
+  { value: ST_WI_POSITION.atDepth, key: "worldBook.positionOptions.atDepthNearInput", fallback: "紧贴用户输入之前（@D）" },
+  { value: ST_WI_POSITION.outlet, key: "worldBook.positionOptions.outletNearInput", fallback: "命名出口（本版按紧贴输入处理）" },
+];
+
+const LOGIC_LABELS: Record<number, string> = {
+  [ST_WI_LOGIC.AND_ANY]: "AND_ANY（任一）",
+  [ST_WI_LOGIC.AND_ALL]: "AND_ALL（全部）",
+  [ST_WI_LOGIC.NOT_ALL]: "NOT_ALL（有一项不中）",
+  [ST_WI_LOGIC.NOT_ANY]: "NOT_ANY（全不中）",
+};
+
+/** 缺键兜底：`getTranslation` 缺键会返回 key 本身，所以要比一下。 */
+function useFallbackLabel() {
+  const { t } = useLanguage();
+  return (key: string, fallback: string) => {
+    const translated = t(key);
+    return !translated || translated === key ? fallback : translated;
+  };
+}
+
+function readExtraValue(entry: EditingEntry, names: string[]): unknown {
+  for (const name of names) {
+    if (entry.stExtra && name in entry.stExtra) return entry.stExtra[name];
+    if (entry.extensions && name in entry.extensions) return entry.extensions[name];
+  }
+  return undefined;
+}
+
+/**
+ * 这条条目身上"实际参与了匹配"的 ST 开关 —— 只列真的设过的，别刷一屏默认值。
+ */
+function getActiveMatchSwitches(entry: EditingEntry): string[] {
+  const active: string[] = [];
+
+  if (entry.constant) active.push("constant（永远激活）");
+  if (!entry.enabled) active.push("disable（完全不参与）");
+  if (entry.secondary_keys.filter(Boolean).length > 0) {
+    const logic = readExtraValue(entry, ["selectiveLogic", "selective_logic"]);
+    const logicLabel = typeof logic === "number" ? (LOGIC_LABELS[logic] ?? String(logic)) : LOGIC_LABELS[ST_WI_LOGIC.AND_ANY];
+    active.push(`keysecondary + selectiveLogic ${logicLabel}`);
+  }
+  if (entry.use_regex) active.push("use_regex（正则键）");
+
+  const probability = readExtraValue(entry, ["probability"]);
+  const useProbability = readExtraValue(entry, ["useProbability", "use_probability"]);
+  if (typeof probability === "number" && probability !== 100 && useProbability !== false) {
+    active.push(`probability ${probability}%`);
+  }
+
+  const caseSensitive = readExtraValue(entry, ["caseSensitive", "case_sensitive"]);
+  if (caseSensitive === true) active.push("caseSensitive（区分大小写）");
+  const matchWholeWords = readExtraValue(entry, ["matchWholeWords", "match_whole_words"]);
+  if (matchWholeWords === true) active.push("matchWholeWords（全词匹配）");
+
+  active.push(`position ${POSITION_OPTIONS.find(o => o.value === Number(entry.position))?.fallback ?? entry.position}`);
+  if (typeof entry.insertion_order === "number") active.push(`insertion_order ${entry.insertion_order}`);
+
+  return active;
+}
+
 export default function WorldBookEntryEditor({
   isOpen,
   editingEntry,
@@ -37,6 +113,7 @@ export default function WorldBookEntryEditor({
   onEntryChange,
 }: WorldBookEntryEditorProps) {
   const { t, fontClass, serifFontClass } = useLanguage();
+  const label = useFallbackLabel();
   const [isFullscreen, setIsFullscreen] = useState(false);
   const modalRef = useRef<HTMLDivElement>(null);
   const fullscreenModalRef = useRef<HTMLDivElement>(null);
@@ -127,6 +204,44 @@ export default function WorldBookEntryEditor({
 
         <div className="relative p-5 overflow-y-auto fantasy-scrollbar max-h-[calc(85vh-140px)]">
           <div className="space-y-5">
+            {/* 预期与现实：哪些 ST 开关真的参与匹配、哪些只是被存下来了 */}
+            <div className="rounded-lg border border-[#534741]/50 bg-[#252220]/50 p-3 space-y-2" data-testid="worldbook-field-status">
+              <div className="flex items-start gap-2">
+                <span className="mt-0.5 inline-flex h-4 px-1.5 items-center rounded text-[10px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 flex-shrink-0">
+                  {label("worldBook.fieldsActive", "参与匹配")}
+                </span>
+                <p className={`text-[11px] leading-relaxed text-emerald-200/80 ${fontClass}`}>
+                  {getActiveMatchSwitches(editingEntry).join(" · ")}
+                </p>
+              </div>
+              {(() => {
+                const unsupported = getUnsupportedStFields(editingEntry);
+                if (unsupported.length === 0) {
+                  return (
+                    <div className="flex items-start gap-2">
+                      <span className="mt-0.5 inline-flex h-4 px-1.5 items-center rounded text-[10px] font-medium bg-[#333]/60 text-[#a18d6f] border border-[#534741]/50 flex-shrink-0">
+                        {label("worldBook.fieldsInactive", "未生效")}
+                      </span>
+                      <p className={`text-[11px] leading-relaxed text-[#a18d6f]/80 ${fontClass}`}>
+                        {label("worldBook.fieldsInactiveNone", "这条条目没有使用本版本尚不支持的 SillyTavern 字段。")}
+                      </p>
+                    </div>
+                  );
+                }
+                return (
+                  <div className="flex items-start gap-2">
+                    <span className="mt-0.5 inline-flex h-4 px-1.5 items-center rounded text-[10px] font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30 flex-shrink-0">
+                      {label("worldBook.fieldsInactive", "未生效")}
+                    </span>
+                    <p className={`text-[11px] leading-relaxed text-amber-200/80 ${fontClass}`}>
+                      {label("worldBook.fieldsInactiveHint", "下列字段从 SillyTavern 导入后已存下，但本版本不参与匹配：")}
+                      <span className="font-mono text-amber-200">{unsupported.join("、")}</span>
+                    </p>
+                  </div>
+                );
+              })()}
+            </div>
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <label className={`block text-sm font-medium text-[#c0a480] ${fontClass}`}>
@@ -242,12 +357,18 @@ export default function WorldBookEntryEditor({
                   onChange={(e) => onEntryChange({ ...editingEntry, position: Number(e.target.value) })}
                   className={`w-full bg-[#252220]/80 border border-[#534741]/60 rounded-lg px-3 py-2.5 text-[#eae6db] focus:outline-none focus:ring-2 focus:ring-amber-500/50 focus:border-amber-500/50 transition-all duration-300 backdrop-blur-sm ${fontClass}`}
                 >
-                  <option value={0}>{t("worldBook.positionOptions.systemPromptStart")}</option>
-                  <option value={1}>{t("worldBook.positionOptions.afterSystemPrompt")}</option>
-                  <option value={2}>{t("worldBook.positionOptions.userMessageStart")}</option>
-                  <option value={3}>{t("worldBook.positionOptions.afterResponseMode")}</option>
-                  <option value={4}>{t("worldBook.positionOptions.basedOnDepth")}</option>
+                  {POSITION_OPTIONS.map(option => (
+                    <option key={option.value} value={option.value}>
+                      {label(option.key, option.fallback)}
+                    </option>
+                  ))}
                 </select>
+                <p className={`text-[10px] leading-relaxed text-[#a18d6f]/70 ${fontClass}`}>
+                  {label(
+                    "worldBook.positionHint",
+                    "取值与 SillyTavern 的插入位置编号一致（0=角色定义之前 … 4=@D）。本版本按位置插进 prompt，但 @D 不会按 depth 换算到第 N 条消息。",
+                  )}
+                </p>
               </div>
         
               <div className="space-y-2">

@@ -35,6 +35,7 @@ import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { useLanguage } from "@/app/i18n";
 import ReactFlow, {
   MiniMap,
+  Controls,
   Background,
   useNodesState,
   useEdgesState,
@@ -55,6 +56,7 @@ import { switchDialogueBranch } from "@/function/dialogue/truncate";
 import { getCharacterDialogue } from "@/function/dialogue/info";
 import { getIncrementalDialogue } from "@/function/dialogue/incremental-info";
 import { editDialaogueNodeContent } from "@/function/dialogue/edit";
+import { Toast, ToastType } from "@/components/Toast";
 
 /**
  * Props interface for the DialogueTreeModal component
@@ -64,6 +66,12 @@ interface DialogueTreeModalProps {
   onClose: () => void;
   characterId?: string;
   onDialogueEdit?: () => void;
+  /**
+   * 打开后是否把视口对到「当前节点」。
+   * 从聊天页头的「剧情分支」按钮进来时传 true：那里用户关心的是「我讲到哪了」，
+   * 一屏塞下整棵树反而找不到自己。
+   */
+  focusCurrentOnOpen?: boolean;
 }
 
 /**
@@ -103,7 +111,8 @@ interface DialogueNode extends Node {
     assistantResponse: string;
     parsedContent: any;
     onEditClick: (id: string) => void;
-    onJumpClick: (id: string) => void;
+    /** 返回是否真的跳过去了：节点组件靠它决定要不要给「已切到该分支」的反馈 */
+    onJumpClick: (id: string) => Promise<boolean>;
     isCurrentPath: boolean;
     characterId: string;
     /** 父节点 id —— 兄弟分支（重新生成产生的多个版本）靠它分组 */
@@ -133,20 +142,34 @@ function DialogueNodeComponent({ id, data }: NodeProps<DialogueNode["data"]>) {
   const [isJumping, setIsJumping] = useState(false);
   const [showRootTooltip, setShowRootTooltip] = useState(false);
   
-  const steps = data.label
+  /**
+   * 标题文本。
+   *
+   * 老数据里的摘要常常是「A——>B——>C」这种分步写法，原来渲染成带序号的列表，
+   * 节点一长就变成一根柱子。折成一行、用箭头连起来，才能"最多两行"。
+   */
+  const titleText = data.label
     .split(/——>|-->|->|→/)
-    .map(step => step.trim())
-    .filter(step => step.length > 0);
+    .map((step) => step.trim())
+    .filter((step) => step.length > 0)
+    .join(" → ");
 
+  /**
+   * 点正文 = 展开 / 收起。
+   *
+   * 这里原来一点就开「编辑回复」——想在树上瞄一眼"它回了什么"，必须精确点到左边
+   * 那个 20px 的小箭头，点歪一点就弹出编辑框，还得手动关掉。现在整张卡片都是
+   * 展开开关，编辑收进右上角跟「跳转」并列的铅笔按钮：误触最多多看两行字。
+   */
   const handleNodeClick = () => {
+    setIsExpanded((prev) => !prev);
+  };
+
+  const handleEditClick = (event: React.MouseEvent) => {
+    event.stopPropagation();
     data.onEditClick(id);
   };
 
-  const handleToggleExpand = (event: React.MouseEvent) => {
-    event.stopPropagation();
-    setIsExpanded(!isExpanded);
-  };
-  
   const handleJumpClick = async (event: React.MouseEvent) => {
     event.stopPropagation();
 
@@ -196,6 +219,7 @@ function DialogueNodeComponent({ id, data }: NodeProps<DialogueNode["data"]>) {
     <div 
       className={`fantasy-bg bg-[var(--surface)] border ${borderColor} rounded-2xl p-3 shadow-[var(--shadow-sm)] w-72 ${hoverBorderColor} transition-all duration-300 relative cursor-pointer ${fontClass} ${data.isCurrentPath ? "bg-opacity-100" : "bg-opacity-70"}`}
       onClick={handleNodeClick}
+      data-testid={`tree-node-${id}`}
     >
       {showRootTooltip && (
         <div className="absolute -top-14 right-0 z-20 bg-[var(--surface-2)] border border-[var(--border-accent)] rounded-md p-2 shadow-lg max-w-[200px] text-xs text-[var(--accent-strong)] animate-fade-in">
@@ -205,11 +229,31 @@ function DialogueNodeComponent({ id, data }: NodeProps<DialogueNode["data"]>) {
           </div>
         </div>
       )}
-      <div className="absolute top-2 right-2 z-10">
+      {/*
+        右上角：编辑 + 跳转。两个都是 24×24 的命中区（原来是 14×14 图标 + p-1，
+        手指和小屏根本点不准），跳转成功后还会 toast 并把节点滚到视口中心。
+      */}
+      <div className="absolute top-2 right-2 z-10 flex items-center gap-1">
+        {id !== "root" && (
+          <button
+            onClick={(e) => {trackButtonClick("DialogueTreeModal", "编辑对话节点");handleEditClick(e);}}
+            className="w-6 h-6 flex items-center justify-center rounded-full text-[var(--text-soft)] hover:text-[var(--accent-strong)] hover:bg-[var(--surface-hover)] transition-colors duration-300 focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)]"
+            title={t("dialogue.editNode")}
+            aria-label={t("dialogue.editNode")}
+            data-testid={`tree-edit-${id}`}
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+            </svg>
+          </button>
+        )}
         <button
           onClick={(e) => {trackButtonClick("DialogueTreeModal", "跳转到节点");handleJumpClick(e);}}
-          className={`${jumpButtonColor} transition-colors duration-300 p-1 rounded-full hover:bg-[var(--surface-hover)] focus:outline-none`}
+          className={`w-6 h-6 flex items-center justify-center rounded-full ${jumpButtonColor} transition-colors duration-300 hover:bg-[var(--surface-hover)] focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)]`}
           title={t("dialogue.jumpToNode")}
+          aria-label={t("dialogue.jumpToNode")}
+          data-testid={`tree-jump-${id}`}
           disabled={isJumping}
         >
           {isJumping ? (
@@ -234,17 +278,21 @@ function DialogueNodeComponent({ id, data }: NodeProps<DialogueNode["data"]>) {
               : "!bg-[var(--accent-2-strong)] !border-[var(--accent-2-strong)]"
         }`}
       />
-      <div 
+      {/*
+        标题区：整块都是展开开关（卡片本身的 onClick），所以这里不再自己绑事件。
+        标题最多两行（line-clamp-2），下面一行给字数与版本角标 —— 原来标题是
+        用户输入全文、节点宽度固定，一条长标题能把节点撑成一根柱子。
+      */}
+      <div
         className={`${textColor} text-sm ${serifFontClass} ${
           id === "root" 
             ? "hover:text-[var(--accent-2)]" 
             : data.isCurrentPath 
               ? "hover:text-[var(--accent)]" 
               : "hover:text-[var(--accent-strong)]"
-        } transition-colors duration-300 flex items-center`}
-        onClick={handleToggleExpand}
+        } transition-colors duration-300 flex items-start pr-14`}
       >
-        <div className={`w-5 h-5 mr-2 flex-shrink-0 ${expandIconColor} bg-[var(--surface-2)] rounded-full border ${borderColor} flex items-center justify-center`}>
+        <div className={`w-5 h-5 mt-0.5 mr-2 flex-shrink-0 ${expandIconColor} bg-[var(--surface-2)] rounded-full border ${borderColor} flex items-center justify-center`}>
           {isExpanded ? (
             <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M19 9l-7 7-7-7" />
@@ -255,39 +303,55 @@ function DialogueNodeComponent({ id, data }: NodeProps<DialogueNode["data"]>) {
             </svg>
           )}
         </div>
-        {steps.length > 0 ? (
-          <ol className={`list-decimal list-inside ml-1 ${serifFontClass} text-sm`}>
-            {steps.map((step, index) => (
-              <li key={index}>{step}</li>
-            ))}
-          </ol>
-        ) : (
-          <div className={`${serifFontClass} text-sm truncate max-w-[200px]`}>
-            {data.label || t("dialogue.node")}
-          </div>
-        )}
-        {/*
-          兄弟分支角标：重新生成不会删掉旧回复，新旧回复挂在同一个 parent 下，
-          光看内容很容易以为是重复节点。这里直接写「版本 2/3」，一眼看出是同一段剧情的两个版本。
-        */}
-        {data.versionLabel && (
-          <span
-            className="ml-2 mr-7 flex-shrink-0 rounded-full border border-[var(--border-accent)] bg-[var(--surface-2)] px-1.5 py-0.5 text-[10px] leading-none text-[var(--accent-strong)]"
-            data-testid={`tree-version-${id}`}
+        <div className="min-w-0 flex-1">
+          <div
+            className={`${serifFontClass} text-sm line-clamp-2 break-words whitespace-pre-line`}
+            title={titleText}
+            data-testid={`tree-title-${id}`}
           >
-            {t("dialogue.branchVersion")}
-            {data.versionLabel}
-          </span>
-        )}
+            {titleText || t("dialogue.node")}
+          </div>
+          <div className="mt-1 flex items-center gap-2 text-[10px] leading-none text-[var(--text-soft)]">
+            <span data-testid={`tree-charcount-${id}`}>
+              {titleText.length} {t("dialogue.charUnit")}
+            </span>
+            {/*
+              兄弟分支角标：重新生成不会删掉旧回复，新旧回复挂在同一个 parent 下，
+              光看内容很容易以为是重复节点。这里直接写「版本 2/3」，一眼看出是同一段剧情的两个版本。
+            */}
+            {data.versionLabel && (
+              <span
+                className="flex-shrink-0 rounded-full border border-[var(--border-accent)] bg-[var(--surface-2)] px-1.5 py-0.5 leading-none text-[var(--accent-strong)]"
+                data-testid={`tree-version-${id}`}
+              >
+                {t("dialogue.branchVersion")}
+                {data.versionLabel}
+              </span>
+            )}
+          </div>
+        </div>
       </div>
+      {/*
+        展开区：左「我说」右「它回」，两栏对照。
+        之前只有助手回复一栏，想确认"我上一句到底说了啥"得关掉弹层去翻聊天记录。
+      */}
       {isExpanded && (
-        <div className="mt-3 p-3 bg-[var(--surface-2)] rounded border border-[var(--border)] max-h-60 overflow-y-auto fantasy-scrollbar">
-          {data.assistantResponse && (
-            <div>
-              <div className={`text-[var(--text-muted)] text-xs ${fontClass} mb-1`}>{t("dialogue.assistantResponse") || "助手回复"}:</div>
-              <p className={`${data.isCurrentPath ? "text-[var(--accent-strong)]" : "text-[var(--text-muted)]"} text-xs ${fontClass} leading-relaxed`}>{data.assistantResponse}</p>
-            </div>
-          )}
+        <div
+          className="mt-3 grid grid-cols-2 gap-2 p-2 bg-[var(--surface-2)] rounded border border-[var(--border)] max-h-60 overflow-y-auto fantasy-scrollbar"
+          data-testid={`tree-expanded-${id}`}
+        >
+          <div className="min-w-0">
+            <div className={`text-[var(--text-soft)] text-[10px] mb-1 ${fontClass}`}>{t("dialogue.myWords")}</div>
+            <p className={`text-[var(--text)] text-[11px] ${fontClass} leading-relaxed break-words whitespace-pre-line`}>
+              {data.userInput || "—"}
+            </p>
+          </div>
+          <div className="min-w-0 border-l border-[var(--border)] pl-2">
+            <div className={`text-[var(--text-soft)] text-[10px] mb-1 ${fontClass}`}>{t("dialogue.itsWords")}</div>
+            <p className={`${data.isCurrentPath ? "text-[var(--accent-strong)]" : "text-[var(--text-muted)]"} text-[11px] ${fontClass} leading-relaxed break-words whitespace-pre-line`}>
+              {data.assistantResponse || "—"}
+            </p>
+          </div>
         </div>
       )}
       <Handle 
@@ -410,11 +474,25 @@ const nodeTypes: NodeTypes = {
  * @param onDialogueEdit - Callback triggered when dialogue content is modified
  * @returns {JSX.Element | null} The dialogue tree modal or null if not open
  */
-export default function DialogueTreeModal({ isOpen, onClose, characterId, onDialogueEdit }: DialogueTreeModalProps) {
+export default function DialogueTreeModal({ isOpen, onClose, characterId, onDialogueEdit, focusCurrentOnOpen = false }: DialogueTreeModalProps) {
   const { t, fontClass, serifFontClass } = useLanguage();
   const [nodes, setNodes, onNodesChange] = useNodesState([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState([]);
   const [selectedNode, setSelectedNode] = useState<DialogueNode | null>(null);
+  /**
+   * 弹层内的轻量提示（跳转成功 / 摘要没更新 / 未改动）。
+   * 世界树是盖在页面上的浮层，页面级 Toast 会被压在下面，所以这里自己挂一个。
+   */
+  const [toast, setToast] = useState<{ isVisible: boolean; message: string; type: ToastType }>({
+    isVisible: false,
+    message: "",
+    type: "success",
+  });
+  const showToast = useCallback((message: string, type: ToastType = "success") => {
+    setToast({ isVisible: true, message, type });
+  }, []);
+  /** 对话树的当前节点 —— 「聚焦当前节点」和跳转后的居中都用它 */
+  const [currentNodeId, setCurrentNodeId] = useState<string>("root");
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editContent, setEditContent] = useState("");
   const [isSaving, setIsSaving] = useState(false);
@@ -426,6 +504,8 @@ export default function DialogueTreeModal({ isOpen, onClose, characterId, onDial
   const [lastUpdateTime, setLastUpdateTime] = useState<string>("");
   const flowRef = useRef(null);
   const nodesRef = useRef<Node[]>([]);
+  /** 拖拽起点：用来区分「真的拖了」和「只是点了一下」 */
+  const dragStartPositionsRef = useRef<Record<string, { x: number; y: number }>>({});
   const modalRef = useRef<HTMLDivElement>(null);
   const editModalRef = useRef<HTMLDivElement>(null);
   
@@ -550,7 +630,7 @@ export default function DialogueTreeModal({ isOpen, onClose, characterId, onDial
       id: "root",
       children: nodes.map(node => ({
         id: node.id,
-        width: 280, // Set node width for ELK
+        width: 288, // Set node width for ELK（与 w-72 一致）
         height: 140, // Set node height for ELK
       })),
       edges: edges.map(edge => ({
@@ -834,12 +914,33 @@ export default function DialogueTreeModal({ isOpen, onClose, characterId, onDial
    * @param node - The dragged node with new position
    */
   const handleNodeDragStop = useCallback((_: any, node: Node) => {
+    const start = dragStartPositionsRef.current[node.id];
+    delete dragStartPositionsRef.current[node.id];
+
+    /*
+     * 只点了一下、没有真的拖动，就不算「手动位置」。
+     * ReactFlow 在 mousedown/mouseup 后也会走一遍 drag stop，而「点正文」现在正是
+     * 展开/收起 —— 不挡这一下，随手点十个节点就会把十个节点都钉成手动位置，
+     * 之后自动布局再也摆放不动它们。
+     */
+    if (
+      start &&
+      Math.abs(start.x - node.position.x) < 1 &&
+      Math.abs(start.y - node.position.y) < 1
+    ) {
+      return;
+    }
+
     setUserAdjustedPositions(prev => ({
       ...prev,
       [node.id]: { x: node.position.x, y: node.position.y },
     }));
   }, []);
   
+  const handleNodeDragStart = useCallback((_: any, node: Node) => {
+    dragStartPositionsRef.current[node.id] = { x: node.position.x, y: node.position.y };
+  }, []);
+
   const adjustViewport = useCallback((instance: ReactFlowInstance) => {
     instance.fitView({ padding: 0.2 });
     
@@ -861,6 +962,47 @@ export default function DialogueTreeModal({ isOpen, onClose, characterId, onDial
     });
   }, []);
 
+  /**
+   * 把某个节点滚到视口正中间。
+   *
+   * 跳转成功后如果只是把路径染个色，人根本不知道刚才那一跳跳到哪儿去了 ——
+   * 几十个节点的树里，"颜色变了"是最难找的反馈。
+   */
+  const centerNodeInViewport = useCallback((nodeId: string) => {
+    const instance = reactFlowInstanceRef.current;
+    if (!instance) return;
+
+    const node = nodesRef.current.find((item) => item.id === nodeId);
+    if (!node) return;
+
+    // 节点量出来的宽高优先；还没量到就按节点自身样式宽度 + 估算高度兜（ReactFlow 的
+    // 节点宽度是外面 style 里设的固定值，不会因为内容长而变化）。
+    const width = typeof node.width === "number" ? node.width : 288;
+    const height = typeof node.height === "number" ? node.height : 160;
+
+    instance.setCenter(node.position.x + width / 2, node.position.y + height / 2, {
+      zoom: Math.max(instance.getViewport().zoom, 0.55),
+      duration: 400,
+    });
+  }, []);
+
+  /**
+   * 聚焦当前节点：把视口对到对话树的当前节点上。
+   *
+   * 一屏塞下整棵树适合"看全局"，但回到"我讲到哪了"时，节点一多就只剩一片小方块。
+   */
+  const focusCurrentNode = useCallback(() => {
+    const instance = reactFlowInstanceRef.current;
+    if (!instance) return;
+    const target = currentNodeId && currentNodeId !== "root" ? currentNodeId : null;
+    const exists = target && nodesRef.current.some((node) => node.id === target);
+    if (exists) {
+      instance.fitView({ nodes: [{ id: target }], padding: 1.2, duration: 400 });
+    } else {
+      instance.fitView({ padding: 0.2, duration: 400 });
+    }
+  }, [currentNodeId]);
+
   const handleEditNode = useCallback((nodeId: string) => {
     const nodeToEdit = nodesRef.current.find(node => node.id == nodeId);
     if (nodeToEdit) {
@@ -874,7 +1016,7 @@ export default function DialogueTreeModal({ isOpen, onClose, characterId, onDial
   
   const handleJumpToNode = useCallback(async (nodeId: string) => {
     
-    if (!characterId || isJumpingToNode) return;
+    if (!characterId || isJumpingToNode) return false;
     try {
       setIsJumpingToNode(true);
       const response = await switchDialogueBranch({ characterId, nodeId });
@@ -888,27 +1030,48 @@ export default function DialogueTreeModal({ isOpen, onClose, characterId, onDial
       
       // Only update node colors and current path, don't trigger layout recalculation
       await updateCurrentPathColors(characterId);
+
+      // 跳过去了：给一句明确的反馈 + 把节点滚到眼前
+      setCurrentNodeId(nodeId);
+      centerNodeInViewport(nodeId);
+      showToast(t("dialogue.jumpedToBranch"), "success");
       
       return true;
     } catch (error) {
       console.error("Error jumping to node:", error);
+      showToast(t("dialogue.jumpFailed"), "error");
       return false;
     } finally {
       setIsJumpingToNode(false);
     }
-  }, [characterId, onDialogueEdit, isJumpingToNode]);
+  }, [characterId, onDialogueEdit, isJumpingToNode, updateCurrentPathColors, centerNodeInViewport, showToast, t]);
 
   useEffect(() => {
     nodesRef.current = nodes;
   }, [nodes]);
 
+  // 每次打开弹层只自动聚焦一次：跳转之后 currentNodeId 会变，但那时用户已经在看
+  // 自己想看的节点了，不该再被拽走
+  const autoFocusedRef = useRef(false);
+
   useEffect(() => {
+    if (!isOpen) {
+      autoFocusedRef.current = false;
+      return;
+    }
     if (dataLoaded && reactFlowInstanceRef.current && nodes.length > 0) {
       setTimeout(() => {
-        adjustViewport(reactFlowInstanceRef.current!);
+        const instance = reactFlowInstanceRef.current;
+        if (!instance) return;
+        adjustViewport(instance);
+        // 从聊天页头「剧情分支」进来时，先对到当前节点：用户想知道的是「我讲到哪了」
+        if (focusCurrentOnOpen && !autoFocusedRef.current && currentNodeId !== "root") {
+          autoFocusedRef.current = true;
+          centerNodeInViewport(currentNodeId);
+        }
       }, 50);
     }
-  }, [dataLoaded, adjustViewport]);
+  }, [isOpen, dataLoaded, adjustViewport, focusCurrentOnOpen, currentNodeId, centerNodeInViewport, nodes.length]);
 
   useEffect(() => {
     if (isOpen && characterId) {
@@ -1038,6 +1201,7 @@ export default function DialogueTreeModal({ isOpen, onClose, characterId, onDial
 
       const allNodes = dialogue.tree.nodes || [];
       const currentNodeId = dialogue.tree.currentNodeId || "root";
+      setCurrentNodeId(currentNodeId);
       
       if (allNodes.length === 0) {
         setDataLoaded(true);
@@ -1054,7 +1218,7 @@ export default function DialogueTreeModal({ isOpen, onClose, characterId, onDial
         tempNodeId = node.parentNodeId;
       }
       
-      const nodeWidth = 220;
+      const nodeWidth = 288; // 与节点卡片自身的 w-72（288px）对齐，否则两栏展开区会被裁
       const nodeHeight = 120;
       const newNodes: DialogueNode[] = [];
       const newEdges: Edge[] = [];
@@ -1256,6 +1420,7 @@ export default function DialogueTreeModal({ isOpen, onClose, characterId, onDial
       if (newNodes.length === 0 && updatedNodes.length === 0 && deletedNodeIds.length === 0) {
         return;
       }
+      setCurrentNodeId(currentNodeId || "root");
       // Handle deleted nodes first
       if (deletedNodeIds.length > 0) {
         const deletedNodeIdsSet = new Set(deletedNodeIds);
@@ -1347,7 +1512,7 @@ export default function DialogueTreeModal({ isOpen, onClose, characterId, onDial
           },
           position: { x: 0, y: 0 }, // Temporary position
           style: {
-            width: 280,
+            width: 288,
             boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -1px rgba(0, 0, 0, 0.1)",
           },
         });
@@ -1456,17 +1621,34 @@ export default function DialogueTreeModal({ isOpen, onClose, characterId, onDial
    */
   const saveEditContent = async () => {
     if (selectedNode && characterId) {
+      const nodeId = selectedNode.id;
+
+      /*
+       * 「未改动」判定：内容跟原来一字不差就直接关掉。
+       * 以前这种情况会照样走一遍摘要请求 —— 等于点一次保存就白烧一次 token，
+       * 而且还可能因为没网/没额度把这次"什么都没改"的保存变成一个报错。
+       */
+      if (editContent === (selectedNode.data.assistantResponse || "")) {
+        setIsEditModalOpen(false);
+        showToast(t("dialogue.contentUnchanged"), "warning");
+        return;
+      }
+
       setIsSaving(true);
       try {
-        const modelName = localStorage.getItem("modelName") || "";
-        const apiKey = localStorage.getItem("apiKey") || "";
-        const baseUrl = localStorage.getItem("modelBaseUrl") || "";
+        // 与聊天请求同一套 key：原来这里读的是 modelName / apiKey / modelBaseUrl，
+        // 而这几个键根本没人写，摘要因此永远是失败的（被当成"编辑失败"报出去）。
         const llmType = localStorage.getItem("llmType") || "openai";
+        const modelName =
+          localStorage.getItem(llmType === "openai" ? "openaiModel" : "ollamaModel") || "";
+        const baseUrl =
+          localStorage.getItem(llmType === "openai" ? "openaiBaseUrl" : "ollamaBaseUrl") || "";
+        const apiKey = llmType === "openai" ? localStorage.getItem("openaiApiKey") || "" : "";
         const language = localStorage.getItem("language") || "zh";
-        
+
         const response = await editDialaogueNodeContent({
           characterId: characterId,
-          nodeId: selectedNode.id,
+          nodeId,
           assistantResponse: editContent,
           model_name: modelName,
           api_key: apiKey,
@@ -1474,40 +1656,43 @@ export default function DialogueTreeModal({ isOpen, onClose, characterId, onDial
           llm_type: llmType,
           language: language,
         });
-        
-        if (!response.success) {
-          throw new Error("Failed to update node content");
-        }
-        
+
+        const updatedFromBackend = response.dialogue.nodes.find((node) => node.nodeId === nodeId);
+
         setNodes((nds) => {
           const updatedNodes = nds.map((node) => {
-            if (node.id === selectedNode.id) {
+            if (node.id === nodeId) {
               return {
                 ...node,
                 data: {
                   ...node.data,
-                  label: node.data.label,
                   assistantResponse: editContent,
-                  parsedContent: {
-                    compressedContent: response.summary,
-                  },
+                  // 用返回的 parsedContent（服务端已展开合并过），而不是自己拼一个
+                  // `{ compressedContent }` —— 那会把 regexResult / nextPrompts 从界面上抹掉
+                  parsedContent: updatedFromBackend?.parsedContent ?? node.data.parsedContent,
                 },
               };
             }
             return node;
           });
-          
+
           nodesRef.current = updatedNodes;
           return updatedNodes;
         });
 
         setIsEditModalOpen(false);
-        
+
+        // 正文已经存好了；摘要没更新只是"树上的标签还是旧的那句"，如实说一声
+        if (!response.summaryUpdated) {
+          showToast(t("dialogue.summaryNotUpdated"), "warning");
+        }
+
         if (onDialogueEdit) {
           onDialogueEdit();
         }
       } catch (error) {
         console.error("Error saving edited content:", error);
+        showToast(t("dialogue.editFailed"), "error");
       } finally {
         setIsSaving(false);
       }
@@ -1521,6 +1706,16 @@ export default function DialogueTreeModal({ isOpen, onClose, characterId, onDial
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <DialogueFlowStyles />
+      {/*
+        弹层内的提示：跳转成功 / 摘要未更新 / 内容未改动。
+        挂最外层而不是弹窗内部 —— 弹窗自己有 overflow-hidden，fixed 的提示会被裁掉。
+      */}
+      <Toast
+        message={toast.message}
+        isVisible={toast.isVisible}
+        onClose={() => setToast((prev) => ({ ...prev, isVisible: false }))}
+        type={toast.type}
+      />
       <div className="absolute inset-0 sl-scrim"></div>
       <div ref={modalRef} className="sl-modal p-4 w-[90%] h-[80%] max-w-5xl mx-4 relative z-10 overflow-hidden">
         <div className="flex justify-between items-center mb-4">
@@ -1586,6 +1781,7 @@ export default function DialogueTreeModal({ isOpen, onClose, characterId, onDial
             onNodesChange={onNodesChange}
             onEdgesChange={onEdgesChange}
             onNodeDragStop={handleNodeDragStop}
+            onNodeDragStart={handleNodeDragStart}
             nodeTypes={nodeTypes}
             fitView
             fitViewOptions={{ padding: 0.2 }}
@@ -1602,6 +1798,15 @@ export default function DialogueTreeModal({ isOpen, onClose, characterId, onDial
               className="bg-[var(--surface)] rounded-xl border border-[var(--border)] overflow-hidden shadow-[var(--shadow-sm)]"
             />
             <Background color="var(--border-strong)" gap={16} size={1.5} />
+            {/*
+              缩放控件：文件头注释从第一版起就写着 "minimap and zoom controls"，
+              但 Controls 既没 import 也没渲染 —— 树一大就只能靠滚轮瞎猜缩放级别。
+              showInteractive={false} 关掉"锁/交互"开关，只留 +/- 和 fit。
+            */}
+            <Controls
+              showInteractive={false}
+              className="!bg-[var(--surface)] !border !border-[var(--border)] !rounded-xl !shadow-[var(--shadow-sm)] overflow-hidden"
+            />
             <Panel position="top-right" className="sl-surface-2 p-3">
               <div className="flex flex-col space-y-2">
                 {/* Layout Status */}
@@ -1621,6 +1826,26 @@ export default function DialogueTreeModal({ isOpen, onClose, characterId, onDial
                       {t("dialogue.resetLayout")}
                     </button>
                   </div>
+                  {/*
+                    「聚焦当前节点」：节点一多，fitView 把整棵树压成一片小方块，
+                    想找回"我讲到哪了"只能靠 Minimap 摸。这个按钮把视口直接对到当前节点。
+                  */}
+                  <button
+                    onClick={() => {trackButtonClick("DialogueTreeModal", "聚焦当前节点");focusCurrentNode();}}
+                    className={`mt-1 flex items-center gap-1 text-xs ${fontClass} px-2 py-1 rounded text-[var(--accent-strong)] hover:text-[var(--accent)] hover:bg-[var(--surface-hover)] transition-colors duration-300`}
+                    title={t("dialogue.focusCurrentNode")}
+                    aria-label={t("dialogue.focusCurrentNode")}
+                    data-testid="tree-focus-current"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <circle cx="12" cy="12" r="7" />
+                      <line x1="12" y1="1" x2="12" y2="4" />
+                      <line x1="12" y1="20" x2="12" y2="23" />
+                      <line x1="1" y1="12" x2="4" y2="12" />
+                      <line x1="20" y1="12" x2="23" y2="12" />
+                    </svg>
+                    {t("dialogue.focusCurrentNode")}
+                  </button>
                 </div>
                 
                 <div className="flex items-center">
@@ -1648,10 +1873,10 @@ export default function DialogueTreeModal({ isOpen, onClose, characterId, onDial
           </ReactFlow>
         </div>
         )}
-                
+
         {isEditModalOpen && selectedNode && (
           <div className="absolute inset-0 flex items-center justify-center sl-scrim-strong z-20">
-            <div ref={editModalRef} className="sl-modal p-6 w-[80%] max-w-2xl">
+            <div ref={editModalRef} className="sl-modal p-6 w-[80%] max-w-2xl" data-testid="tree-edit-dialog">
               <div className="flex justify-between items-center mb-4">
                 <h4 className={`text-[var(--text)] text-lg ${serifFontClass}`}>{t("dialogue.editNode") || "编辑对话节点"}</h4>
                 <button 

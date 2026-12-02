@@ -13,6 +13,7 @@ import ImportWorldBookModal from "@/components/ImportWorldBookModal";
 import { buildWorldBookExport } from "@/function/worldbook/export";
 import { downloadFile } from "@/function/data/export-import";
 import { Toast } from "@/components/Toast";
+import { getUnsupportedStFields, getWorldBookPositionLabel } from "@/lib/core/world-book";
 import "@/app/styles/fantasy-ui.css";
 import React from "react";
 import { v4 as uuidv4 } from "uuid";
@@ -57,6 +58,8 @@ interface WorldBookEntryData {
   comment: string;
   tokens?: number;
   extensions?: any;
+  /** SillyTavern 原样保留字段；用于在列表里标出"存下来了但本版本不参与匹配"的字段。 */
+  stExtra?: Record<string, unknown>;
   primaryKey: string;
   keyCount: number;
   secondaryKeyCount: number;
@@ -81,6 +84,20 @@ interface EditingEntry {
   selective: boolean;
   constant: boolean;
   insertion_order: number;
+  stExtra?: Record<string, unknown>;
+  extensions?: Record<string, unknown>;
+}
+
+/**
+ * 缺键兜底：`getTranslation` 缺键返回 key 本身（用来暴露漏翻），所以要比一下再兜底。
+ * 这里不新增 locale key —— `app/i18n/locales/*` 由另一个 agent 独占。
+ */
+function useFallbackLabel() {
+  const { t } = useLanguage();
+  return (key: string, fallback: string) => {
+    const translated = t(key);
+    return !translated || translated === key ? fallback : translated;
+  };
 }
 
 export default function WorldBookEditor({ 
@@ -89,6 +106,7 @@ export default function WorldBookEditor({
   characterId,
 }: WorldBookEditorProps) {
   const { t, fontClass,serifFontClass } = useLanguage();
+  const label = useFallbackLabel();
   const [entries, setEntries] = useState<WorldBookEntryData[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -394,6 +412,8 @@ export default function WorldBookEditor({
         selective: entry.selective || false,
         constant: entry.constant || false,
         insertion_order: entry.insertion_order || 0,
+        stExtra: entry.stExtra || {},
+        extensions: entry.extensions || {},
       });
     } else {
       setEditingEntry({
@@ -501,16 +521,11 @@ export default function WorldBookEditor({
     setExpandedRows(newExpanded);
   };
 
-  const getPositionText = (position: string | number) => {
-    const positionMap: Record<string | number, string> = {
-      0: t("worldBook.positionOptions.systemPromptStart"),
-      1: t("worldBook.positionOptions.afterSystemPrompt"), 
-      2: t("worldBook.positionOptions.userMessageStart"),
-      3: t("worldBook.positionOptions.afterResponseMode"),
-      4: t("worldBook.positionOptions.basedOnDepth"),
-    };
-    return positionMap[position] || "Unknown";
-  };
+  /**
+   * 位置文案 —— 取值语义照 SillyTavern 的 `world_info_position`，
+   * 文案走 `getWorldBookPositionLabel` 的同一份口径，别在 UI 里另写一套。
+   */
+  const getPositionText = (position: string | number) => getWorldBookPositionLabel(position);
 
   const handleBulkToggleAll = async (enabled: boolean) => {
     if (filteredEntries.length === 0) {
@@ -852,6 +867,20 @@ export default function WorldBookEditor({
       
       <div className="flex-1 overflow-hidden">
         <div className="h-full overflow-y-auto fantasy-scrollbar pb-15">
+          {/* 预期与现实：列表里那个 ⚠ 徽标是什么意思，说清楚 */}
+          <div className="px-2 sm:px-3 pt-2 flex items-center gap-1.5 text-[10px] sm:text-[11px] text-[var(--text-muted)]" data-testid="worldbook-inactive-legend">
+            <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-amber-400 flex-shrink-0">
+              <path d="M12 9v4" />
+              <path d="M12 17h.01" />
+              <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+            </svg>
+            <span>
+              {label(
+                "worldBook.inactiveLegend",
+                "带 ⚠ 徽标的条目用了本版本不参与匹配的 SillyTavern 字段（徽标数字是字段个数，悬停可看字段名）。",
+              )}
+            </span>
+          </div>
           <table className="w-full table-fixed">
             <thead className="sticky top-0 bg-[var(--surface-3)] border-b border-[var(--border)] z-10">
               <tr>
@@ -964,6 +993,24 @@ export default function WorldBookEditor({
                           {entry.comment || entry.primaryKey || t("worldBook.noComment")}
                         </span>
                       </div>
+                      {(() => {
+                        const inactiveFields = getUnsupportedStFields(entry);
+                        if (inactiveFields.length === 0) return null;
+                        return (
+                          <span
+                            data-testid="worldbook-inactive-badge"
+                            className="mt-1 inline-flex items-center gap-1 whitespace-nowrap text-[9px] sm:text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/30 cursor-help"
+                            title={`${label("worldBook.inactiveFieldsTooltip", "这些字段从 SillyTavern 导入后已存下，但本版本不参与匹配：")}${inactiveFields.join("、")}`}
+                          >
+                            <svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M12 9v4" />
+                              <path d="M12 17h.01" />
+                              <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                            </svg>
+                            {inactiveFields.length} {label("worldBook.inactiveFieldsShort", "个字段未生效")}
+                          </span>
+                        );
+                      })()}
                     </td>
                     <td className="p-1.5 sm:p-3">
                       <div className="flex flex-wrap gap-1 sm:gap-1.5">

@@ -18,6 +18,78 @@
 
 ---
 
+## v0.10.0 — 世界树交互 · 世界书真正生效 · 预设可排序
+
+### 旧封面终于会更新了（主人报的问题）
+
+16 张立绘在 v0.8.0 就重画过了，但**已经播过卡的用户看到的还是旧图**——播种逻辑是
+"清单里有、本地没有的才导入"，换图永远不传播。
+
+`manifest.json` 里每张卡加了 `artVersion`，本地记住每张卡装的是哪一版，版本不一致时
+**只替换头像图片**，名字/描述/开场白一律不动（那些用户可能改过）。
+自己删掉的卡不会被复活。实测：把版本改回 1、头像换成 1KB 假图、描述改成自定义文本后刷新 →
+头像刷回 456KB 真图、版本回到 2、**自定义描述保留**、无重复导入（9/9 断言）。
+
+### 世界树交互：五个手滑点
+
+1. **点正文 = 展开/收起**（原来点正文会弹编辑框），编辑收进右上角铅笔按钮；
+   内容没改动直接关窗，一次 LLM 都不调
+2. 加**缩放控件**与「聚焦当前节点」
+3. 标题 `line-clamp-2` + 字数，展开区改**两栏**（左"我说"/右"它回"）
+4. 跳转按钮命中区 24×24、跳转后 toast + 居中
+5. 聊天页头部加第四个按钮「剧情分支」，并补进新手引导
+
+顺手修了一个连带问题：ReactFlow 点击也会触发 `onNodeDragStop`，随手点十个节点就把十个
+节点钉成"手动位置"、自动布局从此摆不动——加了位移阈值。
+
+### 消息级操作条
+
+助手消息 hover 出现：**复制 / 编辑 / 在此开分支**。"在此开分支"复用兄弟分支能力：
+把指针挪到该回复的父节点并回填当时的输入，改完发送就长出新版本。
+
+### 编辑消息不再依赖模型
+
+原来是先让模型生成摘要，**摘要失败就整个编辑失败**，而且写入时把 `parsedContent`
+整体替换、把 `regexResult` / `nextPrompts` 抹掉。现在：正文先本地落库（断网也成功），
+摘要降级成可选二次任务，合并写入。
+
+额外发现：世界树里保存编辑读的是 `modelName / apiKey / modelBaseUrl` 三个**根本不存在的
+localStorage key**——这就是摘要过去永远失败的原因。
+
+### 世界书：从"存下来但不用"到真正生效
+
+导入时 20+ 个字段是保存了，但运行时一个都不看，界面上也看不出来。两步：
+
+- **先做"不静默"**：编辑器列出"参与匹配"的开关，以及"存了但未生效"的字段（琥珀色徽标）
+- **再对齐 SillyTavern 语义**：`constant` / `selective` + `keysecondary`（四种 selectiveLogic）/
+  `disable` / `probability` / `position`（**8 个位置**）/ `insertion_order` /
+  `caseSensitive` / `matchWholeWords` / `use_regex`
+
+修掉一个根 bug：旧代码用 `selective !== false` 当"启用"，于是 `selective: false` 的条目
+被整条吞掉。
+
+⚠️ **行为变更**：`position` 从 Softlore 旧的 5 值改成 SillyTavern 的 8 值，
+老数据里 `position = 2/3/4` 的条目**落点会变**。
+
+仍未生效（编辑器里都标出来了）：sticky / cooldown / delay / group / scanDepth / matchXxx /
+递归 / token 预算 / `depth` 的"倒数第 N 条"换算。
+
+### 预设：顺序可调
+
+- 两张写死顺序的数组降级成"缺省回落"，改为按 `position` 排序；实测 user 侧顺序
+  从 `jailbreak → chatHistory → dialogueExamples` 修正为 `dialogueExamples → chatHistory → jailbreak`
+- 编辑器加**拖拽排序**（独立手柄，不抢按钮点击）
+- 编辑弹窗补 `name` / `role` / `position`
+- 修掉 `updatePromptInPreset` 用 `{identifier,name,position,...updates}` **重建**条目、
+  改一次内容就丢掉 `marker` / `role` / `forbid_overrides` 的老问题
+
+### 测试
+
+vitest **255 个用例 / 20 个文件**（新增 69 条世界书/预设、7 条编辑断网）。
+`pnpm round` 14/14。
+
+---
+
 ## v0.9.0 — 真流式 · 世界树真分支 · 重开一局
 
 ### 真流式输出（默认关闭，可在设置里开）

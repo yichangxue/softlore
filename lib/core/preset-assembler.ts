@@ -2,6 +2,83 @@ import { PresetPrompt } from "@/lib/models/preset-model";
 import { adaptText } from "@/lib/adapter/tagReplacer";
 import { PromptLibrary, PromptKey } from "@/lib/prompts/preset-prompts";
 
+/**
+ * 内置的装配顺序 —— **只做缺省回落**。
+ *
+ * 一份预设里的提示词顺序以 `prompt.position` 为准（从 SillyTavern 导入时它就是
+ * `prompt_order` 里的下标，等于 ST 界面上看到的顺序）；只有当整份预设没有任何
+ * 一条带 `position` 时，才退回这两张表。以前它们是唯一的顺序来源，于是
+ * "导入 ST 预设" 永远只能得到 Softlore 自己的排法。
+ */
+export const BUILTIN_SYSTEM_SLOT_IDENTIFIERS = [
+  "main",
+  "worldInfoBefore",
+  "charDescription",
+  "charPersonality",
+  "scenario",
+  "worldInfoAfter",
+] as const;
+
+export const BUILTIN_USER_SLOT_IDENTIFIERS = [
+  "dialogueExamples",
+  "enhanceDefinitions",
+  "jailbreak",
+  "chatHistory",
+  "userInput",
+] as const;
+
+const SYSTEM_SLOT_SET = new Set<string>(BUILTIN_SYSTEM_SLOT_IDENTIFIERS);
+const USER_SLOT_SET = new Set<string>(BUILTIN_USER_SLOT_IDENTIFIERS);
+
+/** 缺省顺序下每个槽位的序号（system 在前、user 在后，和 ST 的近似排布一致）。 */
+const BUILTIN_SLOT_INDEX = new Map<string, number>(
+  [...BUILTIN_SYSTEM_SLOT_IDENTIFIERS, ...BUILTIN_USER_SLOT_IDENTIFIERS].map(
+    (identifier, index): [string, number] => [identifier, index],
+  ),
+);
+
+/** 认不出来的条目在没有 `position` 时排到最后（跟随上一条已知槽位的做法见 `orderPromptsForAssembly`）。 */
+const UNKNOWN_SLOT_FALLBACK_KEY = 1000;
+
+function hasExplicitOrder(prompts: PresetPrompt[]): boolean {
+  return prompts.some(prompt => typeof prompt.position === "number" && Number.isFinite(prompt.position));
+}
+
+/**
+ * 按 `prompt.position` 排序，缺省回落到内置顺序。
+ *
+ * 规则：
+ * - 有数字 `position` → 用它（这就是 ST `prompt_order` 的下标）；
+ * - 没有 `position` 但认得出标识符 → 用内置序号；
+ * - 两者都没有（自定义条目）→ 沿用上一条的键，于是它稳定地跟在"上一段"后面，
+ *   和改动前"追加到当前 section"的直觉一致。
+ */
+export function orderPromptsForAssembly(prompts: PresetPrompt[]): PresetPrompt[] {
+  const useExplicit = hasExplicitOrder(prompts);
+  let previousKey = UNKNOWN_SLOT_FALLBACK_KEY;
+
+  const keyed = prompts.map((prompt, index) => {
+    let key: number;
+
+    if (useExplicit && typeof prompt.position === "number" && Number.isFinite(prompt.position)) {
+      key = prompt.position;
+    } else if (useExplicit) {
+      key = previousKey;
+    } else if (BUILTIN_SLOT_INDEX.has(prompt.identifier)) {
+      key = BUILTIN_SLOT_INDEX.get(prompt.identifier)!;
+    } else {
+      key = previousKey;
+    }
+
+    previousKey = key;
+    return { prompt, key, index };
+  });
+
+  return keyed
+    .sort((a, b) => (a.key !== b.key ? a.key - b.key : a.index - b.index))
+    .map(item => item.prompt);
+}
+
 export class PresetAssembler {
   static assemblePrompts(
     prompts: PresetPrompt[],
@@ -11,73 +88,97 @@ export class PresetAssembler {
     systemPresetType: PromptKey = "mirror_realm",
   ): { systemMessage: string; userMessage: string } {
     if (prompts.length === 0 || fastModel) {
-      console.group("PresetAssembler", prompts.length, fastModel);
       return PresetAssembler._getDefaultFramework(language, contextData, systemPresetType);
     }
 
-    const orderedSystemIdentifiers = [
-      "main",
-      "worldInfoBefore",
-      "charDescription",
-      "charPersonality",
-      "scenario",
-      "worldInfoAfter",
-    ];
+    const orderedPrompts = orderPromptsForAssembly(prompts);
+    const deriveSectionOrder = hasExplicitOrder(prompts);
 
-    const orderedUserIdentifiers = [
-      "dialogueExamples",
-      "enhanceDefinitions",
-      "jailbreak",
-      "chatHistory",
-      "userInput",
-    ];
+    const systemSectionOrder: string[] = [];
+    const userSectionOrder: string[] = [];
+    const systemSectionContents: Record<string, string[]> = {};
+    const userSectionContents: Record<string, string[]> = {};
 
-    const systemSectionContents: { [key: string]: string[] } = {};
-    orderedSystemIdentifiers.forEach(id => systemSectionContents[id] = []);
+    const ensureSection = (side: "system" | "user", identifier: string) => {
+      const order = side === "system" ? systemSectionOrder : userSectionOrder;
+      const contents = side === "system" ? systemSectionContents : userSectionContents;
+      if (!order.includes(identifier)) order.push(identifier);
+      if (!contents[identifier]) contents[identifier] = [];
+    };
 
-    const userSectionContents: { [key: string]: string[] } = {};
-    orderedUserIdentifiers.forEach(id => userSectionContents[id] = []);
+    let currentSide: "system" | "user" | null = null;
+    let lastSystemSection: string | null = null;
+    let lastUserSection: string | null = null;
 
-    let currentSystemSection: string | null = null;
-    let currentUserSection: string | null = null;
-
-    for (const prompt of prompts) {
+    for (const prompt of orderedPrompts) {
       if (prompt.enabled === false) continue;
 
-      const isSystemSection = orderedSystemIdentifiers.includes(prompt.identifier);
-      const isUserSection = orderedUserIdentifiers.includes(prompt.identifier);
-
+      const isSystemSection = SYSTEM_SLOT_SET.has(prompt.identifier);
+      const isUserSection = USER_SLOT_SET.has(prompt.identifier);
       const formattedContent = PresetAssembler._formatPromptContent(prompt, language, contextData);
 
       if (isSystemSection) {
-        currentSystemSection = prompt.identifier;
-        currentUserSection = null;
-        if (formattedContent) {
-          systemSectionContents[currentSystemSection].push(formattedContent);
-        }
-      } else if (isUserSection) {
-        currentUserSection = prompt.identifier;
-        currentSystemSection = null;
-        if (formattedContent) {
-          userSectionContents[currentUserSection].push(formattedContent);
-        }
-      } else {
-        if (currentSystemSection) {
-          if (formattedContent) {
-            systemSectionContents[currentSystemSection].push(formattedContent);
-          }
-        } else if (currentUserSection) {
-          if (formattedContent) {
-            userSectionContents[currentUserSection].push(formattedContent);
-          }
+        ensureSection("system", prompt.identifier);
+        currentSide = "system";
+        lastSystemSection = prompt.identifier;
+        if (formattedContent) systemSectionContents[prompt.identifier].push(formattedContent);
+        continue;
+      }
+
+      if (isUserSection) {
+        ensureSection("user", prompt.identifier);
+        currentSide = "user";
+        lastUserSection = prompt.identifier;
+        if (formattedContent) userSectionContents[prompt.identifier].push(formattedContent);
+        continue;
+      }
+
+      // 自定义条目：
+      // - 显式 role=user → user 侧（这是 role 在本版本唯一的作用）；
+      // - 显式 role=system/assistant → system 侧；
+      // - 没写 role → 跟随上一条真实槽位的侧别（保持改动前的行为）。
+      const side: "system" | "user" =
+        prompt.role === "user"
+          ? "user"
+          : prompt.role === "system" || prompt.role === "assistant"
+            ? "system"
+            : currentSide ?? "system";
+
+      const targetSection = side === "system"
+        ? (lastSystemSection ?? "main")
+        : (lastUserSection ?? "dialogueExamples");
+
+      ensureSection(side, targetSection);
+      if (formattedContent) {
+        if (side === "system") {
+          systemSectionContents[targetSection].push(formattedContent);
+        } else {
+          userSectionContents[targetSection].push(formattedContent);
         }
       }
     }
 
-    let finalSystemMessageParts: string[] = [];
-    for (const id of orderedSystemIdentifiers) {
+    // 缺省顺序：完全退回内置表（行为与改动前一致）。
+    // 有显式顺序时：显式顺序优先，但一个都不能少 —— 少了 `{{worldInfoBefore}}`
+    // 或 `{{chatHistory}}` 这类占位符，世界书/历史就再也注不进去了。
+    const finalSystemOrder = deriveSectionOrder
+      ? appendMissing(systemSectionOrder, BUILTIN_SYSTEM_SLOT_IDENTIFIERS)
+      : [...BUILTIN_SYSTEM_SLOT_IDENTIFIERS];
+    const finalUserOrder = deriveSectionOrder
+      ? appendMissing(userSectionOrder, BUILTIN_USER_SLOT_IDENTIFIERS)
+      : [...BUILTIN_USER_SLOT_IDENTIFIERS];
+
+    for (const id of finalSystemOrder) {
+      if (!systemSectionContents[id]) systemSectionContents[id] = [];
+    }
+    for (const id of finalUserOrder) {
+      if (!userSectionContents[id]) userSectionContents[id] = [];
+    }
+
+    const finalSystemMessageParts: string[] = [];
+    for (const id of finalSystemOrder) {
       const sectionContent = systemSectionContents[id].filter(Boolean).join("\n\n");
-      
+
       finalSystemMessageParts.push(`<${id}>`);
 
       if (sectionContent) {
@@ -88,12 +189,12 @@ export class PresetAssembler {
       finalSystemMessageParts.push(`</${id}>`);
     }
 
-    let finalUserMessageParts: string[] = [];
+    const finalUserMessageParts: string[] = [];
     let hasUserInputSection = false;
-    
-    for (const id of orderedUserIdentifiers) {
+
+    for (const id of finalUserOrder) {
       const sectionContent = userSectionContents[id].filter(Boolean).join("\n\n");
-      
+
       finalUserMessageParts.push(`<${id}>`);
 
       if (sectionContent) {
@@ -115,13 +216,13 @@ export class PresetAssembler {
       finalUserMessageParts.push("{{userInput}}");
       finalUserMessageParts.push("</userInput>");
     }
-    
+
     // Add memory section after userInput
     finalUserMessageParts.push("");
     finalUserMessageParts.push("<memory>");
     finalUserMessageParts.push("{{memory}}");
     finalUserMessageParts.push("</memory>");
-    
+
     finalUserMessageParts.push(PromptLibrary.get(systemPresetType, language, "structure"));
     finalUserMessageParts.push("");
     finalUserMessageParts.push("<outputFormat>");
@@ -173,24 +274,10 @@ export class PresetAssembler {
   }
 
   private static _getDefaultFramework(language: "zh" | "en" = "zh", contextData: { username?: string; charName?: string; number?: number }, systemPresetType: PromptKey = "mirror_realm"): { systemMessage: string; userMessage: string } {
-    const orderedSystemIdentifiers = [
-      "main",
-      "worldInfoBefore",
-      "charDescription",
-      "charPersonality",
-      "scenario",
-      "worldInfoAfter",
-    ];
-  
-    const orderedUserIdentifiers = [
-      "dialogueExamples",
-      "enhanceDefinitions",
-      "jailbreak",
-      "chatHistory",
-      "userInput",
-    ];
-  
-    let finalSystemMessageParts: string[] = [];
+    const orderedSystemIdentifiers = BUILTIN_SYSTEM_SLOT_IDENTIFIERS;
+    const orderedUserIdentifiers = BUILTIN_USER_SLOT_IDENTIFIERS;
+
+    const finalSystemMessageParts: string[] = [];
     for (const id of orderedSystemIdentifiers) {
       finalSystemMessageParts.push(`<${id}>`);
 
@@ -199,16 +286,16 @@ export class PresetAssembler {
       } else if (id === "worldInfoBefore" || id === "worldInfoAfter") {
         finalSystemMessageParts.push(`{{${id}}}`);
       }
-  
+
       finalSystemMessageParts.push(`</${id}>`);
     }
-  
-    let finalUserMessageParts: string[] = [];
+
+    const finalUserMessageParts: string[] = [];
     let hasUserInputSection = false;
-  
+
     for (const id of orderedUserIdentifiers) {
       finalUserMessageParts.push(`<${id}>`);
-      
+
       if (id === "enhanceDefinitions") {
         finalUserMessageParts.push(PromptLibrary.get(systemPresetType, language, "cot"));
         finalUserMessageParts.push("\n\n");
@@ -219,7 +306,7 @@ export class PresetAssembler {
           hasUserInputSection = true;
         }
       }
-  
+
       finalUserMessageParts.push(`</${id}>`);
     }
     if (!hasUserInputSection) {
@@ -227,13 +314,13 @@ export class PresetAssembler {
       finalUserMessageParts.push("{{userInput}}");
       finalUserMessageParts.push("</userInput>");
     }
-    
+
     // Add memory section after userInput
     finalUserMessageParts.push("");
     finalUserMessageParts.push("<memory>");
     finalUserMessageParts.push("{{memory}}");
     finalUserMessageParts.push("</memory>");
-  
+
     finalUserMessageParts.push("");
     finalUserMessageParts.push("<outputFormat>");
     if (language === "zh") {
@@ -320,4 +407,13 @@ export class PresetAssembler {
     }
     return contentToAppend;
   }
-} 
+}
+
+/** 把内置表里还没出现的槽位补在后面 —— 占位符一个都不能少。 */
+function appendMissing(derived: string[], builtin: readonly string[]): string[] {
+  const result = [...derived];
+  for (const identifier of builtin) {
+    if (!result.includes(identifier)) result.push(identifier);
+  }
+  return result;
+}
