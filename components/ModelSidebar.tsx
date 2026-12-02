@@ -806,6 +806,8 @@ export default function ModelSidebar({ isOpen, toggleSidebar }: ModelSidebarProp
           {/* Content with proper scrolling and padding */}
           <div className="flex-1 overflow-y-auto fantasy-scrollbar">
             <div className="p-4 pb-20">
+              {/* 流式开关放在面板顶部常驻：它是全局偏好，塞进配置表单会让还没建配置的用户找不到它。 */}
+              <div className="mb-4">{renderStreamingToggle(false)}</div>
               <div className="mb-4">
                 <div className="flex justify-between items-center mb-3">
                   <label className={`text-[#f4e8c1] text-sm font-medium ${fontClass}`}>
@@ -1159,7 +1161,6 @@ export default function ModelSidebar({ isOpen, toggleSidebar }: ModelSidebarProp
 
               {!showNewConfigForm && activeConfigId && (
                 <div className="space-y-4">
-                  {renderStreamingToggle(false)}
                   <div className="relative">
                     <button
                       onClick={(e) => {trackButtonClick("ModelSidebar", "保存配置"); e.stopPropagation(); handleSave();}}
@@ -1282,6 +1283,7 @@ export default function ModelSidebar({ isOpen, toggleSidebar }: ModelSidebarProp
           </button>
         </div>
         <div className="p-3 sm:p-3 p-2">
+          <div className="mb-3">{renderStreamingToggle(true)}</div>
           <div className="mb-3 sm:mb-3 mb-2">
             <div className="flex justify-between items-center mb-2 sm:mb-2 mb-1">
               <label className={`text-[#f4e8c1] text-xs sm:text-xs text-[10px] font-medium ${fontClass}`}>
@@ -1623,7 +1625,6 @@ export default function ModelSidebar({ isOpen, toggleSidebar }: ModelSidebarProp
 
           {!showNewConfigForm && activeConfigId && (
             <div className="space-y-3 sm:space-y-3 space-y-2">
-              {renderStreamingToggle(true)}
               <div className="relative">
                 <button
                   onClick={(e) => {trackButtonClick("ModelSidebar", "保存配置"); e.stopPropagation(); handleSave();}}
