@@ -17,6 +17,7 @@
     "pake-win": "pake out/index.html --name Softlore --use-local-file --icon ./public/icon.ico",
     "prepare": "husky",
     "preview": "serve out",
+    "round": "node scripts/full-round.mjs",
     "server": "node server/index.mjs",
     "server:test": "node --test server/test/",
     "test": "vitest run",
