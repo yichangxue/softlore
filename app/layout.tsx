@@ -54,7 +54,7 @@ const THEME_BOOT_SCRIPT = `
   root.setAttribute("data-theme",theme);
   root.style.colorScheme=(theme==="dark")?"dark":"light";
 }catch(e){
-  document.documentElement.setAttribute("data-theme","light");
+  document.documentElement.setAttribute("data-theme","neutral");
 }})();
 `;
 
@@ -138,7 +138,7 @@ export default function RootLayout({
   children,
 }: { children: React.ReactNode }) {
   return (
-    <html lang="zh" className="h-full" data-theme="light" suppressHydrationWarning>
+    <html lang="zh" className="h-full" data-theme="neutral" suppressHydrationWarning>
       <body className="h-full bg-[var(--page-bg)] text-[var(--text)]">
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
         <GoogleAnalytics />

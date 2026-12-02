@@ -892,3 +892,260 @@ input[type="text"]:-webkit-autofill {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+/* =============================================================================
+ * 布局改造：侧栏可拖宽 / 底部控制区瘦身 / 输入框自适应
+ * -----------------------------------------------------------------------------
+ * 这一段是新增的，只服务下面三件事，**不覆盖上面任何既有规则**：
+ *
+ *   1. 侧栏拖拽手柄（.sl-sidebar-resizer）+ 主内容左边距跟着宽度走（#app-main）
+ *   2. 「展开控制」压成一行图标 + 上方浮层（.sl-composer-icon-btn /
+ *      .sl-control-panel），浮层自身限高可滚动
+ *   3. 输入框 textarea 自动增高 + 顶部拖拽手柄（.sl-chat-textarea /
+ *      .sl-input-resizer），高度上限由组件里的 JS 算好写进 inline style
+ *
+ * 颜色一律走主题变量（light / sakura / neutral / mint / dark 五套都验过），
+ * 尺寸一律用 rem / vh，方便移动端收紧。
+ *
+ * 为什么包在 @layer components 里：Tailwind v4 的 utilities 是独立图层，
+ * 反过来（写在图层外）会压过元素上的 py-2 / px-3 之类的工具类，
+ * 这类"组件默认样式"和 .sl-input / .sl-btn 一样属于 components 层。
+ * 只有两处"拖拽期间临时关掉过渡"的规则放在图层外——那类状态覆盖就是要压过
+ * utilities 里的 transition-all。
+ * ========================================================================== */
+
+/* 主内容左边距的默认值：等于原来的 w-72（18rem），没有 JS 时也不会跳。 */
+:root {
+  --app-sidebar-width: 18rem;
+}
+
+@layer components {
+  /* ---- 1. 侧栏拖拽手柄 ------------------------------------------------- */
+  .sl-sidebar-resizer {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 0.5rem;
+    height: 100%;
+    z-index: 60;
+    cursor: col-resize;
+    touch-action: none;
+    background: transparent;
+    outline: none;
+  }
+
+  /* 视觉上只画一条 2px 细线：平时很淡（但看得见，否则没人知道这里能拖），
+     hover / 聚焦 / 拖拽时变亮变粗。 */
+  .sl-sidebar-resizer::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 0.1875rem;
+    width: 2px;
+    border-radius: 999px;
+    background-color: var(--text-soft);
+    opacity: 0.28;
+    transition: opacity 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .sl-sidebar-resizer:hover::after,
+  .sl-sidebar-resizer:focus-visible::after,
+  .sl-sidebar-resizer[data-resizing="true"]::after {
+    opacity: 1;
+    background-color: var(--accent-strong);
+    box-shadow: 0 0 8px var(--accent);
+  }
+
+  /* ---- 2. 底部控制区：一行图标按钮 + 浮层 ------------------------------- */
+  .sl-composer-icon-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    height: 2rem;
+    min-width: 2rem;
+    padding: 0 0.4rem;
+    border: 1px solid var(--border);
+    border-radius: 0.9rem;
+    background-color: var(--surface);
+    color: var(--text-muted);
+    font-size: 0.6875rem;
+    line-height: 1;
+    transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .sl-composer-icon-btn:hover {
+    color: var(--accent-strong);
+    border-color: var(--accent);
+    background-color: var(--accent-soft);
+  }
+
+  .sl-composer-icon-btn[aria-expanded="true"] {
+    color: var(--accent-strong);
+    border-color: var(--accent);
+    background-color: var(--accent-soft);
+    box-shadow: var(--glow);
+  }
+
+  /* 有模式被打开时的小角标 */
+  .sl-composer-badge {
+    position: absolute;
+    top: -0.25rem;
+    right: -0.25rem;
+    min-width: 0.875rem;
+    height: 0.875rem;
+    padding: 0 0.1875rem;
+    border-radius: 999px;
+    background-color: var(--accent);
+    color: var(--accent-contrast);
+    font-size: 0.5625rem;
+    font-weight: 600;
+    line-height: 0.875rem;
+    text-align: center;
+  }
+
+  /* 浮层：挂在表单（max-w-4xl 居中那一列）左上角，从整条输入区上方展开，
+     自己限高 + 内部滚动；输入框长高之后也不会挡住输入框本身 */
+  .sl-control-panel {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 0.5rem);
+    z-index: 50;
+    width: max-content;
+    max-width: min(92vw, 22rem);
+    max-height: min(45vh, 15rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    background-color: var(--surface);
+    box-shadow: var(--shadow-lg);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(0.25rem) scale(0.98);
+    transform-origin: bottom left;
+    transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
+  }
+
+  .sl-control-panel.is-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY(0) scale(1);
+  }
+
+  .sl-control-panel-inner {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+  }
+
+  /* ---- 3. 输入框：自动增高 + 顶部拖拽手柄 ------------------------------- */
+  .sl-chat-textarea {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    /* 行高显式给值：JS 要靠 computed line-height 算「一行多少 px」 */
+    line-height: 1.4;
+    padding: 0.5rem 0.75rem;
+    min-height: 2.25rem;
+    max-height: 60vh;
+    resize: none;
+    overflow-y: hidden;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .sl-chat-textarea:disabled {
+    opacity: 0.6;
+  }
+
+  .sl-input-resizer {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -0.375rem;
+    height: 0.625rem;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: row-resize;
+    touch-action: none;
+    outline: none;
+  }
+
+  /* 默认是一根很淡的短横线：能看见但不抢戏，hover / 拖拽时变长变亮 */
+  .sl-input-resizer::before {
+    content: "";
+    width: 2.75rem;
+    height: 2px;
+    border-radius: 999px;
+    background-color: var(--text-soft);
+    opacity: 0.35;
+    transition: width 0.2s ease, opacity 0.2s ease, background-color 0.2s ease;
+  }
+
+  .sl-input-resizer:hover::before,
+  .sl-input-resizer:focus-visible::before,
+  .sl-input-resizer[data-resizing="true"]::before {
+    width: 4rem;
+    opacity: 1;
+    background-color: var(--accent-strong);
+  }
+
+  /* 移动端不启用拖拽：自动增高上限也收紧了，手柄只会误触 */
+  @media (max-width: 767px) {
+    .sl-input-resizer {
+      display: none;
+    }
+  }
+
+  /* 输入区在窄屏上左右留白收紧，把宽度留给文字 */
+  .sl-composer {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+
+  @media (min-width: 640px) {
+    .sl-composer {
+      padding-left: 1.25rem;
+      padding-right: 1.25rem;
+    }
+  }
+}
+
+/* 主内容左边距：跟着 --app-sidebar-width 走（桌面端）。
+ * 用 #app-main 的 id 特异性压过 MainLayout 上的 md:ml-72，不需要 !important。 */
+#app-main {
+  transition: margin-left 0.3s ease;
+}
+
+@media (min-width: 768px) {
+  #app-main {
+    margin-left: var(--app-sidebar-width, 18rem);
+  }
+}
+
+/* 拖拽过程中关掉过渡，否则宽度/边距会滞后于鼠标，像拉橡皮筋。
+ * 这两条必须在图层外（或 !important）：utilities 里的 transition-all 在更外层。 */
+html[data-sidebar-resizing] .sl-app-sidebar,
+html[data-sidebar-resizing] #app-main {
+  transition: none !important;
+}
+
+html[data-sidebar-resizing],
+html[data-sidebar-resizing] * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+
+html[data-input-resizing],
+html[data-input-resizing] * {
+  cursor: row-resize !important;
+  user-select: none !important;
+}

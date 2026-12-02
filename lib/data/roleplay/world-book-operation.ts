@@ -43,8 +43,10 @@ export class WorldBookOperations {
     const processEntry = (entry: WorldBookEntry): WorldBookEntry => {
       return {
         ...entry,
-        depth: entry.extensions?.depth ?? 1,
-        position: entry.extensions?.position ?? 4,
+        // 条目本体优先：从 SillyTavern 导入的条目 position/depth 在根上，
+        // 只认 extensions 会把它盖成 4/1（position 0 是合法取值，不能被默认值吃掉）
+        depth: entry.depth ?? entry.extensions?.depth ?? 1,
+        position: entry.position ?? entry.extensions?.position ?? 4,
       } as WorldBookEntry;
     };
     

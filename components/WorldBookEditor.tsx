@@ -10,6 +10,8 @@ import { getWorldBookSettings } from "@/function/worldbook/settings";
 import { useLanguage } from "@/app/i18n";
 import WorldBookEntryEditor from "@/components/WorldBookEntryEditor";
 import ImportWorldBookModal from "@/components/ImportWorldBookModal";
+import { buildWorldBookExport } from "@/function/worldbook/export";
+import { downloadFile } from "@/function/data/export-import";
 import { Toast } from "@/components/Toast";
 import "@/app/styles/fantasy-ui.css";
 import React from "react";
@@ -361,6 +363,21 @@ export default function WorldBookEditor({
   const filteredEntries = filterEntries(entries, filterBy);
   const sortedEntries = sortEntries(filteredEntries, sortBy, sortOrder);
 
+  const handleExportWorldBook = async () => {
+    try {
+      const exported = await buildWorldBookExport(characterId, { name: characterName || undefined });
+      const safeName = (characterName || "worldbook").replace(/[\\/:*?"<>|]/g, "_");
+      downloadFile(
+        new Blob([exported.json], { type: "application/json" }),
+        `${safeName}-worldbook.json`,
+      );
+      toast.success(`${t("common.exportData")}: ${exported.entryCount}`);
+    } catch (error) {
+      console.error("Export world book failed:", error);
+      showErrorToast(t("common.exportFailed") || "Export failed");
+    }
+  };
+
   const handleEditEntry = (entry?: WorldBookEntryData) => {
     if (entry) {
       setEditingEntry({
@@ -697,6 +714,25 @@ export default function WorldBookEditor({
                 </svg>
                 <span className="hidden sm:inline">{t("worldBook.importWorldBook")}</span>
                 <span className="sm:hidden">{t("worldBook.importWorldBook")}</span>
+              </span>
+            </button>
+
+            {/*
+              导出成 SillyTavern 的世界书文件（entries 字典 + key/keysecondary/order/disable）。
+              按钮文案复用 common.exportData —— 中英都有现成翻译，不必再动语言包。
+            */}
+            <button
+              onClick={handleExportWorldBook}
+              className="px-2 sm:px-3 py-1 sm:py-1.5 bg-[var(--accent-2-soft)] hover:bg-[var(--accent-soft)] text-[var(--accent-2-strong)] hover:text-[var(--accent-strong)] rounded-full transition-all duration-300 text-xs sm:text-sm font-medium shadow-[var(--shadow-sm)] hover:shadow-[var(--shadow)] group flex-shrink-0 border border-[var(--border)]"
+            >
+              <span className={`flex items-center ${serifFontClass}`}>
+                <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-1 sm:mr-1.5 transition-transform duration-300 group-hover:scale-110">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                <span className="hidden sm:inline">{t("common.exportData")}</span>
+                <span className="sm:hidden">{t("common.exportData")}</span>
               </span>
             </button>
           </div>

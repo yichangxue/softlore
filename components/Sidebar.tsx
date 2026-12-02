@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { useLanguage } from "@/app/i18n";
@@ -12,6 +12,22 @@ import { ThemeToggle } from "./ThemeToggle";
 
 // Current app version from package.json
 const CURRENT_VERSION = "1.1.9";
+
+/**
+ * 侧栏宽度可调（用户反馈「侧边栏无法调节宽度」）。
+ *
+ * 原来宽度写死在 className 里（w-72 = 288px），这里改成 state + localStorage：
+ * 拖右边缘的手柄改宽度，刷新后还在；收起态（w-16）完全不受影响。
+ * 移动端（<768px）不启用拖拽——那套是抽屉，拖宽没有意义。
+ */
+const SIDEBAR_WIDTH_STORAGE_KEY = "softlore_sidebar_width";
+const SIDEBAR_DEFAULT_WIDTH = 288; // 与原来的 w-72 等价
+const SIDEBAR_MIN_WIDTH = 180;
+const SIDEBAR_MAX_WIDTH = 420;
+
+function clampSidebarWidth(width: number): number {
+  return Math.min(SIDEBAR_MAX_WIDTH, Math.max(SIDEBAR_MIN_WIDTH, Math.round(width)));
+}
 
 interface SidebarProps {
   isOpen: boolean;
@@ -34,6 +50,93 @@ export default function Sidebar({ isOpen, toggleSidebar, openLoginModal, openAcc
   const [updateInfo, setUpdateInfo] = useState<{version: string, url: string} | null>(null);
   const [hasCheckedUpdate, setHasCheckedUpdate] = useState(false);
   const [logoBroken, setLogoBroken] = useState(false);
+
+  // 侧栏宽度（拖拽手柄）——默认 288px，即原来写死的 w-72
+  const [sidebarWidth, setSidebarWidth] = useState(SIDEBAR_DEFAULT_WIDTH);
+  const [isResizing, setIsResizing] = useState(false);
+  const [isMobileViewport, setIsMobileViewport] = useState(false);
+  const resizeDragRef = useRef<{ startX: number; startWidth: number; current: number } | null>(null);
+
+  // 读回上次拖的宽度
+  useEffect(() => {
+    const saved = Number(localStorage.getItem(SIDEBAR_WIDTH_STORAGE_KEY));
+    if (Number.isFinite(saved) && saved > 0) {
+      setSidebarWidth(clampSidebarWidth(saved));
+    }
+  }, []);
+
+  // 移动端（<768px）不启用拖拽，保持抽屉式
+  useEffect(() => {
+    const checkViewport = () => setIsMobileViewport(window.innerWidth < 768);
+    checkViewport();
+    window.addEventListener("resize", checkViewport);
+    return () => window.removeEventListener("resize", checkViewport);
+  }, []);
+
+  /*
+   * 把当前宽度写给布局：`--app-sidebar-width` 现在只有一个消费者 ——
+   * MainLayout 里 #app-main 的左边距（globals.css 末尾接管了原来的 md:ml-72）。
+   * 收起时给 0px，和原来收起态的 md:ml-0 一致。
+   */
+  useEffect(() => {
+    document.documentElement.style.setProperty(
+      "--app-sidebar-width",
+      isOpen ? `${sidebarWidth}px` : "0px",
+    );
+  }, [isOpen, sidebarWidth]);
+
+  const persistSidebarWidth = (width: number) => {
+    localStorage.setItem(SIDEBAR_WIDTH_STORAGE_KEY, String(width));
+  };
+
+  const handleResizePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    resizeDragRef.current = {
+      startX: event.clientX,
+      startWidth: sidebarWidth,
+      current: sidebarWidth,
+    };
+    setIsResizing(true);
+    document.documentElement.setAttribute("data-sidebar-resizing", "true");
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+
+  const handleResizePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const drag = resizeDragRef.current;
+    if (!drag) return;
+    const next = clampSidebarWidth(drag.startWidth + (event.clientX - drag.startX));
+    drag.current = next;
+    setSidebarWidth(next);
+  };
+
+  const finishResize = (event: React.PointerEvent<HTMLDivElement>) => {
+    const drag = resizeDragRef.current;
+    if (!drag) return;
+    resizeDragRef.current = null;
+    setIsResizing(false);
+    document.documentElement.removeAttribute("data-sidebar-resizing");
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    persistSidebarWidth(drag.current);
+  };
+
+  // 双击手柄 = 回到默认宽度（顺带把存的也改回去）
+  const resetSidebarWidth = () => {
+    setSidebarWidth(SIDEBAR_DEFAULT_WIDTH);
+    persistSidebarWidth(SIDEBAR_DEFAULT_WIDTH);
+  };
+
+  // 键盘也能调：手柄可聚焦，左右方向键 ±16px
+  const handleResizeKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    const delta = event.key === "ArrowRight" ? 16 : -16;
+    const next = clampSidebarWidth(sidebarWidth + delta);
+    setSidebarWidth(next);
+    persistSidebarWidth(next);
+  };
 
   useEffect(() => {
     if (isOpen) {
@@ -102,7 +205,8 @@ export default function Sidebar({ isOpen, toggleSidebar, openLoginModal, openAcc
 
   return (
     <div
-      className={`h-full breathing-bg magic-border text-[var(--text)] transition-all duration-300 ease-in-out flex flex-col ${isOpen ? "w-72" : "w-16"} z-50`}
+      className={`sl-app-sidebar relative h-full breathing-bg magic-border text-[var(--text)] transition-all duration-300 ease-in-out flex flex-col ${isOpen ? "w-72" : "w-16"} z-50`}
+      style={isOpen ? { width: `${sidebarWidth}px` } : undefined}
     >
       <div className="flex justify-between items-center h-16 py-3 px-4">
         <div className={`logo-magic-container transition-all duration-300 ease-in-out ${isOpen ? "opacity-100 max-w-[200px]" : "opacity-0 max-w-0"}`} style={{ overflow: "hidden", transitionDelay: isOpen ? "0ms" : "0ms" }}>
@@ -135,10 +239,6 @@ export default function Sidebar({ isOpen, toggleSidebar, openLoginModal, openAcc
           onClick={() => {
             toggleSidebar();
             localStorage.setItem("sidebarState", isOpen ? "closed" : "open");
-            document.documentElement.style.setProperty(
-              "--app-sidebar-width",
-              isOpen ? "4rem" : "-1rem",
-            );
           }}
           className={"sl-icon-btn w-8 h-8 transition-all duration-300"}
           aria-label={isOpen ? (language === "zh" ? "收起侧边栏" : "Collapse Sidebar") : (language === "zh" ? "展开侧边栏" : "Expand Sidebar")}
@@ -487,6 +587,34 @@ export default function Sidebar({ isOpen, toggleSidebar, openLoginModal, openAcc
           </div>
         )}
       </div>
+
+      {/* 拖拽手柄：只有展开态 + 桌面端才出现，收起态（w-16）保持原样 */}
+      {isOpen && !isMobileViewport && (
+        <div
+          className="sl-sidebar-resizer"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label={
+            language === "zh" ? "拖动调整侧边栏宽度（双击复位）" : "Resize sidebar (double-click to reset)"
+          }
+          aria-valuenow={sidebarWidth}
+          aria-valuemin={SIDEBAR_MIN_WIDTH}
+          aria-valuemax={SIDEBAR_MAX_WIDTH}
+          tabIndex={0}
+          data-resizing={isResizing ? "true" : "false"}
+          title={
+            language === "zh"
+              ? `侧边栏宽度 ${sidebarWidth}px · 双击回到默认 ${SIDEBAR_DEFAULT_WIDTH}px`
+              : `Sidebar ${sidebarWidth}px · double-click to reset`
+          }
+          onPointerDown={handleResizePointerDown}
+          onPointerMove={handleResizePointerMove}
+          onPointerUp={finishResize}
+          onPointerCancel={finishResize}
+          onDoubleClick={resetSidebarWidth}
+          onKeyDown={handleResizeKeyDown}
+        />
+      )}
     </div>
   );
 }

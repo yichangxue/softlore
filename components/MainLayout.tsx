@@ -149,7 +149,10 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
           openDownloadModal={() => setIsDownloadModalOpen(true)}
         />
       </div>
+      {/* 左边距由 globals.css 的 #app-main 规则接管（跟 --app-sidebar-width 走，
+          侧栏可拖宽后这里不能再写死 md:ml-72）。 */}
       <main
+        id="app-main"
         className={`flex-1 h-full overflow-auto transition-all duration-300
             ml-0 ${sidebarOpen ? "md:ml-72" : "md:ml-0"}
             ${modelSidebarOpen ? "mr-64" : "mr-0"}

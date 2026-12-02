@@ -1,6 +1,7 @@
 import { RegexScriptOperations } from "@/lib/data/roleplay/regex-script-operation";
 import { RegexScript } from "@/lib/models/regex-script-model";
 import { v4 as uuidv4 } from "uuid";
+import { normalizeRegexScriptJson, toRegexScript } from "@/utils/sillytavern/regex";
 
 export interface ImportRegexScriptResult {
   success: boolean;
@@ -11,6 +12,8 @@ export interface ImportRegexScriptResult {
   globalId?: string;
   successfulFiles?: string[];
   failedFiles?: string[];
+  /** 带过来的 SillyTavern 独有字段数量（placement 之外的标记、未知键……）。 */
+  preservedFieldCount?: number;
 }
 
 export async function importRegexScriptFromJson(
@@ -43,50 +46,27 @@ export async function importRegexScriptFromJson(
       return result;
     }
 
+    const rawScripts = normalizeRegexScriptJson(jsonData);
     const scripts = await RegexScriptOperations.getRegexScripts(characterId) || {};
     const now = Date.now();
-    
-    let scriptEntries: any[] = [];
-    
-    if (Array.isArray(jsonData)) {
-      scriptEntries = jsonData;
-    } else if (jsonData.scripts && Array.isArray(jsonData.scripts)) {
-      scriptEntries = jsonData.scripts;
-    } else if (jsonData.regexScripts && Array.isArray(jsonData.regexScripts)) {
-      scriptEntries = jsonData.regexScripts;
-    } else if (typeof jsonData === "object" && !Array.isArray(jsonData) && jsonData.findRegex) {
-      scriptEntries = [jsonData];
-    } else {
-      result.errors.push("Unsupported JSON format");
-      result.message = "Unsupported JSON format";
-      return result;
-    }
 
     const importedScripts: Record<string, RegexScript> = {};
+    let preservedFieldCount = 0;
 
-    for (const scriptData of scriptEntries) {
+    for (const rawScript of rawScripts) {
       try {
-        const scriptId = `script_${uuidv4()}`;
-        
-        if (!scriptData.findRegex || typeof scriptData.findRegex !== "string") {
+        if (typeof rawScript.findRegex !== "string" || rawScript.findRegex.trim() === "") {
           result.skippedCount++;
           result.errors.push("Skipped script: missing or invalid findRegex");
           continue;
         }
 
-        const regexScript: RegexScript = {
-          scriptKey: scriptId,
-          scriptName: scriptData.scriptName || scriptData.id || "Imported Script",
-          findRegex: scriptData.findRegex,
-          replaceString: scriptData.replaceString,
-          trimStrings: Array.isArray(scriptData.trimStrings) ? scriptData.trimStrings : [],
-          placement: Array.isArray(scriptData.placement) ? scriptData.placement : [scriptData.placement || 999],
-          disabled: scriptData.disabled === true,
-          extensions: {
-            imported: true,
-            importedAt: now,
-          },
-        };
+        const scriptId = `script_${uuidv4()}`;
+        const regexScript = toRegexScript(rawScript, { scriptKey: scriptId, importedAt: now });
+
+        // Softlore 的执行顺序由 placement 承载；ST 的作用阶段已经进了 stPlacement
+        preservedFieldCount +=
+          Object.keys(regexScript.stExtra ?? {}).length + (regexScript.stPlacement?.length ?? 0);
 
         scripts[scriptId] = regexScript;
         importedScripts[scriptId] = regexScript;
@@ -97,17 +77,19 @@ export async function importRegexScriptFromJson(
       }
     }
 
+    result.preservedFieldCount = preservedFieldCount;
+
     if (result.importedCount > 0) {
       const updateResult = await RegexScriptOperations.updateRegexScripts(characterId, scripts);
       if (updateResult) {
         result.success = true;
         result.message = `Successfully imported ${result.importedCount} regex scripts`;
-        
+
         if (options?.saveAsGlobal && options.globalName) {
           try {
             const store = await RegexScriptOperations["getRegexScriptStore"]();
             let nextId = 1;
-            
+
             for (const key of Object.keys(store)) {
               if (key.startsWith("global_regex_") && key.endsWith("_settings")) {
                 const match = key.match(/^global_regex_(\d+)_settings$/);
@@ -119,11 +101,11 @@ export async function importRegexScriptFromJson(
                 }
               }
             }
-            
+
             const globalId = `global_regex_${nextId}`;
-            
+
             await RegexScriptOperations.updateRegexScripts(globalId, importedScripts);
-            
+
             const now = Date.now();
             const metadata = {
               id: globalId,
@@ -135,14 +117,14 @@ export async function importRegexScriptFromJson(
               sourceCharacterId: characterId,
               sourceCharacterName: options.sourceCharacterName,
             };
-            
+
             await RegexScriptOperations.updateRegexScriptSettings(globalId, {
               enabled: true,
               applyToPrompt: false,
               applyToResponse: true,
               metadata,
             });
-            
+
             result.globalId = globalId;
             result.message += ` and saved as global regex script "${options.globalName}"`;
           } catch (globalError: any) {
@@ -168,88 +150,34 @@ export async function importRegexScriptFromJson(
 }
 
 export function validateRegexScriptJson(jsonData: any): { valid: boolean; errors: string[] } {
-  const errors: string[] = [];
-
   if (!jsonData) {
-    errors.push("Invalid JSON: Data is null or undefined");
-    return { valid: false, errors };
-  }
-
-  if (typeof jsonData === "object" && !Array.isArray(jsonData) && jsonData.findRegex) {
-    return { valid: true, errors: [] };
-  }
-
-  if (Array.isArray(jsonData)) {
-    if (jsonData.length === 0) {
-      errors.push("Empty array provided");
-      return { valid: false, errors };
-    }
-
-    let hasValidScript = false;
-    for (const script of jsonData) {
-      if (typeof script === "object" && script !== null && script.findRegex) {
-        hasValidScript = true;
-        break;
-      }
-    }
-
-    if (!hasValidScript) {
-      errors.push("No valid scripts found with findRegex");
-      return { valid: false, errors };
-    }
-
-    return { valid: true, errors: [] };
+    return { valid: false, errors: ["Invalid JSON: Data is null or undefined"] };
   }
 
   if (typeof jsonData !== "object") {
-    errors.push("Invalid JSON: Root must be an object or array");
-    return { valid: false, errors };
+    return { valid: false, errors: ["Invalid JSON: Root must be an object or array"] };
   }
 
-  if (jsonData.scripts && Array.isArray(jsonData.scripts)) {
-    if (jsonData.scripts.length === 0) {
-      errors.push("No scripts found in scripts array");
-      return { valid: false, errors };
-    }
-    
-    let hasValidScript = false;
-    for (const script of jsonData.scripts) {
-      if (typeof script === "object" && script !== null && script.findRegex) {
-        hasValidScript = true;
-        break;
-      }
-    }
-
-    if (!hasValidScript) {
-      errors.push("No valid scripts found with findRegex");
-      return { valid: false, errors };
-    }
-
-    return { valid: true, errors: [] };
+  let scripts: Record<string, any>[];
+  try {
+    scripts = normalizeRegexScriptJson(jsonData);
+  } catch (error: any) {
+    return {
+      valid: false,
+      errors: [`Unsupported JSON format: ${error.message}`],
+    };
   }
 
-  if (jsonData.regexScripts && Array.isArray(jsonData.regexScripts)) {
-    if (jsonData.regexScripts.length === 0) {
-      errors.push("No scripts found in regexScripts array");
-      return { valid: false, errors };
-    }
-    
-    let hasValidScript = false;
-    for (const script of jsonData.regexScripts) {
-      if (typeof script === "object" && script !== null && script.findRegex) {
-        hasValidScript = true;
-        break;
-      }
-    }
-
-    if (!hasValidScript) {
-      errors.push("No valid scripts found with findRegex");
-      return { valid: false, errors };
-    }
-
-    return { valid: true, errors: [] };
+  if (scripts.length === 0) {
+    return { valid: false, errors: ["No valid scripts found with findRegex"] };
   }
 
-  errors.push("Unsupported JSON format: Expected array or object with scripts/regexScripts array");
-  return { valid: false, errors };
+  const hasFindRegex = scripts.some(
+    script => typeof script.findRegex === "string" && script.findRegex.trim() !== "",
+  );
+  if (!hasFindRegex) {
+    return { valid: false, errors: ["No valid scripts found with findRegex"] };
+  }
+
+  return { valid: true, errors: [] };
 }

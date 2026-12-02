@@ -29,6 +29,7 @@ import Tilt from "react-parallax-tilt";
 import { useLanguage } from "@/app/i18n";
 import { CharacterAvatarBackground } from "@/components/CharacterAvatarBackground";
 import { trackButtonClick } from "@/utils/google-analytics";
+import { buildCharacterCardExport, buildCharacterCardPng } from "@/function/character/export";
 
 /**
  * Interface definitions for the component's data structures
@@ -64,6 +65,39 @@ const CharacterCardGrid: React.FC<CharacterCardGridProps> = ({
   onMoveToTopClick,
 }) => {
   const { t, fontClass, serifFontClass } = useLanguage();
+
+  /**
+   * 导出角色卡。
+   *
+   * 优先 PNG（SillyTavern 直接拖进角色列表就能用，元数据在 tEXt 的 chara/ccv3 里）；
+   * 拿不到立绘时退回 JSON，至少不让用户什么都拿不到。
+   */
+  const handleExportCharacter = async (character: Character, event: React.MouseEvent) => {
+    event.stopPropagation();
+    try {
+      const png = await buildCharacterCardPng(character.id);
+      const save = (blob: Blob, filename: string) => {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+      };
+
+      const baseName = character.name || character.id;
+      if (png) {
+        save(png, `${baseName}.png`);
+        return;
+      }
+      const exported = await buildCharacterCardExport(character.id);
+      save(new Blob([exported.cardJson], { type: "application/json" }), `${baseName}.json`);
+    } catch (error) {
+      console.error("导出角色卡失败:", error);
+    }
+  };
 
   // 卡片右上角的快捷操作按钮：白底圆角 + 悬停樱粉
   const actionButtonClass =
@@ -111,7 +145,19 @@ const CharacterCardGrid: React.FC<CharacterCardGridProps> = ({
                     <path d="M12 18V8"/>
                     <path d="M8 12l4-4 4 4"/>
                   </svg>
+                </button>                <button
+                  onClick={(e) => handleExportCharacter(character, e)}
+                  className={actionButtonClass}
+                  title={t("characterCardsPage.export") || "导出角色卡"}
+                  aria-label={t("characterCardsPage.export") || "导出角色卡"}
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="7 10 12 15 17 10" />
+                    <line x1="12" y1="15" x2="12" y2="3" />
+                  </svg>
                 </button>
+
                 <button
                   onClick={(e) => {trackButtonClick("edit_character_btn", "编辑角色"); onEditClick(character, e);}}
                   className={actionButtonClass}

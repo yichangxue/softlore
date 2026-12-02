@@ -12,6 +12,9 @@ import { getRegexScriptSettings } from "@/function/regex/get-setting";
 import { addRegexScript } from "@/function/regex/add";
 import { updateRegexScript } from "@/function/regex/update";
 import { deleteRegexScript } from "@/function/regex/delete";
+import { buildRegexScriptExport } from "@/function/regex/export";
+import { downloadFile } from "@/function/data/export-import";
+import { toast } from "react-hot-toast";
 
 interface Props {
   onClose: () => void;
@@ -71,6 +74,21 @@ export default function RegexScriptEditor({ onClose, characterName, characterId 
       console.error("Error loading regex scripts:", error);
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleExportScripts = async () => {
+    try {
+      const exported = await buildRegexScriptExport(characterId);
+      const safeName = (characterName || "regex").replace(/[\\/:*?"<>|]/g, "_");
+      downloadFile(
+        new Blob([exported.json], { type: "application/json" }),
+        `${safeName}-regex.json`,
+      );
+      toast.success(`${t("common.exportData")}: ${exported.scriptCount}`);
+    } catch (error) {
+      console.error("Export regex scripts failed:", error);
+      toast.error(t("common.exportFailed") || "Export failed");
     }
   };
 
@@ -413,6 +431,22 @@ export default function RegexScriptEditor({ onClose, characterName, characterId 
                 </svg>
                 <span className="hidden sm:inline">{t("regexScriptEditor.importScript")}</span>
                 <span className="sm:hidden">{t("regexScriptEditor.importScript")}</span>
+              </span>
+            </button>
+
+            {/* 导出成 SillyTavern 正则扩展能直接导入的 JSON（数组 + ST 字段名） */}
+            <button
+              onClick={handleExportScripts}
+              className="px-2 sm:px-3 py-1 sm:py-1.5 bg-[var(--accent-2-soft)] hover:bg-[var(--accent-soft)] text-[var(--accent-2-strong)] hover:text-[var(--accent-strong)] rounded-full transition-all duration-300 text-xs sm:text-sm font-medium shadow-lg hover:shadow-[var(--shadow)] group flex-shrink-0 border border-[var(--border)]"
+            >
+              <span className={`flex items-center ${serifFontClass}`}>
+                <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-1 sm:mr-1.5 transition-transform duration-300 group-hover:scale-110">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                <span className="hidden sm:inline">{t("common.exportData")}</span>
+                <span className="sm:hidden">{t("common.exportData")}</span>
               </span>
             </button>
           </div>

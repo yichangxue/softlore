@@ -8,7 +8,7 @@
  *
  * 发版流程见 `docs/RELEASING.md`。
  */
-export const APP_VERSION = "0.7.2";
+export const APP_VERSION = "0.8.0";
 
 /** 语义化版本，用于展示，例如 "Softlore v0.2.0"。 */
 export const APP_VERSION_LABEL = `Softlore v${APP_VERSION}`;

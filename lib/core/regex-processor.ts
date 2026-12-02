@@ -6,25 +6,41 @@ export interface RegexProcessorOptions {
 }
 
 export class RegexProcessor {
-  private static handleEscapeSequences(pattern: string): string {
-    const escapeSequences = ["\\t", "\\n", "\\r", "\\f", "\\v", "\\b", "\\0"];
-    
-    let modifiedPattern = pattern;
-    let hasEscapeSequence = false;
-    
-    for (const seq of escapeSequences) {
-      if (pattern.includes(seq)) {
-        const escapedSeq = seq.replace("\\", "\\\\");
-        modifiedPattern = modifiedPattern.replace(new RegExp(seq.replace("\\", "\\\\"), "g"), escapedSeq);
-        hasEscapeSequence = true;
+  /**
+   * 把用户写的正则字段编译成 `RegExp`。
+   *
+   * 语义与 SillyTavern 一致：字段内容就是 JS 正则源码，支持 `/…/flags` 写法，
+   * **不做任何转义**。非法正则按「去掉结尾反斜杠 → 转成字面量」的顺序降级，
+   * 都失败才返回 null（调用方跳过这一条并记日志）。
+   *
+   * 抽成纯函数是为了能被单元测试直接覆盖：以前这段逻辑埋在流程里，
+   * 改了只能靠肉眼看，双重转义那个 bug 就是这么漏出去的。
+   */
+  static compileFindRegex(findRegex: string): RegExp | null {
+    if (typeof findRegex !== "string" || findRegex.length === 0) return null;
+
+    const formatted = findRegex.match(/^\/(.*)\/(g|i|m|gi|gm|im|gim)?$/);
+    const source = formatted ? formatted[1] : findRegex;
+    const flags = formatted?.[2] || "g";
+
+    const tryBuild = (pattern: string): RegExp | null => {
+      try {
+        return new RegExp(pattern, flags);
+      } catch {
+        return null;
       }
-    }
-    
-    if (hasEscapeSequence) {
-      console.log(`[RegexProcessor] Escaped potential control sequences in pattern: '${pattern}' → '${modifiedPattern}'`);
-    }
-    
-    return modifiedPattern;
+    };
+
+    const direct = tryBuild(source);
+    if (direct) return direct;
+
+    // 降级 1：去掉结尾多打的反斜杠
+    const trimmed = source.replace(/\\+$/, "");
+    const repaired = tryBuild(trimmed);
+    if (repaired) return repaired;
+
+    // 降级 2：整体当字面量，至少不炸
+    return tryBuild(trimmed.replace(/[-/\\^$*+?.()|[\]{}]/g, "\\$&"));
   }
 
   static async processFullContext(
@@ -67,67 +83,24 @@ export class RegexProcessor {
         let regexPattern = script.findRegex;
         
         if (regexPattern) {
-          regexPattern = RegexProcessor.handleEscapeSequences(regexPattern);
-          
-          const regexFormatMatch = regexPattern.match(/^\/(.*)\/(g|i|m|gi|gm|im|gim)?$/);
-          
-          if (regexFormatMatch) {
-            try {
-              let pattern = regexFormatMatch[1];
-              const flags = regexFormatMatch[2] || "g";
-              
-              pattern = RegexProcessor.handleEscapeSequences(pattern);
+          /*
+           * 直接按 SillyTavern 的语义编译：字段内容就是 JS 正则源码，不做转义。
+           *
+           * 原实现对整串转义一次、取出内层 pattern 后又转义一次，`\n` 被改成匹配
+           * 字面量「反斜杠 n」，带换行的正则永远不命中且不报错。转义本身就错了，整段去掉。
+           */
+          const regex = RegexProcessor.compileFindRegex(regexPattern);
 
-              const regex = new RegExp(pattern, flags);
-              const prevText = processedText;
-              processedText = processedText.replace(regex, script.replaceString as string);
-              
-              if (prevText !== processedText) {
-                result.appliedScripts.push(script.scriptKey);
-                result.success = true;
-              }
-              
-              continue;
-            } catch (e) {
-              console.warn(`格式化的正则表达式处理失败: ${regexPattern}`, e);
-            }
-          }
+          if (regex) {
+            const prevText = processedText;
+            processedText = processedText.replace(regex, script.replaceString as string);
 
-          let regex: RegExp;
-          try {
-            regex = new RegExp(regexPattern, "g");
-          } catch (e) {
-            let safePattern = regexPattern;
-            
-            if (safePattern.endsWith("\\")) {
-              safePattern = safePattern.slice(0, -1);
+            if (prevText !== processedText) {
+              result.appliedScripts.push(script.scriptKey);
+              result.success = true;
             }
-            const formatMatch = safePattern.match(/^\/(.*)\/(g|i|m|gi|gm|im|gim)?$/);
-            if (formatMatch) {
-              safePattern = formatMatch[1];
-            }
-            
-            try {
-              regex = new RegExp(safePattern, "g");
-              console.warn(`[RegexScript] 自动修正非法正则: '${regexPattern}' → '${safePattern}'`);
-            } catch (e2) {
-              try {
-                const literalPattern = regexPattern.replace(/[-\/\\^$*+?.()|[\]{}]/g, "\\$&");
-                regex = new RegExp(literalPattern, "g");
-                console.warn(`[RegexScript] 将模式转为字面量: '${regexPattern}' → '${literalPattern}'`);
-              } catch (e3) {
-                console.warn(`RegexScript 执行失败，跳过非法模式: '${regexPattern}'`);
-                continue;
-              }
-            }
-          }
-
-          const prevText = processedText;
-          processedText = processedText.replace(regex, script.replaceString as string);
-          
-          if (prevText !== processedText) {
-            result.appliedScripts.push(script.scriptKey);
-            result.success = true;
+          } else {
+            console.warn(`[RegexScript] 正则无法编译，已跳过: '${regexPattern}'`);
           }
         }
       } catch (error: unknown) {

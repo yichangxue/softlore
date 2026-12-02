@@ -31,6 +31,13 @@ export class Character {
       avatar: characterRecord.data.avatar || "",
       creator_notes: characterRecord.data.data?.creator_notes || "",
       alternate_greetings: characterRecord.data.data?.alternate_greetings || [],
+      // SillyTavern 卡里还有这些字段，导入时已经落库，这里一并暴露出来，
+      // 免得每个要用的地方再回头翻原始 JSON。
+      tags: characterRecord.data.data?.tags || characterRecord.data.tags || [],
+      creator: characterRecord.data.data?.creator || "",
+      character_version: characterRecord.data.data?.character_version || "",
+      system_prompt: characterRecord.data.data?.system_prompt || "",
+      post_history_instructions: characterRecord.data.data?.post_history_instructions || "",
     }; 
     this.worldBook = this.processCharacterBook(characterRecord.data.data?.character_book);
   }
@@ -62,13 +69,26 @@ export class Character {
     return [];
   }
   
+  /**
+   * 所有可能的开场白：**`first_mes` 排第一**，后面跟备用问候。
+   *
+   * 原来的实现是"有备用问候就只返回备用问候"，把 `first_mes` 整个丢掉。
+   * 但调用方（`function/dialogue/init.ts`）取的是 `[0]`，于是从 SillyTavern 导入的、
+   * 带备用问候的卡会拿第一句**备用**问候当开场——作者精心写的主开场根本没出现。
+   *
+   * SillyTavern 的语义也是"主开场 + 若干备用"，所以这里按同样顺序拼。
+   */
   async getFirstMessage(): Promise<string[]> {
-    if (this.characterData.alternate_greetings && Array.isArray(this.characterData.alternate_greetings) && this.characterData.alternate_greetings.length > 0) {
-      return this.characterData.alternate_greetings;
-    } else {
-      const rawMessage = this.characterData.first_mes || `你好，我是${this.characterData.name}。`;
-      return [rawMessage];
-    }
+    const first = (this.characterData.first_mes || "").trim();
+    const alternates = Array.isArray(this.characterData.alternate_greetings)
+      ? this.characterData.alternate_greetings.filter(
+        (greeting): greeting is string => typeof greeting === "string" && greeting.trim().length > 0,
+      )
+      : [];
+
+    if (first.length > 0) return [first, ...alternates];
+    if (alternates.length > 0) return alternates;
+    return [`你好，我是${this.characterData.name}。`];
   }
     
   getData(language: "en" | "zh" = "zh", username?: string): CharacterData {

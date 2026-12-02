@@ -39,7 +39,14 @@ export type ResolvedTheme = "light" | "sakura" | "neutral" | "mint" | "dark";
 export type ThemeScheme = "light" | "dark";
 
 export const THEME_STORAGE_KEY = "softlore_theme";
-export const DEFAULT_THEME_MODE: ThemeMode = "light";
+/**
+ * 默认主题。
+ *
+ * 用「清」（neutral）而不是浅色：它是不带性别倾向的冷调浅色，
+ * 是主人点名要的那套观感，也是新用户第一眼该看到的东西。
+ * 老用户的 `softlore_theme` 仍然优先，不会被这次改动影响。
+ */
+export const DEFAULT_THEME_MODE: ThemeMode = "neutral";
 
 /** 可循环 / 可选的外观主题（不含 system），侧栏按钮按这个顺序轮换 */
 export const THEME_MODES: ResolvedTheme[] = ["light", "sakura", "neutral", "mint", "dark"];

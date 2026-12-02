@@ -746,12 +746,14 @@ export default function CharacterPage() {
   };
 
   return (
-    <div
-      className="flex h-full relative fantasy-bg overflow-hidden "
-      style={{
-        left: "var(--app-sidebar-width, 0)",
-      }}
-    >
+    /*
+     * 注意：这里原来有一句 `style={{ left: "var(--app-sidebar-width, 0)" }}`。
+     * 根节点是 position: relative，所以那不是在"算偏移"，而是真的把整个角色页
+     * 往右推了一个侧栏宽度——侧栏宽度固定时看不出来（变量没被设过），侧栏可拖宽
+     * 之后立刻变成"右边被 overflow-hidden 切掉一截"。
+     * 左边距本来就由 MainLayout 的 #app-main 负责，这里什么都不该做。
+     */
+    <div className="flex h-full relative fantasy-bg overflow-hidden ">
       <CharacterSidebar
         character={character}
         isCollapsed={sidebarCollapsed}

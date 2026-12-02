@@ -20,13 +20,72 @@
 
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import ChatHtmlBubble from "@/components/ChatHtmlBubble";
 import ThinkBubble from "@/components/ThinkBubble";
 import { CharacterAvatarBackground } from "@/components/CharacterAvatarBackground";
 import UserNameSettingModal from "@/components/UserNameSettingModal";
 import { getDisplayUsername, setDisplayUsername } from "@/utils/username-helper";
 import { trackButtonClick, trackFormSubmit } from "@/utils/google-analytics";
+
+/**
+ * 输入框（textarea）自适应的几个常量。
+ *
+ * 参照 SillyTavern 的做法（`#send_textarea`：min-height 一行、max-height 50vh、
+ * `resize: vertical`、量高度前先把 height 归零），但比它多两件事：
+ *   1. 上限取「最多 8 行」和「视口 25%」里更小的那个，超了就在框内滚动，
+ *      不再继续吃聊天区；
+ *   2. 顶部有一条自己画的拖拽手柄（SillyTavern 用的是浏览器右下角的原生 resize
+ *      把手，方向反了、还难抓），手动定过高度之后自动增高让位，可一键复位。
+ */
+const INPUT_HEIGHT_STORAGE_KEY = "softlore_input_height";
+const INPUT_MAX_ROWS_DESKTOP = 8;
+const INPUT_MAX_ROWS_MOBILE = 4;
+const INPUT_MAX_MANUAL_ROWS = 20;
+/** 上限再叠一层视口约束：最多占视口高度的 25% */
+const INPUT_MAX_VIEWPORT_RATIO = 0.25;
+/** 手动拖拽最多到视口高度的 60%，再多就没聊天区了 */
+const INPUT_MAX_MANUAL_VIEWPORT_RATIO = 0.6;
+
+/** 底部控制区展开状态（用户要求记住） */
+const CONTROL_PANEL_STORAGE_KEY = "softlore_control_panel_expanded";
+
+interface InputHeightLimits {
+  /** 一行的高度（含内边距与边框） */
+  min: number;
+  /** 自动增高的上限 */
+  max: number;
+  /** 手动拖拽的上限 */
+  maxManual: number;
+}
+
+/** 从 textarea 的 computed style 反推行高与盒模型，算出三档高度上限。 */
+function measureInputLimits(el: HTMLTextAreaElement, isMobile: boolean): InputHeightLimits {
+  const styles = window.getComputedStyle(el);
+  const lineHeight = parseFloat(styles.lineHeight) || 20;
+  const chrome =
+    parseFloat(styles.paddingTop) +
+    parseFloat(styles.paddingBottom) +
+    parseFloat(styles.borderTopWidth) +
+    parseFloat(styles.borderBottomWidth);
+  const maxRows = isMobile ? INPUT_MAX_ROWS_MOBILE : INPUT_MAX_ROWS_DESKTOP;
+  const min = Math.round(lineHeight + chrome);
+  // 行数与视口占比取小者：一行小屏上「8 行」可能就已经吃掉半屏了
+  const max = Math.max(
+    min,
+    Math.round(Math.min(maxRows * lineHeight, window.innerHeight * INPUT_MAX_VIEWPORT_RATIO) + chrome),
+  );
+  const maxManual = Math.max(
+    max,
+    Math.round(
+      Math.min(
+        INPUT_MAX_MANUAL_ROWS * lineHeight + chrome,
+        window.innerHeight * INPUT_MAX_MANUAL_VIEWPORT_RATIO,
+      ),
+    ),
+  );
+  return { min, max, maxManual };
+}
 
 /**
  * API Configuration types
@@ -143,6 +202,183 @@ export default function CharacterChatPanel({
   const [isButtonsExpanded, setIsButtonsExpanded] = useState(false);
   // Control panel expansion state
   const [isControlPanelExpanded, setIsControlPanelExpanded] = useState(false);
+
+  /* ---------------------------------------------------------------------- *
+   * 底部输入区：一行控制按钮 + 自适应 textarea
+   * ---------------------------------------------------------------------- */
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const composerFormRef = useRef<HTMLFormElement>(null);
+  const controlToggleRef = useRef<HTMLDivElement>(null);
+  const controlPanelRef = useRef<HTMLDivElement>(null);
+  const inputDragRef = useRef<{ startY: number; startHeight: number; current: number } | null>(null);
+
+  /** 一串显示在底部控制按钮上的角标数字 */
+  const activeModeCount =
+    (activeModes["story-progress"] ? 1 : 0) +
+    (activeModes["perspective"]?.active ? 1 : 0) +
+    (activeModes["scene-setting"] ? 1 : 0);
+
+  /** 手动拖出来的高度；null = 自动增高 */
+  const [manualInputHeight, setManualInputHeight] = useState<number | null>(null);
+  const [isInputResizing, setIsInputResizing] = useState(false);
+  const [isMobileViewport, setIsMobileViewport] = useState(false);
+
+  // 控制面板展开状态持久化（先读，之后的变化才写回去，避免把旧值冲掉）
+  useEffect(() => {
+    if (localStorage.getItem(CONTROL_PANEL_STORAGE_KEY) === "true") {
+      setIsControlPanelExpanded(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem(CONTROL_PANEL_STORAGE_KEY, isControlPanelExpanded ? "true" : "false");
+  }, [isControlPanelExpanded]);
+
+  // 展开时点外面就收起（按钮和浮层现在不在同一棵树里，两边都要排除）
+  useEffect(() => {
+    if (!isControlPanelExpanded) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (controlToggleRef.current?.contains(target)) return;
+      if (controlPanelRef.current?.contains(target)) return;
+      setIsControlPanelExpanded(false);
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    return () => document.removeEventListener("pointerdown", handlePointerDown);
+  }, [isControlPanelExpanded]);
+
+  const getInputLimits = useCallback((): InputHeightLimits | null => {
+    const el = inputRef.current;
+    if (!el) return null;
+    return measureInputLimits(el, isMobileViewport);
+  }, [isMobileViewport]);
+
+  /**
+   * 把高度同步到「内容需要的量」。
+   *
+   * 关键一步是先 `height = "auto"` 再读 `scrollHeight`：不这么做，textarea 只会
+   * 记住历史最大值，删字时高度不会回落（也就是 SillyTavern 那套 `resetScrollHeight`
+   * 里 `css('height','0px')` 的原因）。
+   */
+  const syncInputHeight = useCallback(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    const limits = getInputLimits();
+    if (!limits) return;
+
+    // 手动定过高度：高度就是用户定的那个值，内容多了在框内滚动
+    if (manualInputHeight !== null) {
+      const fixed = Math.min(Math.max(manualInputHeight, limits.min), limits.maxManual);
+      el.style.height = `${fixed}px`;
+      el.style.overflowY = el.scrollHeight > fixed + 1 ? "auto" : "hidden";
+      return;
+    }
+
+    el.style.height = "auto";
+    const natural = el.scrollHeight;
+    const next = Math.min(Math.max(natural, limits.min), limits.max);
+    el.style.height = `${next}px`;
+    el.style.overflowY = natural > limits.max + 1 ? "auto" : "hidden";
+  }, [getInputLimits, manualInputHeight]);
+
+  // 输入内容 / 手动高度 / 视口变化都重新量一次
+  useEffect(() => {
+    syncInputHeight();
+  }, [syncInputHeight, userInput, isMobileViewport]);
+
+  // 读回上次手动调的高度
+  useEffect(() => {
+    const saved = Number(localStorage.getItem(INPUT_HEIGHT_STORAGE_KEY));
+    if (Number.isFinite(saved) && saved > 0) {
+      setManualInputHeight(saved);
+    }
+  }, []);
+
+  useEffect(() => {
+    const handleViewportChange = () => setIsMobileViewport(window.innerWidth < 768);
+    handleViewportChange();
+    window.addEventListener("resize", handleViewportChange);
+    return () => window.removeEventListener("resize", handleViewportChange);
+  }, []);
+
+  const persistInputHeight = (height: number | null) => {
+    if (height === null) {
+      localStorage.removeItem(INPUT_HEIGHT_STORAGE_KEY);
+      return;
+    }
+    localStorage.setItem(INPUT_HEIGHT_STORAGE_KEY, String(height));
+  };
+
+  /** 顶部手柄：按下开始拖 */
+  const handleInputResizeStart = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (isMobileViewport || event.button !== 0) return;
+    const el = inputRef.current;
+    if (!el) return;
+    event.preventDefault();
+    const startHeight = el.getBoundingClientRect().height;
+    inputDragRef.current = { startY: event.clientY, startHeight, current: startHeight };
+    setIsInputResizing(true);
+    document.documentElement.setAttribute("data-input-resizing", "true");
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+
+  /** 拖动过程中直接写 inline style，不走 state，免得整个聊天面板跟着重渲染 */
+  const handleInputResizeMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const drag = inputDragRef.current;
+    const el = inputRef.current;
+    if (!drag || !el) return;
+    const limits = getInputLimits();
+    if (!limits) return;
+    // 往上拖 = 变高
+    const next = Math.round(
+      Math.min(Math.max(drag.startHeight + (drag.startY - event.clientY), limits.min), limits.maxManual),
+    );
+    drag.current = next;
+    el.style.height = `${next}px`;
+    el.style.overflowY = "hidden";
+  };
+
+  const handleInputResizeEnd = (event: React.PointerEvent<HTMLDivElement>) => {
+    const drag = inputDragRef.current;
+    if (!drag) return;
+    inputDragRef.current = null;
+    setIsInputResizing(false);
+    document.documentElement.removeAttribute("data-input-resizing");
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+
+    const limits = getInputLimits();
+    const next = Math.round(drag.current);
+    // 拖回一行附近就当没手动调过，直接回自动
+    if (limits && next <= limits.min + 2) {
+      setManualInputHeight(null);
+      persistInputHeight(null);
+      return;
+    }
+    setManualInputHeight(next);
+    persistInputHeight(next);
+  };
+
+  /** 「恢复自动」：清掉手动高度 */
+  const resetInputHeight = () => {
+    setManualInputHeight(null);
+    persistInputHeight(null);
+    // 高度会由 syncInputHeight 从 auto 重新量，这里不用手动清
+  };
+
+  /**
+   * Enter 发送 / Shift+Enter 换行。
+   *
+   * 原来是 <input type="text">，回车由表单默认行为接管；换成 textarea 之后回车
+   * 默认是换行，必须自己拦。中文输入法组字期间的 Enter 是在选字，不能发出去。
+   */
+  const handleInputKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+    event.preventDefault();
+    if (!userInput.trim() || isSending) return;
+    composerFormRef.current?.requestSubmit();
+  };
 
   // API Configuration states
   const [configs, setConfigs] = useState<APIConfig[]>([]);
@@ -1230,7 +1466,19 @@ export default function CharacterChatPanel({
         </div>
       </div>
 
-      <div className="sticky bottom-0 bg-[var(--surface-2)] border-t border-[var(--border)] pt-6 pb-6 px-5 z-5 mt-4 shadow-[0_-8px_24px_-18px_var(--accent-2-strong)]">
+      {/*
+        底部输入区。
+        用户原话：「输入消息栏下面的区域（展开控制按钮所在的地方）占用面积太大」。
+        所以这里不再给「按钮行」单独留一行：展开控制按钮压成图标，跟输入框、
+        发送按钮并排站一行；细节全部收进按钮上方的浮层，浮层自己限高滚动，
+        展开也不挤聊天区。整条底栏现在就是「输入框 + 一圈窄边距」。
+      */}
+      <div
+        id="sl-composer"
+        className={`sl-composer sticky bottom-0 bg-[var(--surface-2)] border-t border-[var(--border)] z-5 ${
+          suggestedInputs.length > 0 && !isSending ? "pt-9 pb-1.5" : "pt-2 pb-1.5"
+        }`}
+      >
         {suggestedInputs.length > 0 && !isSending && (
           <div className="relative max-w-4xl mx-auto">
             <button
@@ -1293,11 +1541,12 @@ export default function CharacterChatPanel({
           </div>
         )}
         <form
+          ref={composerFormRef}
           onSubmit={(event) => {
             trackFormSubmit("page", "提交表单");
             onSubmit(event);
           }}
-          className="max-w-4xl mx-auto"
+          className="relative max-w-4xl mx-auto"
         >
           {configMissing.length > 0 && (
             <div className="mb-2 flex items-start gap-2 rounded-xl border border-[var(--border-accent)] bg-[var(--accent-soft)] px-3 py-2 text-[11px] leading-relaxed text-[var(--accent-strong)]">
@@ -1310,23 +1559,134 @@ export default function CharacterChatPanel({
               </span>
             </div>
           )}
-          <div className="flex gap-2 sm:gap-3">
-            <div className="flex-grow magical-input relative group">
+          <div className="relative flex items-end gap-1.5 sm:gap-2">
+            {/*
+              展开控制按钮：原来它在输入框下面单独占一行（外加 20~24px 的空隙），
+              现在压成一个 32px 的图标按钮，和输入框、发送按钮排在同一行。
+              模式全开时右上角有小角标数字，收起态也看得出「开着几个」。
+            */}
+            <div ref={controlToggleRef} className="relative shrink-0">
+              <button
+                id="sl-control-toggle"
+                type="button"
+                onClick={() => {
+                  setIsControlPanelExpanded(!isControlPanelExpanded);
+                  trackButtonClick("page", "切换控制面板");
+                }}
+                aria-expanded={isControlPanelExpanded}
+                aria-controls="sl-control-panel"
+                aria-label={isControlPanelExpanded ? "收起控制" : "展开控制"}
+                title={isControlPanelExpanded ? "收起控制" : "展开控制"}
+                className="sl-composer-icon-btn"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className={`transition-transform duration-300 ${isControlPanelExpanded ? "rotate-180" : ""}`}
+                >
+                  <path d="M18 15l-6-6-6 6"></path>
+                </svg>
+                {activeModeCount > 0 && (
+                  <span className="sl-composer-badge">{activeModeCount}</span>
+                )}
+                {/* 保住一点可发现性：旁边写个"控制"，窄屏只留图标 */}
+                <span className="hidden sm:inline">控制</span>
+              </button>
+            </div>
+
+            {/* 输入框：自动增高 + 顶部拖拽手柄 */}
+            <div className="flex-grow magical-input relative group min-w-0">
               <div className="absolute -inset-0.5 bg-gradient-to-r from-[var(--accent-soft)] via-[var(--accent-2-soft)] to-[var(--accent-soft)] rounded-2xl blur opacity-0 group-hover:opacity-100 transition duration-300"></div>
-              <input
-                type="text"
+              <textarea
+                ref={inputRef}
+                id="sl-chat-input"
+                rows={1}
                 value={userInput}
                 onChange={(e) => setUserInput(e.target.value)}
+                onKeyDown={handleInputKeyDown}
                 placeholder={
                   t("characterChat.typeMessage") || "Type a message..."
                 }
                 data-tour="chat-input"
-                className="sl-input relative z-1 py-2 sm:py-2.5 px-3 sm:px-4 rounded-2xl text-sm leading-tight transition-all duration-300"
+                className="sl-input sl-chat-textarea relative z-1 rounded-2xl text-sm transition-all duration-300"
                 disabled={isSending}
               />
+              {/*
+                高度拖拽手柄：贴在输入框上沿，拖拽区 10px、视觉上只有一根短横线。
+                移动端不渲染（CSS 里也 display:none 兜一层），自动增高上限收紧。
+              */}
+              <div
+                id="sl-input-resizer"
+                className="sl-input-resizer"
+                role="separator"
+                aria-orientation="horizontal"
+                aria-label="拖动调整输入框高度"
+                tabIndex={0}
+                data-resizing={isInputResizing ? "true" : "false"}
+                title="上下拖动调整输入框高度；双击恢复自动"
+                onPointerDown={handleInputResizeStart}
+                onPointerMove={handleInputResizeMove}
+                onPointerUp={handleInputResizeEnd}
+                onPointerCancel={handleInputResizeEnd}
+                onDoubleClick={resetInputHeight}
+                onKeyDown={(event) => {
+                  if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+                  event.preventDefault();
+                  const el = inputRef.current;
+                  const limits = getInputLimits();
+                  if (!el || !limits) return;
+                  const delta = event.key === "ArrowUp" ? 24 : -24;
+                  const base = manualInputHeight ?? el.getBoundingClientRect().height;
+                  const next = Math.round(
+                    Math.min(Math.max(base + delta, limits.min), limits.maxManual),
+                  );
+                  if (next <= limits.min) {
+                    resetInputHeight();
+                    return;
+                  }
+                  setManualInputHeight(next);
+                  persistInputHeight(next);
+                }}
+              />
             </div>
+
+            {/* 手动定过高度时给一个一键复原的出口 */}
+            {manualInputHeight !== null && (
+              <button
+                id="sl-input-auto-height"
+                type="button"
+                onClick={resetInputHeight}
+                title="恢复自动高度"
+                aria-label="恢复自动高度"
+                className="sl-composer-icon-btn shrink-0"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="13"
+                  height="13"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M3 12a9 9 0 1 0 3-6.7"></path>
+                  <path d="M3 4v5h5"></path>
+                </svg>
+                <span className="hidden lg:inline">恢复自动</span>
+              </button>
+            )}
+
             {isSending ? (
-              <div className="relative w-8 h-8 flex items-center justify-center">
+              <div className="relative w-8 h-8 shrink-0 flex items-center justify-center">
                 <div className="absolute inset-0 rounded-full border-2 border-t-[var(--accent)] border-r-[var(--accent-2)] border-b-[var(--accent-3)] border-l-transparent animate-spin"></div>
                 <div className="absolute inset-1 rounded-full border-2 border-t-[var(--accent-2)] border-r-[var(--accent-3)] border-b-[var(--accent)] border-l-transparent animate-spin-slow"></div>
               </div>
@@ -1334,7 +1694,7 @@ export default function CharacterChatPanel({
               <button
                 type="submit"
                 disabled={!userInput.trim()}
-                className={`sl-btn sl-btn-accent py-2 px-3 sm:px-4 text-sm ${
+                className={`sl-btn sl-btn-accent py-2 px-3 sm:px-4 text-sm shrink-0 ${
                   !userInput.trim() ? "opacity-50 cursor-not-allowed" : ""
                 }`}
               >
@@ -1342,212 +1702,25 @@ export default function CharacterChatPanel({
               </button>
             )}
           </div>
-
-          <div className="mt-3 sm:mt-5 flex justify-start gap-1.5 sm:gap-2 md:gap-3 max-w-4xl mx-auto relative">
-            {/* Expandable Control Panel */}
-            <div className="relative">
-              {/* Expanded Control Buttons */}
-              <div
-                className={`absolute bottom-full left-0 mb-2 z-50 transition-all duration-300 ease-in-out ${
-                  isControlPanelExpanded
-                    ? "opacity-100 translate-y-0 pointer-events-auto"
-                    : "opacity-0 translate-y-2 pointer-events-none"
-                }`}
-              >
-                <div className="flex flex-col gap-2 bg-[var(--surface)]/95 backdrop-blur-sm rounded-2xl p-2 border border-[var(--border)] shadow-[var(--shadow)]">
-                  {/* 剧情推进 */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      trackButtonClick("page", "切换故事进度");
-                      setActiveModes((prev) => ({
-                        ...prev,
-                        "story-progress": !prev["story-progress"],
-                      }));
-                    }}
-                    className={`px-1.5 sm:px-2 md:px-4 py-1.5 text-xs rounded-full border transition-all duration-300 whitespace-nowrap min-w-fit ${
-                      activeModes["story-progress"]
-                        ? "bg-[#d1a35c] text-[#2a261f] border-[#d1a35c] shadow-[0_0_8px_rgba(209,163,92,0.5)]"
-                        : "bg-[#2a261f] text-[#d1a35c] border-[#534741] hover:border-[#d1a35c] shadow-sm hover:shadow-md"
-                    }`}
-                  >
-                    <span className="flex items-center">
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        width="12"
-                        height="12"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        className="mr-1 sm:mr-1"
-                      >
-                        <path d="M5 12h14"></path>
-                        <path d="m12 5 7 7-7 7"></path>
-                      </svg>
-                      <span className="text-[10px] sm:text-xs">
-                        {t("characterChat.storyProgress") || "剧情推进"}
-                      </span>
-                    </span>
-                  </button>
-
-                  {/* 视角设计 */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      trackButtonClick("page", "切换视角");
-                      setActiveModes((prev) => {
-                        const perspective = prev["perspective"];
-
-                        if (!perspective.active) {
-                          return {
-                            ...prev,
-                            perspective: {
-                              active: true,
-                              mode: "novel",
-                            },
-                          };
-                        }
-
-                        if (perspective.mode === "novel") {
-                          return {
-                            ...prev,
-                            perspective: {
-                              active: true,
-                              mode: "protagonist",
-                            },
-                          };
-                        }
-
-                        return {
-                          ...prev,
-                          perspective: {
-                            active: false,
-                            mode: "novel",
-                          },
-                        };
-                      });
-                    }}
-                    className={`px-1.5 sm:px-2 md:px-4 py-1.5 text-xs rounded-full border transition-all duration-300 whitespace-nowrap min-w-fit ${
-                      !activeModes["perspective"].active
-                        ? "bg-[#2a261f] text-[#56b3b4] border-[#534741] hover:border-[#56b3b4] shadow-sm hover:shadow-md"
-                        : activeModes["perspective"].mode === "novel"
-                          ? "bg-[#56b3b4] text-[#2a261f] border-[#56b3b4] shadow-[0_0_8px_rgba(86,179,180,0.5)]"
-                          : "bg-[#378384] text-[#2a261f] border-[#378384] shadow-[0_0_8px_rgba(55,131,132,0.5)]"
-                    }`}
-                  >
-                    <span className="flex items-center">
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        width="12"
-                        height="12"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        className="mr-1 sm:mr-1"
-                      >
-                        <circle cx="12" cy="12" r="10"></circle>
-                        <line x1="2" y1="12" x2="22" y2="12"></line>
-                        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
-                      </svg>
-                      <span className="text-[10px] sm:text-xs">
-                        {!activeModes["perspective"].active
-                          ? t("characterChat.perspective") || "视角设计"
-                          : activeModes["perspective"].mode === "novel"
-                            ? t("characterChat.novelPerspective") || "小说视角"
-                            : t("characterChat.protagonistPerspective") || "主角视角"}
-                      </span>
-                    </span>
-                  </button>
-
-                  {/* 场景过渡 */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      trackButtonClick("page", "切换场景设置");
-                      setActiveModes((prev) => ({
-                        ...prev,
-                        "scene-setting": !prev["scene-setting"],
-                      }));
-                    }}
-                    className={`px-1.5 sm:px-2 md:px-4 py-1.5 text-xs rounded-full border transition-all duration-300 whitespace-nowrap min-w-fit ${
-                      activeModes["scene-setting"]
-                        ? "bg-[#c093ff] text-[#2a261f] border-[#c093ff] shadow-[0_0_8px_rgba(192,147,255,0.5)]"
-                        : "bg-[#2a261f] text-[#c093ff] border-[#534741] hover:border-[#c093ff] shadow-sm hover:shadow-md"
-                    }`}
-                  >
-                    <span className="flex items-center">
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        width="12"
-                        height="12"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        className="mr-1 sm:mr-1"
-                      >
-                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-                        <line x1="3" y1="9" x2="21" y2="9"></line>
-                        <line x1="3" y1="15" x2="21" y2="15"></line>
-                        <line x1="9" y1="3" x2="9" y2="21"></line>
-                        <line x1="15" y1="3" x2="15" y2="21"></line>
-                      </svg>
-                      <span className="text-[10px] sm:text-xs">
-                        {t("characterChat.sceneTransition")}
-                      </span>
-                    </span>
-                  </button>
-
-                  {/* 用户名称 */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      trackButtonClick("page", "设置用户名称");
-                      setShowUserNameModal(true);
-                    }}
-                    className={"px-1.5 sm:px-2 md:px-4 py-1.5 text-xs rounded-full border transition-all duration-300 whitespace-nowrap min-w-fit bg-[#2a261f] text-[#f9c86d] border-[#534741] hover:border-[#f9c86d] shadow-sm hover:shadow-md"}
-                  >
-                    <span className="flex items-center">
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        width="12"
-                        height="12"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        className="mr-1 sm:mr-1"
-                      >
-                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                        <circle cx="12" cy="7" r="4"></circle>
-                      </svg>
-                      <span className="text-[10px] sm:text-xs">
-                        {t("characterChat.userNameSetting")}
-                      </span>
-                    </span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Main Control Button */}
+          <div
+            id="sl-control-panel"
+            ref={controlPanelRef}
+            className={`sl-control-panel ${isControlPanelExpanded ? "is-open" : ""}`}
+            aria-hidden={!isControlPanelExpanded}
+          >
+            <div className="sl-control-panel-inner">
+              {/* 剧情推进 */}
               <button
                 type="button"
                 onClick={() => {
-                  setIsControlPanelExpanded(!isControlPanelExpanded);
-                  trackButtonClick("page", "切换控制面板");
+                  trackButtonClick("page", "切换故事进度");
+                  setActiveModes((prev) => ({
+                    ...prev,
+                    "story-progress": !prev["story-progress"],
+                  }));
                 }}
-                className={`px-1.5 sm:px-2 md:px-4 py-1.5 text-xs rounded-full border transition-all duration-300 ${
-                  isControlPanelExpanded
+                className={`px-1.5 sm:px-2 md:px-4 py-1.5 text-xs rounded-full border transition-all duration-300 whitespace-nowrap min-w-fit ${
+                  activeModes["story-progress"]
                     ? "bg-[#d1a35c] text-[#2a261f] border-[#d1a35c] shadow-[0_0_8px_rgba(209,163,92,0.5)]"
                     : "bg-[#2a261f] text-[#d1a35c] border-[#534741] hover:border-[#d1a35c] shadow-sm hover:shadow-md"
                 }`}
@@ -1563,14 +1736,157 @@ export default function CharacterChatPanel({
                     strokeWidth="2"
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    className={`mr-1 sm:mr-1 transition-transform duration-300 ${
-                      isControlPanelExpanded ? "rotate-180" : ""
-                    }`}
+                    className="mr-1 sm:mr-1"
                   >
-                    <path d="M18 15l-6-6-6 6"></path>
+                    <path d="M5 12h14"></path>
+                    <path d="m12 5 7 7-7 7"></path>
                   </svg>
                   <span className="text-[10px] sm:text-xs">
-                    {isControlPanelExpanded ? "收起控制" : "展开控制"}
+                    {t("characterChat.storyProgress") || "剧情推进"}
+                  </span>
+                </span>
+              </button>
+
+              {/* 视角设计 */}
+              <button
+                type="button"
+                onClick={() => {
+                  trackButtonClick("page", "切换视角");
+                  setActiveModes((prev) => {
+                    const perspective = prev["perspective"];
+
+                    if (!perspective.active) {
+                      return {
+                        ...prev,
+                        perspective: {
+                          active: true,
+                          mode: "novel",
+                        },
+                      };
+                    }
+
+                    if (perspective.mode === "novel") {
+                      return {
+                        ...prev,
+                        perspective: {
+                          active: true,
+                          mode: "protagonist",
+                        },
+                      };
+                    }
+
+                    return {
+                      ...prev,
+                      perspective: {
+                        active: false,
+                        mode: "novel",
+                      },
+                    };
+                  });
+                }}
+                className={`px-1.5 sm:px-2 md:px-4 py-1.5 text-xs rounded-full border transition-all duration-300 whitespace-nowrap min-w-fit ${
+                  !activeModes["perspective"].active
+                    ? "bg-[#2a261f] text-[#56b3b4] border-[#534741] hover:border-[#56b3b4] shadow-sm hover:shadow-md"
+                    : activeModes["perspective"].mode === "novel"
+                      ? "bg-[#56b3b4] text-[#2a261f] border-[#56b3b4] shadow-[0_0_8px_rgba(86,179,180,0.5)]"
+                      : "bg-[#378384] text-[#2a261f] border-[#378384] shadow-[0_0_8px_rgba(55,131,132,0.5)]"
+                }`}
+              >
+                <span className="flex items-center">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="12"
+                    height="12"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="mr-1 sm:mr-1"
+                  >
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="2" y1="12" x2="22" y2="12"></line>
+                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                  </svg>
+                  <span className="text-[10px] sm:text-xs">
+                    {!activeModes["perspective"].active
+                      ? t("characterChat.perspective") || "视角设计"
+                      : activeModes["perspective"].mode === "novel"
+                        ? t("characterChat.novelPerspective") || "小说视角"
+                        : t("characterChat.protagonistPerspective") || "主角视角"}
+                  </span>
+                </span>
+              </button>
+
+              {/* 场景过渡 */}
+              <button
+                type="button"
+                onClick={() => {
+                  trackButtonClick("page", "切换场景设置");
+                  setActiveModes((prev) => ({
+                    ...prev,
+                    "scene-setting": !prev["scene-setting"],
+                  }));
+                }}
+                className={`px-1.5 sm:px-2 md:px-4 py-1.5 text-xs rounded-full border transition-all duration-300 whitespace-nowrap min-w-fit ${
+                  activeModes["scene-setting"]
+                    ? "bg-[#c093ff] text-[#2a261f] border-[#c093ff] shadow-[0_0_8px_rgba(192,147,255,0.5)]"
+                    : "bg-[#2a261f] text-[#c093ff] border-[#534741] hover:border-[#c093ff] shadow-sm hover:shadow-md"
+                }`}
+              >
+                <span className="flex items-center">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="12"
+                    height="12"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="mr-1 sm:mr-1"
+                  >
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                    <line x1="3" y1="9" x2="21" y2="9"></line>
+                    <line x1="3" y1="15" x2="21" y2="15"></line>
+                    <line x1="9" y1="3" x2="9" y2="21"></line>
+                    <line x1="15" y1="3" x2="15" y2="21"></line>
+                  </svg>
+                  <span className="text-[10px] sm:text-xs">
+                    {t("characterChat.sceneTransition")}
+                  </span>
+                </span>
+              </button>
+
+              {/* 用户名称 */}
+              <button
+                type="button"
+                onClick={() => {
+                  trackButtonClick("page", "设置用户名称");
+                  setShowUserNameModal(true);
+                }}
+                className={"px-1.5 sm:px-2 md:px-4 py-1.5 text-xs rounded-full border transition-all duration-300 whitespace-nowrap min-w-fit bg-[#2a261f] text-[#f9c86d] border-[#534741] hover:border-[#f9c86d] shadow-sm hover:shadow-md"}
+              >
+                <span className="flex items-center">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="12"
+                    height="12"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="mr-1 sm:mr-1"
+                  >
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="12" cy="7" r="4"></circle>
+                  </svg>
+                  <span className="text-[10px] sm:text-xs">
+                    {t("characterChat.userNameSetting")}
                   </span>
                 </span>
               </button>
