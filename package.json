@@ -23,7 +23,8 @@
     "ship": "node scripts/ship.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
-    "vercel:budget": "node scripts/vercel-budget.mjs"
+    "vercel:budget": "node scripts/vercel-budget.mjs",
+    "watch": "node scripts/watch-site.mjs"
   },
   "dependencies": {
     "@capacitor/android": "9.0.0",
