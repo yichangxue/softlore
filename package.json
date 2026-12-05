@@ -1,6 +1,6 @@
 {
   "name": "Softlore",
-  "version": "0.11.0",
+  "version": "0.11.1",
   "private": true,
   "license": "AGPL-3.0",
   "scripts": {
@@ -20,6 +20,7 @@
     "round": "node scripts/full-round.mjs",
     "server": "node server/index.mjs",
     "server:test": "node --test server/test/",
+    "ship": "node scripts/ship.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "vercel:budget": "node scripts/vercel-budget.mjs"

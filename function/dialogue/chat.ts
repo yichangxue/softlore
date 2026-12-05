@@ -1,4 +1,5 @@
 import { LocalCharacterDialogueOperations } from "@/lib/data/roleplay/character-dialogue-operation";
+import { clearLlmFailure, getLastLlmFailure } from "@/lib/core/llm-failure";
 import { ParsedResponse } from "@/lib/models/parsed-response";
 import { DialogueWorkflow, DialogueWorkflowParams } from "@/lib/workflow/examples/DialogueWorkflow";
 import { getCurrentSystemPresetType } from "@/function/preset/download";
@@ -84,7 +85,12 @@ export async function handleCharacterChatRequest(payload: {
       const workflowResult = await workflow.execute(workflowParams);
 
       if (!workflowResult || !workflowResult.outputData) {
-        throw new Error("No response returned from workflow");
+        {
+        // 工作流没给出回复时，把模型层记下的真实原因带出去（402 余额不足、401 Key 无效…）
+          const failure = getLastLlmFailure();
+          if (failure) throw new Error(failure.message);
+          throw new Error("No response returned from workflow");
+        }
       }
 
       const {

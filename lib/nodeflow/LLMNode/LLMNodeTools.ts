@@ -1,4 +1,5 @@
 import { NodeTool } from "@/lib/nodeflow/NodeTool";
+import { recordLlmFailure } from "@/lib/core/llm-failure";
 import { ChatOpenAI } from "@langchain/openai";
 import { ChatOllama } from "@langchain/ollama";
 import { ChatPromptTemplate } from "@langchain/core/prompts";
@@ -161,6 +162,7 @@ export class LLMNodeTools extends NodeTool {
         return response;
       }
     } catch (error) {
+      recordLlmFailure(error);
       this.handleError(error as Error, "invokeLLM");
     }
   }

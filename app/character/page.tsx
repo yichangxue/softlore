@@ -197,6 +197,74 @@ export default function CharacterPage() {
   });
   const [isMobile, setIsMobile] = useState(false);
 
+  /**
+   * 把模型请求的失败翻译成"知道下一步做什么"的话。
+   *
+   * 之前这里只说"请求失败/检查网络"，用户看到的永远是"API 错误"：
+   * 硅基流动那次接口明确回了 402 insufficient balance，界面却一个字没提。
+   * 现在按状态码给中文解释，并保留原始信息供排查。
+   */
+  const humanizeApiMessage = useCallback((raw: string): string => {
+    const zh = (localStorage.getItem("language") || "zh") !== "en";
+    const text = (raw || "").replace(/\s+/g, " ").trim();
+    if (!text) return t("characterChat.checkNetworkOrAPI");
+
+    const status = Number((text.match(/\b(4\d{2}|5\d{2})\b/) || [])[1] || 0);
+    const hint = (() => {
+      if (status === 402 || /insufficient|balance|余额/i.test(text)) {
+        return zh ? "账户余额不足，先去供应商后台充值" : "Account balance is insufficient; top up first";
+      }
+      if (status === 401 || status === 403 || /api.?key|unauthorized|forbidden|invalid.*key/i.test(text)) {
+        return zh ? "API Key 无效、过期，或没有这个模型的权限" : "API key invalid, expired, or not allowed for this model";
+      }
+      if (status === 404 || /model.*not.*(found|exist)|no such model/i.test(text)) {
+        return zh ? "模型名不存在，请用「获取模型列表」重新选一个" : "Model not found; pick one from the model list";
+      }
+      if (status === 429 || /rate.?limit|too many requests/i.test(text)) {
+        return zh ? "被限流了，稍等一会儿再试" : "Rate limited; retry shortly";
+      }
+      if (status === 400 || /bad request|invalid|unsupported/i.test(text)) {
+        return zh ? "请求参数被供应商拒绝（可能是该模型不支持这些参数）" : "Request rejected by the provider";
+      }
+      if (/cors|failed to fetch|networkerror|network error/i.test(text)) {
+        return zh
+          ? "浏览器连不上这个 API 地址（网络或跨域），可试试勾选「通过自建服务器转发」"
+          : "Could not reach the API from the browser (network or CORS)";
+      }
+      if (status >= 500) {
+        return zh ? "供应商服务端出错，稍后重试" : "Provider server error; retry later";
+      }
+      return "";
+    })();
+
+    if (!hint) return text;
+    return `${hint}（原始信息：${text.slice(0, 140)}）`;
+  }, [t]);
+
+  /** 从一次失败的 Response 里把正文提炼出来，再翻译。 */
+  const describeRequestFailure = useCallback(
+    async (response: Response): Promise<string> => {
+      let detail = "";
+      try {
+        const text = await response.clone().text();
+        if (text) {
+          try {
+            const parsed = JSON.parse(text) as { error?: unknown; message?: unknown };
+            const candidate = parsed.error ?? parsed.message;
+            detail = typeof candidate === "string" ? candidate : candidate ? JSON.stringify(candidate) : text;
+          } catch {
+            detail = text;
+          }
+        }
+      } catch {
+        // 读不出正文就只按状态码说话
+      }
+      if (detail) return humanizeApiMessage(detail);
+      return `${t("characterChat.checkNetworkOrAPI")}（HTTP ${response.status}）`;
+    },
+    [humanizeApiMessage, t],
+  );
+
   const showErrorToast = useCallback((message: string) => {
     setErrorToast({
       isVisible: true,
@@ -834,7 +902,7 @@ export default function CharacterPage() {
       if (!response.ok) {
         // 中止导致的失败不当成"网络/API 有问题"来报，否则用户点了停止反而看到报错
         if (!controller.signal.aborted) {
-          showErrorToast(t("characterChat.checkNetworkOrAPI"));
+          showErrorToast(await describeRequestFailure(response));
         }
         return;
       }
@@ -868,12 +936,13 @@ export default function CharacterPage() {
         // 一个字都没收到就被停止：撤掉占位气泡，不留一条空回复
         setMessages((prev) => prev.filter((msg) => msg.id !== nodeId));
       } else {
-        showErrorToast(result.message || t("characterChat.checkNetworkOrAPI"));
+        // 工作流在模型层失败时会把原因塞进 message（如「[402] …余额不足」）
+        showErrorToast(result.message ? humanizeApiMessage(result.message) : t("characterChat.checkNetworkOrAPI"));
       }
     } catch (err) {
       console.error("Error sending message:", err);
       if (!abortRef.current?.signal.aborted) {
-        showErrorToast(t("characterChat.checkNetworkOrAPI"));
+        showErrorToast(humanizeApiMessage(err instanceof Error ? err.message : String(err)));
       }
     } finally {
       cancelPendingFlush();
